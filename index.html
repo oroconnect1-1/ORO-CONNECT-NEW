@@ -475,13 +475,129 @@ const supabaseUrl='https://ojaqaottdprddruulien.supabase.co';// Supabase Publish
 const supabaseKey='sb_publishable_R5gWnXmU8qgUUoCOMBav-w_bwJNSlXO';
 // Initialize Supabase Client
 // ================================================
+// O// ================================================
 // ORO-CONNECT — SUPABASE + FIREBASE AUTH
 // ================================================
-if(!window.supabase){throw new Error("[ORO-SUPABASE] Supabase SDK hin fe'amne!");}
-const functionsInstance=getFunctions(app,"us-central1");const ensureSupabaseRoleCallable=httpsCallable(functionsInstance,"ensureSupabaseRole");let supabaseRolePromise=null;let supabaseRoleUid=null;async function ensureSupabaseRole(){const currentUser=auth.currentUser;if(!currentUser){throw new Error("Supabase fayyadamuuf dura account seenuu qabda.");}const uid=currentUser.uid;if(supabaseRoleUid!==uid){supabaseRoleUid=uid;supabaseRolePromise=null;}if(!supabaseRolePromise){supabaseRolePromise=(async()=>{await ensureSupabaseRoleCallable({});await currentUser.getIdToken(true);const tokenResult=await currentUser.getIdTokenResult();if(tokenResult.claims.role!=="authenticated"){throw new Error("Firebase role authenticated hin mirkanoofne.");}console.info("[ORO-SUPABASE] Authenticated role confirmed.");return true;})().catch(error=>{supabaseRolePromise=null;console.error("[ORO-SUPABASE] Role verification failed:",error);throw error;});}return supabaseRolePromise;}
-// Initialize Supabase Client
-const supabaseClient=window.supabase.createClient(supabaseUrl,supabaseKey,{accessToken:async()=>{const currentUser=auth.currentUser;if(!currentUser){return null;}await ensureSupabaseRole();return await currentUser.getIdToken();}});
-window.supabaseClient=supabaseClient;window.ensureSupabaseRole=ensureSupabaseRole;console.info("[ORO-SUPABASE] Supabase initialized successfully.");/* ========================================= ORO-CONNECT — PRODUCTION APP SERVICE ========================================= */const firebaseMethods=Object.freeze({collection,addDoc,query,orderBy,onSnapshot,serverTimestamp,doc,updateDoc,setDoc,getDoc,getDocs,deleteDoc,increment,arrayUnion,arrayRemove,where,limit,startAfter,writeBatch,runTransaction,deleteField,uploadBytes,uploadBytesResumable,getDownloadURL,deleteObject,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,GoogleAuthProvider,signInWithPopup,sendEmailVerification,sendPasswordResetEmail,onAuthStateChanged});/* ================================================ ORO-CONNECT CENTRAL FIREBASE + AI + AUTH SERVICE PRODUCTION-ORIENTED VERSION ================================================ */const rtdbMethods=Object.freeze({ref:databaseRef,onValue,onDisconnect,get,set,update,remove});window.AppService=Object.freeze({app,auth,db,storage,database,rtdb,...firebaseMethods,methods:firebaseMethods,rtdbMethods,ensureSupabaseRole,sanitizeText(input){const value=String(input??"");if(typeof DOMPurify!=="undefined"){return DOMPurify.sanitize(value,{ALLOWED_TAGS:[],ALLOWED_ATTR:[]});}return value.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}});console.log("[ORO-RTDB] Database:",window.AppService.database);// ================================================
+
+if (!window.supabase) {
+    throw new Error("[ORO-SUPABASE] Supabase SDK hin fe'amne!");
+}
+
+if (!supabaseUrl || !supabaseKey) {
+    throw new Error("[ORO-SUPABASE] Supabase URL ykn key hin jiru!");
+}
+
+const functionsInstance = getFunctions(app, "us-central1");
+
+const ensureSupabaseRoleCallable = httpsCallable(
+    functionsInstance,
+    "ensureSupabaseRole"
+);
+
+let supabaseRolePromise = null;
+let supabaseRoleUid = null;
+
+async function ensureSupabaseRole() {
+    const currentUser = auth.currentUser;
+    
+    if (!currentUser) {
+        throw new Error(
+            "Supabase fayyadamuuf dura account seenuu qabda."
+        );
+    }
+    
+    const uid = currentUser.uid;
+    
+    if (supabaseRoleUid !== uid) {
+        supabaseRoleUid = uid;
+        supabaseRolePromise = null;
+    }
+    
+    if (!supabaseRolePromise) {
+        supabaseRolePromise = (async () => {
+            await ensureSupabaseRoleCallable({});
+            
+            if (auth.currentUser?.uid !== uid) {
+                throw new Error(
+                    "Firebase account yeroo mirkaneessaa jijjiirame."
+                );
+            }
+            
+            await currentUser.getIdToken(true);
+            
+            const tokenResult =
+                await currentUser.getIdTokenResult();
+            
+            if (
+                auth.currentUser?.uid !== uid ||
+                tokenResult.claims.role !== "authenticated"
+            ) {
+                throw new Error(
+                    "Firebase role authenticated hin mirkanoofne."
+                );
+            }
+            
+            console.info(
+                "[ORO-SUPABASE] Authenticated role confirmed."
+            );
+            
+            return true;
+            
+        })().catch(error => {
+            supabaseRolePromise = null;
+            
+            console.error(
+                "[ORO-SUPABASE] Role verification failed:",
+                error
+            );
+            
+            throw error;
+        });
+    }
+    
+    return supabaseRolePromise;
+}
+
+
+// ================================================
+// INITIALIZE SUPABASE CLIENT
+// ================================================
+
+const supabaseClient = window.supabase.createClient(
+    supabaseUrl,
+    supabaseKey,
+    {
+        accessToken: async () => {
+            const currentUser = auth.currentUser;
+            
+            if (!currentUser) {
+                return null;
+            }
+            
+            await ensureSupabaseRole();
+            
+            if (auth.currentUser?.uid !== currentUser.uid) {
+                throw new Error(
+                    "Firebase account yeroo token argannu jijjiirame."
+                );
+            }
+            
+            return await currentUser.getIdToken();
+        }
+    }
+);
+
+
+// ================================================
+// GLOBAL EXPORTS
+// ================================================
+
+window.supabaseClient = supabaseClient;
+window.ensureSupabaseRole = ensureSupabaseRole;
+
+console.info(
+    "[ORO-SUPABASE] Supabase initialized successfully."
+);/* ========================================= ORO-CONNECT — PRODUCTION APP SERVICE ========================================= */const firebaseMethods=Object.freeze({collection,addDoc,query,orderBy,onSnapshot,serverTimestamp,doc,updateDoc,setDoc,getDoc,getDocs,deleteDoc,increment,arrayUnion,arrayRemove,where,limit,startAfter,writeBatch,runTransaction,deleteField,uploadBytes,uploadBytesResumable,getDownloadURL,deleteObject,signInWithEmailAndPassword,createUserWithEmailAndPassword,signOut,GoogleAuthProvider,signInWithPopup,sendEmailVerification,sendPasswordResetEmail,onAuthStateChanged});/* ================================================ ORO-CONNECT CENTRAL FIREBASE + AI + AUTH SERVICE PRODUCTION-ORIENTED VERSION ================================================ */const rtdbMethods=Object.freeze({ref:databaseRef,onValue,onDisconnect,get,set,update,remove});window.AppService=Object.freeze({app,auth,db,storage,database,rtdb,...firebaseMethods,methods:firebaseMethods,rtdbMethods,ensureSupabaseRole,sanitizeText(input){const value=String(input??"");if(typeof DOMPurify!=="undefined"){return DOMPurify.sanitize(value,{ALLOWED_TAGS:[],ALLOWED_ATTR:[]});}return value.replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[char]));}});console.log("[ORO-RTDB] Database:",window.AppService.database);// ================================================
 // 3. FIREBASE INSTANCE VALIDATION
 // ================================================
 const requiredInstances=["app","auth","db","storage","database"];for(const name of requiredInstances){if(!window.AppService[name]){throw new Error(`[ORO-FIREBASE] Firebase instance '${name}' hin qophoofne.`);}}// ================================================
@@ -7045,9 +7161,84 @@ window.addEventListener('offline',async()=>{console.warn("[ORO-NETWORK] Intarnee
 // setupAutoReconnection(db);
 /* ORO-CONNECT: CENTRAL AUTH CONTROLLER */
 window.OROAuthController||=(()=>{const services=new Map();let authUnsubscribe=null;let currentUser=null;let initialized=false;let currentUid;function stopService(name,service){if(!service)return;service.token=Symbol(name);try{if(typeof service.cleanup==="function"){service.cleanup();}}catch(e){console.warn(`[Auth] ${name} cleanup:`,e);}service.cleanup=null;try{service.stop?.(currentUser);}catch(e){console.warn(`[Auth] ${name} stop:`,e);}}function startService(name,service,user){const token=Symbol(name);service.token=token;try{Promise.resolve(service.start?.(user)).then(cleanup=>{if(service.token!==token){if(typeof cleanup==="function")cleanup();return;}if(typeof cleanup==="function"){service.cleanup=cleanup;}}).catch(error=>{console.error(`[Auth] ${name} start:`,error);});}catch(error){console.error(`[Auth] ${name} error:`,error);}}function register(name,handlers={}){const oldService=services.get(name);if(oldService)stopService(name,oldService);const service={start:handlers.start,stop:handlers.stop,cleanup:null,token:null};services.set(name,service);if(initialized){startService(name,service,currentUser);}return()=>{if(services.get(name)!==service)return;stopService(name,service);services.delete(name);};}function init(auth,onAuthStateChanged){if(authUnsubscribe)return;authUnsubscribe=onAuthStateChanged(auth,user=>{const nextUid=user?.uid??null;if(initialized&&nextUid===currentUid)return;initialized=true;for(const[name,service]of services){stopService(name,service);}currentUser=user||null;currentUid=nextUid;for(const[name,service]of services){startService(name,service,currentUser);}console.info("[ORO Auth] State changed:",currentUser?"signed-in":"signed-out");},error=>{console.error("[ORO Auth] State listener error:",error);});}function getCurrentUser(){return currentUser;}function destroy(){for(const[name,service]of services){stopService(name,service);}services.clear();if(typeof authUnsubscribe==="function"){authUnsubscribe();}authUnsubscribe=null;currentUser=null;currentUid=undefined;initialized=false;}return Object.freeze({init,register,getCurrentUser,destroy});})();
-window.uploadMedia=async function(){const fileInput=document.getElementById('mediaFile');if(!fileInput||!fileInput.files.length){alert('Maaloo dura suuraa ykn viidiyoo filadhu!');return;}const file=fileInput.files[0];const fileName=`${Date.now()}_${file.name}`;try{ // Upload to Supabase Storage
-const{data,error} = await _supabase.storage.from('media').upload(fileName,file);if(error){throw error;} // Get Public URL
-const{data:urlData} = await _supabase.storage.from('media').getPublicUrl(fileName);console.log('Uploaded Media:',data);console.log('Media URL:',urlData.publicUrl);alert('Faayiliin milkaa\'inaan fe\'ameera!');return urlData.publicUrl;}catch(error){console.error('Supabase Upload Error:',error);alert('Dogoggorri uumameera: '+error.message);return null;}};
+window.uploadMedia = async function() {
+    const fileInput = document.getElementById("mediaFile");
+    
+    if (!fileInput || !fileInput.files.length) {
+        alert("Maaloo dura suuraa ykn viidiyoo filadhu!");
+        return null;
+    }
+    
+    const file = fileInput.files[0];
+    const user = auth.currentUser;
+    
+    if (!user) {
+        alert("Maaloo dura seeni.");
+        return null;
+    }
+    
+    let uploadedFilePath = null;
+    
+    try {
+        const safeFileName = file.name
+            .replace(/[^\w.-]/g, "_")
+            .slice(0, 120);
+        
+        const extension = safeFileName.includes(".") ?
+            safeFileName.split(".").pop().toLowerCase() :
+            "bin";
+        
+        const uniqueName =
+            typeof crypto.randomUUID === "function" ?
+            crypto.randomUUID() :
+            `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+        
+        const filePath =
+            `media/${user.uid}/${uniqueName}.${extension}`;
+        
+        const uploaded = await window.uploadOroFileToSupabase(
+            file,
+            filePath
+        );
+        
+        uploadedFilePath = uploaded.path;
+        
+        if (!uploaded.url) {
+            throw new Error("Media URL argachuu hin dandeenye.");
+        }
+        
+        console.log("[ORO MEDIA] Uploaded:", {
+            path: uploaded.path,
+            bucket: "Oro-image",
+            url: uploaded.url
+        });
+        
+        return uploaded.url;
+        
+    } catch (error) {
+        console.error("[ORO MEDIA] Supabase Upload Error:", error);
+        
+        if (uploadedFilePath) {
+            try {
+                await window.deleteOroFileFromSupabase(
+                    uploadedFilePath
+                );
+            } catch (cleanupError) {
+                console.error(
+                    "[ORO MEDIA] Cleanup failed:",
+                    cleanupError
+                );
+            }
+        }
+        
+        alert(
+            "Dogoggorri uumameera: " +
+            (error.message || error)
+        );
+        
+        return null;
+    }
+};
 // ==========================================
 // ORO-CONNECT GOOGLE LOGIN
 // WEB + ANDROID (CAPACITOR)
@@ -7128,7 +7319,448 @@ window.createPost=async(text,imageUrl=null)=>{if(!text.trim()&&!imageUrl){alert(
 if(!window.renderedPostIds){window.renderedPostIds=new Set();}
 window.loadMorePosts=async function(){const feedContainer=document.getElementById("feed-container");if(!feedContainer){console.error("[ORO-FEED] Feed container hin jiru.");return;}if(isFetching||!window.feedHasMore)return;if(typeof renderMixedFeed!=="function"){console.error("[ORO-FEED] renderMixedFeed function hin jiru.");return;}if(!(window.renderedPostIds instanceof Set)){window.renderedPostIds=new Set();}isFetching=true;const loader=document.createElement("div");loader.id="feed-loader";loader.style.cssText="text-align:center;padding:12px;color:gray;";loader.textContent="Dabalataa fidaa jira... ⏳";feedContainer.appendChild(loader);try{const blockedUsers=Array.isArray(window.currentUserData?.blockedUsers)?window.currentUserData.blockedUsers:[];const reportedPosts=Array.isArray(window.currentUserData?.reportedPosts)?window.currentUserData.reportedPosts:[];let newPosts=[];const MAX_BATCHES=5;for(let batch=0;batch<MAX_BATCHES&&window.feedHasMore;batch++){let constraints=[collection(db,"posts"),orderBy("createdAt","desc")];if(lastVisible){constraints.push(startAfter(lastVisible));}constraints.push(limit(FEED_PAGE_SIZE));const q=query(...constraints);const snap=await getDocs(q);if(snap.empty){window.feedHasMore=false;lastVisible=null;break;}lastVisible=snap.docs[snap.docs.length-1];if(snap.size<FEED_PAGE_SIZE){window.feedHasMore=false;}snap.forEach(d=>{const postId=d.id;const postData=d.data();const postAuthorId=postData.userId;if(window.renderedPostIds.has(postId))return;if(!postAuthorId)return;if(reportedPosts.includes(postId))return;if(blockedUsers.includes(postAuthorId))return;newPosts.push({id:postId,...postData,isAd:false});});if(newPosts.length>0)break;}if(newPosts.length>0){renderMixedFeed(newPosts,feedContainer,true);newPosts.forEach(post=>{window.renderedPostIds.add(post.id);});document.getElementById("end-msg")?.remove();document.getElementById("feed-retry-btn")?.remove();}else if(!window.feedHasMore){if(!document.getElementById("end-msg")){const endMsg=document.createElement("p");endMsg.id="end-msg";endMsg.style.cssText="text-align:center;color:gray;padding:20px;font-weight:bold;";endMsg.textContent="Maxxansaaleen jiran kanuma. ✅";feedContainer.appendChild(endMsg);}}else{if(!document.getElementById("feed-retry-btn")){const retryBtn=document.createElement("button");retryBtn.id="feed-retry-btn";retryBtn.type="button";retryBtn.textContent="Maxxansaalee dabalataa agarsiisi";retryBtn.style.cssText="display:block;margin:15px auto;padding:10px 18px;cursor:pointer;";retryBtn.addEventListener("click",()=>{retryBtn.remove();window.loadMorePosts();});feedContainer.appendChild(retryBtn);}}}catch(err){console.error("[ORO-FEED] Pagination Error:",err);const errorMsg=document.createElement("p");errorMsg.textContent="Maxxansaalee fiduun hin milkoofne. Maaloo irra deebi'i.";errorMsg.style.cssText="text-align:center;color:#d00;padding:12px;";feedContainer.appendChild(errorMsg);}finally{document.getElementById("feed-loader")?.remove();isFetching=false;}};
 let currentUploadTask=null;
-window.handlePost=async()=>{const user=auth.currentUser;if(!user){return alert("Maaloo dura seeni!");}if(typeof supabaseClient==="undefined"||!supabaseClient){return alert("Supabase connection hin argamne!");}if(typeof supabaseUrl==="undefined"||!supabaseUrl||typeof supabaseKey==="undefined"||!supabaseKey){return alert("Supabase URL ykn publishable key hin argamne!");}const textEl=document.getElementById("post-text");const fileInput=document.getElementById("media-upload");let file=fileInput?.files?.[0]||null;const btn=document.getElementById("post-btn");const loader=document.getElementById("btn-loader");const progressCont=document.getElementById("upload-progress-container");const progressBar=document.getElementById("upload-progress-bar");const progressText=document.getElementById("progress-percent");const cancelBtn=document.getElementById("cancel-upload-btn");const BUCKET="Oro-image";let mediaUrl="";let thumbnailUrl="";let finalType="text";let mediaVariants={low:"",medium:"",high:""};let activeUpload=null;let uploadCancelled=false;const originalButtonText=btn?.innerText||"Post";const createUniqueName=()=>{return typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function"?crypto.randomUUID():Date.now()+"_"+Math.random().toString(36).slice(2);};const getExtension=(mime)=>{const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};return extensions[mime]||mime.split("/")[1]||"bin";};const uploadToSupabase=(blob,filePath,contentType)=>{return new Promise((resolve,reject)=>{const xhr=new XMLHttpRequest();activeUpload=xhr;window.currentUploadTask=xhr;const encodedPath=filePath.split("/").map(encodeURIComponent).join("/");const uploadURL=`${supabaseUrl.replace(/\/$/,"")}`+`/storage/v1/object/`+`${encodeURIComponent(BUCKET)}/`+`${encodedPath}`;xhr.open("POST",uploadURL,true);xhr.setRequestHeader("apikey",supabaseKey);xhr.setRequestHeader("Content-Type",contentType);xhr.setRequestHeader("Cache-Control","3600");xhr.setRequestHeader("x-upsert","false");xhr.upload.onprogress=(event)=>{if(event.lengthComputable){const percent=Math.round((event.loaded/event.total)*100);if(progressBar){progressBar.style.width=percent+"%";}if(progressText){progressText.innerText=`${percent}% fe'amaa jira...`;}if(btn){btn.innerText=`Fe'aa jira... ${percent}%`;}}};xhr.onload=()=>{activeUpload=null;window.currentUploadTask=null;let response={};try{response=JSON.parse(xhr.responseText);}catch(_){response={message:xhr.responseText};}console.log("[ORO-SUPABASE RESPONSE]",{status:xhr.status,response:response});if(xhr.status>=200&&xhr.status<300){resolve(response);}else{reject(new Error(response.message||response.error||response.statusCode||`Supabase upload failed: HTTP ${xhr.status}`));}};xhr.onerror=()=>{activeUpload=null;window.currentUploadTask=null;reject(new Error("Internet connection rakkoo qaba. Irra deebi'i."));};xhr.onabort=()=>{activeUpload=null;window.currentUploadTask=null;const error=new Error("Upload cancelled.");error.code="storage/canceled";reject(error);};xhr.send(blob);});};if(cancelBtn){cancelBtn.onclick=()=>{if(activeUpload){uploadCancelled=true;activeUpload.abort();}};}const postText=textEl?.value?.trim()||"";if(!postText&&!file){return alert("Waan tokko barreessi ykn suuraa/viidiyoo filadhu!");}try{if(btn){btn.disabled=true;btn.innerText="Hojjechaa jira...";}if(loader){loader.style.display="inline-block";}if(progressCont){progressCont.style.display=file?"block":"none";}if(progressBar){progressBar.style.width="0%";}if(progressText){progressText.innerText="0%";}if(cancelBtn){cancelBtn.style.display=file?"inline-block":"none";}if(file){if(file.type.startsWith("video/")){finalType="video";const allowedVideos=["video/mp4","video/webm","video/quicktime"];if(!allowedVideos.includes(file.type)){throw new Error("MP4, WebM ykn MOV qofa fayyadami.");}if(file.size>15*1024*1024){throw new Error("Viidiyoon 15MB ol ta'uu hin qabu!");}if(typeof validateVideoDuration==="function"){await validateVideoDuration(file);}}else if(file.type.startsWith("image/")){finalType="image";const allowedImages=["image/jpeg","image/png","image/webp"];if(!allowedImages.includes(file.type)){throw new Error("JPEG, PNG ykn WebP qofa fayyadami.");}if(typeof compressImage==="function"){file=await compressImage(file);}}else{throw new Error("Maaloo suuraa ykn viidiyoo qofa filadhu.");}if(uploadCancelled){throw new Error("Upload cancelled.");}const extension=getExtension(file.type);const uniqueName=createUniqueName();const filePath=`posts/${user.uid}/${uniqueName}.${extension}`;if(btn){btn.innerText="Supabase irratti fe'aa jira...";}await uploadToSupabase(file,filePath,file.type);if(uploadCancelled){throw new Error("Upload cancelled.");}const{data:publicData,error:publicError}=supabaseClient.storage.from(BUCKET).getPublicUrl(filePath);if(publicError){throw publicError;}if(!publicData?.publicUrl){throw new Error("Media public URL argachuun hin milkoofne.");}mediaUrl=publicData.publicUrl;if(finalType==="image"){const imageBucket=supabaseClient.storage.from(BUCKET);function getTransformedImageURL(width,quality){const{data,error}=imageBucket.getPublicUrl(filePath,{transform:{width:width,quality:quality,resize:"contain"}});if(error||!data?.publicUrl){throw error||new Error("Image transformation URL hin argamne.");}return data.publicUrl;}mediaVariants.low=getTransformedImageURL(480,45);mediaVariants.medium=getTransformedImageURL(960,70);mediaVariants.high=getTransformedImageURL(1600,82);console.info("[ORO-IMAGE] Responsive URLs created.");}if(finalType==="video"&&typeof generateVideoThumbnail==="function"){try{const thumbBlob=await generateVideoThumbnail(file);if(thumbBlob){const thumbPath=`thumbnails/${user.uid}/`+`${createUniqueName()}.jpg`;await uploadToSupabase(thumbBlob,thumbPath,"image/jpeg");if(uploadCancelled){throw new Error("Upload cancelled.");}const{data:thumbPublicData,error:thumbPublicError}=supabaseClient.storage.from(BUCKET).getPublicUrl(thumbPath);if(thumbPublicError){throw thumbPublicError;}thumbnailUrl=thumbPublicData?.publicUrl||"";}}catch(thumbError){if(thumbError.message==="Upload cancelled."){throw thumbError;}console.error("[ORO-THUMBNAIL ERROR]",thumbError);}}}if(uploadCancelled){throw new Error("Upload cancelled.");}if(typeof saveToFirestore!=="function"){throw new Error("saveToFirestore function hin argamne.");}await saveToFirestore(postText,mediaUrl,finalType,thumbnailUrl,mediaVariants);alert("Milkaa'inaan maxxanfameera! ✅");if(typeof resetUploadUI==="function"){resetUploadUI();}}catch(err){console.error("[ORO-POST UPLOAD ERROR]",err);if(err.code==="storage/canceled"||err.message==="Upload cancelled."){alert("Fe'umsi addaan citeera.");}else{alert("Post maxxansuun hin milkoofne!\n\n"+(err.message||"Dogoggora hin beekamne."));}if(typeof resetUploadUI==="function"){resetUploadUI();}}finally{activeUpload=null;window.currentUploadTask=null;if(btn){btn.disabled=false;btn.innerText=originalButtonText;}if(loader){loader.style.display="none";}if(cancelBtn){cancelBtn.style.display="none";}if(progressCont){progressCont.style.display="none";}}};
+window.handlePost=async()=>{const user=auth.currentUser;if(!user){return alert("Maaloo dura seeni!");}if(typeof supabaseClient==="undefined"||!supabaseClient){return alert("Supabase connection hin argamne!");}if(typeof supabaseUrl==="undefined"||!supabaseUrl||typeof supabaseKey==="undefined"||!supabaseKey){return alert("Supabase URL ykn publishable key hin argamne!");}const textEl=document.getElementById("post-text");const fileInput=document.getElementById("media-upload");let file=fileInput?.files?.[0]||null;const btn=document.getElementById("post-btn");const loader=document.getElementById("btn-loader");const progressCont=document.getElementById("upload-progress-container");const progressBar=document.getElementById("upload-progress-bar");const progressText=document.getElementById("progress-percent");const cancelBtn=document.getElementById("cancel-upload-btn");const BUCKET="Oro-image";let mediaUrl="";let thumbnailUrl="";let finalType="text";let mediaVariants={low:"",medium:"",high:""};let activeUpload=null;let uploadCancelled=false;const originalButtonText=btn?.innerText||"Post";const createUniqueName=()=>{return typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function"?crypto.randomUUID():Date.now()+"_"+Math.random().toString(36).slice(2);};const getExtension=(mime)=>{const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};return extensions[mime]||mime.split("/")[1]||"bin";};const uploadToSupabase = async (blob, filePath, contentType) => {
+const currentUser = auth.currentUser;
+
+if (!currentUser) {
+    throw new Error("Maaloo dura seeni.");
+}
+
+if (!supabaseUrl || !supabaseKey || !BUCKET) {
+    throw new Error("Supabase configuration guutuu miti.");
+}
+
+if (!supabaseClient?.storage) {
+    throw new Error("Supabase Storage client hin argamne.");
+}
+
+if (typeof ensureSupabaseRole !== "function") {
+    throw new Error("ensureSupabaseRole function hin argamne.");
+}
+
+await ensureSupabaseRole();
+
+const idToken = await currentUser.getIdToken(true);
+
+if (auth.currentUser?.uid !== currentUser.uid) {
+    throw new Error("Authentication jijjiirameera. Irra deebi'i.");
+}
+
+return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+
+    activeUpload = xhr;
+    window.currentUploadTask = xhr;
+
+    const encodedPath = filePath
+        .split("/")
+        .map(encodeURIComponent)
+        .join("/");
+
+    const uploadURL =
+        `${supabaseUrl.replace(/\/$/, "")}` +
+        `/storage/v1/object/` +
+        `${encodeURIComponent(BUCKET)}/` +
+        `${encodedPath}`;
+
+    xhr.open("POST", uploadURL, true);
+
+    xhr.setRequestHeader("apikey", supabaseKey);
+    xhr.setRequestHeader("Authorization", `Bearer ${idToken}`);
+    xhr.setRequestHeader("Content-Type", contentType);
+    xhr.setRequestHeader("Cache-Control", "3600");
+    xhr.setRequestHeader("x-upsert", "false");
+
+    xhr.upload.onprogress = (event) => {
+        if (event.lengthComputable) {
+            const percent = Math.round(
+                (event.loaded / event.total) * 100
+            );
+
+            if (progressBar) {
+                progressBar.style.width = percent + "%";
+            }
+
+            if (progressText) {
+                progressText.innerText =
+                    `${percent}% fe'amaa jira...`;
+            }
+
+            if (btn) {
+                btn.innerText =
+                    `Fe'aa jira... ${percent}%`;
+            }
+        }
+    };
+
+    xhr.onload = () => {
+        activeUpload = null;
+        window.currentUploadTask = null;
+
+        let response = {};
+
+        try {
+            response = JSON.parse(xhr.responseText);
+        } catch (_) {
+            response = {
+                message: xhr.responseText
+            };
+        }
+
+        console.log("[ORO-SUPABASE RESPONSE]", {
+            status: xhr.status,
+            response: response
+        });
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(response);
+        } else {
+            reject(
+                new Error(
+                    response.message ||
+                    response.error ||
+                    response.statusCode ||
+                    `Supabase upload failed: HTTP ${xhr.status}`
+                )
+            );
+        }
+    };
+
+    xhr.onerror = () => {
+        activeUpload = null;
+        window.currentUploadTask = null;
+
+        reject(
+            new Error(
+                "Internet connection rakkoo qaba. Irra deebi'i."
+            )
+        );
+    };
+
+    xhr.onabort = () => {
+        activeUpload = null;
+        window.currentUploadTask = null;
+
+        const error = new Error("Upload cancelled.");
+        error.code = "storage/canceled";
+
+        reject(error);
+    };
+
+    xhr.send(blob);
+});
+
+};
+
+if (cancelBtn) {
+cancelBtn.onclick = () => {
+if (activeUpload) {
+uploadCancelled = true;
+activeUpload.abort();
+}
+};
+}
+
+const postText = textEl?.value?.trim() || "";
+
+if (!postText && !file) {
+return alert(
+"Waan tokko barreessi ykn suuraa/viidiyoo filadhu!"
+);
+}
+
+try {
+uploadCancelled = false;
+
+if (btn) {
+    btn.disabled = true;
+    btn.innerText = "Hojjechaa jira...";
+}
+
+if (loader) {
+    loader.style.display = "inline-block";
+}
+
+if (progressCont) {
+    progressCont.style.display = file ? "block" : "none";
+}
+
+if (progressBar) {
+    progressBar.style.width = "0%";
+}
+
+if (progressText) {
+    progressText.innerText = "0%";
+}
+
+if (cancelBtn) {
+    cancelBtn.style.display = file ? "inline-block" : "none";
+}
+
+if (!auth.currentUser || auth.currentUser.uid !== user.uid) {
+    throw new Error(
+        "Firebase Authentication mirkaneessuu hin dandeenye."
+    );
+}
+
+if (file) {
+    if (file.type.startsWith("video/")) {
+        finalType = "video";
+
+        const allowedVideos = [
+            "video/mp4",
+            "video/webm",
+            "video/quicktime"
+        ];
+
+        if (!allowedVideos.includes(file.type)) {
+            throw new Error(
+                "MP4, WebM ykn MOV qofa fayyadami."
+            );
+        }
+
+        if (file.size > 15 * 1024 * 1024) {
+            throw new Error(
+                "Viidiyoon 15MB ol ta'uu hin qabu!"
+            );
+        }
+
+        if (typeof validateVideoDuration === "function") {
+            await validateVideoDuration(file);
+        }
+
+    } else if (file.type.startsWith("image/")) {
+        finalType = "image";
+
+        const allowedImages = [
+            "image/jpeg",
+            "image/png",
+            "image/webp"
+        ];
+
+        if (!allowedImages.includes(file.type)) {
+            throw new Error(
+                "JPEG, PNG ykn WebP qofa fayyadami."
+            );
+        }
+
+        if (typeof compressImage === "function") {
+            file = await compressImage(file);
+        }
+
+    } else {
+        throw new Error(
+            "Maaloo suuraa ykn viidiyoo qofa filadhu."
+        );
+    }
+
+    if (uploadCancelled) {
+        throw new Error("Upload cancelled.");
+    }
+
+    const extension = getExtension(file.type);
+    const uniqueName = createUniqueName();
+
+    const filePath =
+        `posts/${user.uid}/${uniqueName}.${extension}`;
+
+    if (btn) {
+        btn.innerText = "Supabase irratti fe'aa jira...";
+    }
+
+    await uploadToSupabase(
+        file,
+        filePath,
+        file.type
+    );
+
+    if (uploadCancelled) {
+        throw new Error("Upload cancelled.");
+    }
+
+    const {
+        data: publicData,
+        error: publicError
+    } = supabaseClient
+        .storage
+        .from(BUCKET)
+        .getPublicUrl(filePath);
+
+    if (publicError) {
+        throw publicError;
+    }
+
+    if (!publicData?.publicUrl) {
+        throw new Error(
+            "Media public URL argachuun hin milkoofne."
+        );
+    }
+
+    mediaUrl = publicData.publicUrl;
+
+    if (finalType === "image") {
+        const imageBucket = supabaseClient
+            .storage
+            .from(BUCKET);
+
+        function getTransformedImageURL(width, quality) {
+            const {
+                data,
+                error
+            } = imageBucket.getPublicUrl(filePath, {
+                transform: {
+                    width: width,
+                    quality: quality,
+                    resize: "contain"
+                }
+            });
+
+            if (error || !data?.publicUrl) {
+                throw error || new Error(
+                    "Image transformation URL hin argamne."
+                );
+            }
+
+            return data.publicUrl;
+        }
+
+        mediaVariants.low =
+            getTransformedImageURL(480, 45);
+
+        mediaVariants.medium =
+            getTransformedImageURL(960, 70);
+
+        mediaVariants.high =
+            getTransformedImageURL(1600, 82);
+
+        console.info(
+            "[ORO-IMAGE] Responsive URLs created."
+        );
+    }
+
+    if (
+        finalType === "video" &&
+        typeof generateVideoThumbnail === "function"
+    ) {
+        try {
+            const thumbBlob =
+                await generateVideoThumbnail(file);
+
+            if (thumbBlob) {
+                const thumbPath =
+                    `thumbnails/${user.uid}/` +
+                    `${createUniqueName()}.jpg`;
+
+                await uploadToSupabase(
+                    thumbBlob,
+                    thumbPath,
+                    "image/jpeg"
+                );
+
+                if (uploadCancelled) {
+                    throw new Error("Upload cancelled.");
+                }
+
+                const {
+                    data: thumbPublicData,
+                    error: thumbPublicError
+                } = supabaseClient
+                    .storage
+                    .from(BUCKET)
+                    .getPublicUrl(thumbPath);
+
+                if (thumbPublicError) {
+                    throw thumbPublicError;
+                }
+
+                thumbnailUrl =
+                    thumbPublicData?.publicUrl || "";
+            }
+
+        } catch (thumbError) {
+            if (
+                thumbError.message === "Upload cancelled."
+            ) {
+                throw thumbError;
+            }
+
+            console.error(
+                "[ORO-THUMBNAIL ERROR]",
+                thumbError
+            );
+        }
+    }
+}
+
+if (uploadCancelled) {
+    throw new Error("Upload cancelled.");
+}
+
+if (typeof saveToFirestore !== "function") {
+    throw new Error(
+        "saveToFirestore function hin argamne."
+    );
+}
+
+await saveToFirestore(
+    postText,
+    mediaUrl,
+    finalType,
+    thumbnailUrl,
+    mediaVariants
+);
+
+alert("Milkaa'inaan maxxanfameera! ✅");
+
+if (typeof resetUploadUI === "function") {
+    resetUploadUI();
+}
+
+} catch (err) {
+console.error(
+"[ORO-POST UPLOAD ERROR]",
+err
+);
+
+if (
+    err.code === "storage/canceled" ||
+    err.message === "Upload cancelled."
+) {
+    alert("Fe'umsi addaan citeera.");
+} else {
+    alert(
+        "Post maxxansuun hin milkoofne!\n\n" +
+        (err.message || "Dogoggora hin beekamne.")
+    );
+}
+
+if (typeof resetUploadUI === "function") {
+    resetUploadUI();
+}
+
+} finally {
+activeUpload = null;
+window.currentUploadTask = null;
+
+if (btn) {
+    btn.disabled = false;
+    btn.innerText = originalButtonText;
+}
+
+if (loader) {
+    loader.style.display = "none";
+}
+
+if (cancelBtn) {
+    cancelBtn.style.display = "none";
+}
+
+if (progressCont) {
+    progressCont.style.display = "none";
+}
+
+}
+};
 let videoObserver=null;
 window.initVideoAutoPlayObserver=function(){if(videoObserver){videoObserver.disconnect();}const options={root:null,rootMargin:'0px',threshold:0.65};videoObserver=new IntersectionObserver((entries)=>{entries.forEach((entry)=>{const video=entry.target;if(entry.isIntersecting){const playPromise=video.play();if(playPromise!==undefined){playPromise.catch((error)=>{console.log("Autoplay blocked by browser. Muting video...",error);video.muted=true;video.play().catch(e=>console.error("Play error:",e));});}}else{if(!video.paused){video.pause();}}});},options);const videos=document.querySelectorAll('#short-videos-container video');videos.forEach((video)=>{videoObserver.observe(video);});};
 window.loadShortVideos=function(){const container=document.getElementById('short-videos-container');if(!container)return;if(window.shortVideosUnsubscribe){window.shortVideosUnsubscribe();window.shortVideosUnsubscribe=null;}const q=query(collection(db,"videos"),orderBy("createdAt","desc"),limit(20));window.shortVideosUnsubscribe=onSnapshot(q,(snapshot)=>{if(snapshot.empty){container.innerHTML=`<div style="text-align:center; padding:40px; color:gray;">Viidiyoon gabaabaan tokkollee hin jiru. 🎥</div>`;return;}let htmlContent="";const myUid=auth.currentUser?auth.currentUser.uid:null;snapshot.docs.forEach((docSnap)=>{const video=docSnap.data();const isLiked=myUid&&Array.isArray(video.likes)&&video.likes.includes(myUid);const likeIcon=isLiked?'❤️':'🤍';htmlContent+=`
@@ -7167,11 +7799,16 @@ window.reactToPost=async function(postId,reactionType){const user=auth.currentUs
 // ==========================================
 // ORO-CONNECT SHORT VIDEOS - SUPABASE
 // ==========================================
+// ==========================================
+// ORO-CONNECT SHORT VIDEO UPLOAD - SUPABASE
+// ==========================================
+
 window.uploadShortVideo = async function(fileInput, captionInput) {
     let uploadedFilePath = null;
-    let uploadCompleted = false;
+    let uploadClient = null;
 
     try {
+        // 1. Firebase authentication
         const user = auth.currentUser;
 
         if (!user) {
@@ -7186,6 +7823,7 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
             return;
         }
 
+        // 2. Validate video format
         const allowedTypes = {
             "video/mp4": "mp4",
             "video/webm": "webm",
@@ -7199,6 +7837,7 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
             return;
         }
 
+        // 3. Validate file size
         const MAX_SIZE = 100 * 1024 * 1024;
         const MAX_DURATION = 600;
 
@@ -7207,6 +7846,7 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
             return;
         }
 
+        // 4. Read video duration
         const duration = await new Promise((resolve, reject) => {
             const video = document.createElement("video");
             const objectURL = URL.createObjectURL(file);
@@ -7218,7 +7858,9 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
                 URL.revokeObjectURL(objectURL);
 
                 if (!Number.isFinite(value) || value <= 0) {
-                    reject(new Error("Dheerinni viidiyoo sirrii miti!"));
+                    reject(
+                        new Error("Dheerinni viidiyoo sirrii miti!")
+                    );
                     return;
                 }
 
@@ -7227,7 +7869,9 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
 
             video.onerror = () => {
                 URL.revokeObjectURL(objectURL);
-                reject(new Error("Viidiyoo dubbisuu hin dandeenye!"));
+                reject(
+                    new Error("Viidiyoo dubbisuu hin dandeenye!")
+                );
             };
 
             video.src = objectURL;
@@ -7238,35 +7882,89 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
             return;
         }
 
-        if (!supabaseClient?.storage) {
+        // 5. Get Supabase client
+        const client =
+            window.supabaseClient ||
+            (typeof supabaseClient !== "undefined"
+                ? supabaseClient
+                : null);
+
+        if (!client?.storage) {
             throw new Error("Supabase connection hin argamne!");
         }
 
+        if (typeof window.ensureSupabaseRole !== "function") {
+            throw new Error(
+                "Supabase authentication verification hin argamne!"
+            );
+        }
+
+        // 6. Verify Firebase authentication and Supabase role
+        if (auth.currentUser?.uid !== user.uid) {
+            throw new Error(
+                "Firebase session jijjiirameera. Irra deebi'ii seeni."
+            );
+        }
+
+        await window.ensureSupabaseRole();
+        await user.getIdToken(true);
+
+        if (auth.currentUser?.uid !== user.uid) {
+            throw new Error(
+                "Authentication mirkaneessuun hin milkoofne."
+            );
+        }
+
+        // 7. Create video document reference
         const videoRef = doc(collection(db, "videos"));
         const videoId = videoRef.id;
 
-        const filePath =
-            `short_videos/${user.uid}/${videoId}_${Date.now()}.${extension}`;
+        const uniqueName =
+            typeof crypto.randomUUID === "function"
+                ? crypto.randomUUID()
+                : Date.now() + "_" +
+                  Math.random().toString(36).slice(2);
 
-        const { data, error } = await supabaseClient
+        const filePath =
+            `short_videos/${user.uid}/${videoId}_${uniqueName}.${extension}`;
+
+        uploadClient = client;
+
+        // 8. Upload to Supabase Storage
+        const { data, error } = await client
             .storage
-            .from("Oro-image")
+           .from("Oro-image")
             .upload(filePath, file, {
                 contentType: file.type,
                 cacheControl: "3600",
                 upsert: false
             });
 
-        if (error) throw error;
+        if (error) {
+            console.error("[ORO VIDEO SUPABASE ERROR]", {
+                message: error.message,
+                name: error.name,
+                statusCode: error.statusCode,
+                error: error.error,
+                details: error.details,
+                hint: error.hint
+            });
+
+            throw new Error(
+                `Supabase upload (${error.statusCode || error.name || "unknown"}): ${error.message || "Unknown error"}`
+            );
+        }
 
         if (!data?.path) {
-            throw new Error("Video upload path hin argamne!");
+            throw new Error(
+                "Video upload path hin argamne!"
+            );
         }
 
         uploadedFilePath = data.path;
-        uploadCompleted = true;
 
-        const { data: publicData } = supabaseClient
+        // 9. Get public video URL
+        const { data: publicData } = client
             .storage
             .from("Oro-image")
             .getPublicUrl(data.path);
@@ -7274,34 +7972,57 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
         const videoUrl = publicData?.publicUrl;
 
         if (!videoUrl) {
-            throw new Error("Video URL hin argamne!");
+            throw new Error(
+                "Video URL hin argamne!"
+            );
         }
 
-        await setDoc(videoRef, {
+        // 10. Prepare Firestore video data
+        const videoData = {
             id: videoId,
             userId: user.uid,
             userName: user.displayName || "ORO User",
             userPic: user.photoURL || "",
-            mediaURL: videoUrl,
+
             videoUrl: videoUrl,
-            storagePath: data.path,
+            mediaURL: videoUrl,
+
+            storageProvider: "supabase",
             storageBucket: "Oro-image",
+            storagePath: data.path,
+
             category: "long",
             duration: duration,
             fileSize: file.size,
             mimeType: file.type,
+
             caption: captionInput?.value.trim().slice(0, 2000) || "",
+
             likes: [],
             likesCount: 0,
             sharesCount: 0,
+
             createdAt: serverTimestamp()
-        });
+        };
+
+        // 11. Save video metadata to Firestore
+        await setDoc(videoRef, videoData);
+
+        // Upload and Firestore save succeeded
+        uploadedFilePath = null;
+
+        // 12. Reset form
+        if (fileInput) {
+            fileInput.value = "";
+        }
+
+        if (captionInput) {
+            captionInput.value = "";
+        }
 
         alert("Viidiyoon milkaa'inaan maxxanfameera! 🎬");
 
-        if (fileInput) fileInput.value = "";
-        if (captionInput) captionInput.value = "";
-
+        // 13. Refresh short video feed
         if (typeof window.loadShortVideos === "function") {
             window.loadShortVideos();
         }
@@ -7311,209 +8032,245 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
     } catch (error) {
         console.error("[ORO-VIDEO] Upload Error:", error);
 
-        if (uploadedFilePath && uploadCompleted) {
+        // 14. Cleanup uploaded file if Firestore save failed
+        if (uploadedFilePath && uploadClient) {
             try {
-                await supabaseClient
+                const { error: cleanupError } = await uploadClient
                     .storage
-                    .from("Oro-image")
+                   .from("Oro-image")
                     .remove([uploadedFilePath]);
+
+                if (cleanupError) {
+                    console.error(
+                        "[ORO VIDEO] Cleanup failed:",
+                        cleanupError
+                    );
+                }
             } catch (cleanupError) {
-                console.error("Video cleanup error:", cleanupError);
+                console.error(
+                    "[ORO VIDEO] Cleanup error:",
+                    cleanupError
+                );
             }
         }
 
         alert(
             "Viidiyoo maxxansuu hin dandeenye: " +
-            (error.message || "Unknown error")
+            (error?.message || "Unknown error")
         );
     }
 };
+
+
 // ==========================================
 // LOAD SHORT VIDEOS
 // ==========================================
+
 window.shortVideosUnsubscribe = null;
 
 window.loadShortVideos = function() {
-const container = document.getElementById("short-videos-container");
+    const container = document.getElementById(
+        "short-videos-container"
+    );
 
-if (!container) return;
+    if (!container) return;
 
-if (window.shortVideosUnsubscribe) {
-window.shortVideosUnsubscribe();
-window.shortVideosUnsubscribe = null;
-}
+    if (window.shortVideosUnsubscribe) {
+        window.shortVideosUnsubscribe();
+        window.shortVideosUnsubscribe = null;
+    }
 
-container.textContent = "Viidiyoonni fe'amaa jiru...";
+    container.textContent = "Viidiyoonni fe'amaa jiru...";
 
-const q = query(
-collection(db, "videos"),
-orderBy("createdAt", "desc"),
-limit(30)
-);
+    const q = query(
+        collection(db, "videos"),
+        orderBy("createdAt", "desc"),
+        limit(30)
+    );
 
-window.shortVideosUnsubscribe = onSnapshot(
-q,
-snapshot => {
-container.replaceChildren();
+    window.shortVideosUnsubscribe = onSnapshot(
+        q,
+        snapshot => {
+            container.replaceChildren();
 
-if (snapshot.empty) {
-container.textContent = "Viidiyoon maxxanfame hin jiru.";
-return;
-}
+            if (snapshot.empty) {
+                container.textContent =
+                    "Viidiyoon maxxanfame hin jiru.";
+                return;
+            }
 
-const fragment = document.createDocumentFragment();
-const myUid = auth.currentUser?.uid;
+            const fragment = document.createDocumentFragment();
+            const myUid = auth.currentUser?.uid;
 
-snapshot.forEach(docSnap => {
-const data = docSnap.data();
-const videoId = docSnap.id;
+            snapshot.forEach(docSnap => {
+                const data = docSnap.data();
+                const videoId = docSnap.id;
 
-const videoURL =
-data.mediaURL ||
-data.videoUrl ||
-data.mediaUrl;
+                const videoURL =
+                    data.mediaURL ||
+                    data.videoUrl ||
+                    data.mediaUrl;
 
-if (!videoURL) return;
+                if (!videoURL) return;
 
-const card = document.createElement("div");
-card.className = "short-video-card";
+                const card = document.createElement("div");
+                card.className = "short-video-card";
 
-const video = document.createElement("video");
-video.src = videoURL;
-video.controls = true;
-video.loop = true;
-video.playsInline = true;
-video.preload = "metadata";
-video.style.width = "100%";
+                const video = document.createElement("video");
+                video.src = videoURL;
+                video.controls = true;
+                video.loop = true;
+                video.playsInline = true;
+                video.preload = "metadata";
+                video.style.width = "100%";
 
-const overlay = document.createElement("div");
-overlay.className = "video-overlay";
+                const overlay = document.createElement("div");
+                overlay.className = "video-overlay";
 
-const info = document.createElement("div");
-info.className = "video-info";
+                const info = document.createElement("div");
+                info.className = "video-info";
 
-const username = document.createElement("b");
-username.textContent =
-data.userName || "ORO User";
+                const username = document.createElement("b");
+                username.textContent =
+                    data.userName || "ORO User";
 
-const caption = document.createElement("p");
-caption.className = "video-caption";
-caption.textContent = data.caption || "";
+                const caption = document.createElement("p");
+                caption.className = "video-caption";
+                caption.textContent = data.caption || "";
 
-info.append(username, caption);
+                info.append(username, caption);
 
-const actions = document.createElement("div");
-actions.className = "video-actions";
+                const actions = document.createElement("div");
+                actions.className = "video-actions";
 
-const likeButton = document.createElement("button");
-likeButton.type = "button";
-likeButton.className = "video-action-btn";
+                const likeButton = document.createElement("button");
+                likeButton.type = "button";
+                likeButton.className = "video-action-btn";
 
-const liked =
-Array.isArray(data.likes) &&
-data.likes.includes(myUid);
+                const liked =
+                    !!myUid &&
+                    Array.isArray(data.likes) &&
+                    data.likes.includes(myUid);
 
-likeButton.textContent =
-`${liked ? "❤️" : "🤍"} ${data.likesCount || 0}`;
+                likeButton.textContent =
+                    `${liked ? "❤️" : "🤍"} ${data.likesCount || 0}`;
 
-likeButton.onclick = () =>
-window.toggleLikeVideo(videoId);
+                likeButton.onclick = () =>
+                    window.toggleLikeVideo(videoId);
 
-const shareButton = document.createElement("button");
-shareButton.type = "button";
-shareButton.className = "video-action-btn";
-shareButton.textContent =
-`↪️ ${data.sharesCount || 0}`;
+                const shareButton = document.createElement("button");
+                shareButton.type = "button";
+                shareButton.className = "video-action-btn";
 
-shareButton.onclick = () =>
-window.shareVideo(
-videoId,
-data.caption || "",
-videoURL
-);
+                shareButton.textContent =
+                    `↪️ ${data.sharesCount || 0}`;
 
-actions.append(likeButton, shareButton);
-overlay.append(info, actions);
-card.append(video, overlay);
-fragment.appendChild(card);
-});
+                shareButton.onclick = () =>
+                    window.shareVideo(
+                        videoId,
+                        data.caption || "",
+                        videoURL
+                    );
 
-container.appendChild(fragment);
+                actions.append(likeButton, shareButton);
+                overlay.append(info, actions);
+                card.append(video, overlay);
+                fragment.appendChild(card);
+            });
 
-},
-error => {
-console.error("[ORO-VIDEO] Feed Error:", error);
-container.textContent =
-"Viidiyoo fe'uu irratti rakkoon uumameera.";
-}
-);
+            container.appendChild(fragment);
 
-return window.shortVideosUnsubscribe;
+            if (typeof window.initVideoAutoPlayObserver === "function") {
+                window.initVideoAutoPlayObserver();
+            }
+        },
+        error => {
+            console.error("[ORO-VIDEO] Feed Error:", error);
+
+            container.textContent =
+                "Viidiyoo fe'uu irratti rakkoon uumameera.";
+        }
+    );
+
+    return window.shortVideosUnsubscribe;
 };
+
+
+// ==========================================
+// TOGGLE VIDEO LIKE
+// ==========================================
+
 window.toggleLikeVideo = async function(videoId) {
-const user = auth.currentUser;
+    const user = auth.currentUser;
 
-if (!user) {
-alert("Dura account keetti seeni!");
-return;
-}
+    if (!user) {
+        alert("Dura account keetti seeni!");
+        return;
+    }
 
-const videoRef = doc(db, "videos", videoId);
+    const videoRef = doc(db, "videos", videoId);
 
-try {
-await runTransaction(db, async transaction => {
-const snap = await transaction.get(videoRef);
+    try {
+        await runTransaction(db, async transaction => {
+            const snap = await transaction.get(videoRef);
 
-if (!snap.exists()) return;
+            if (!snap.exists()) return;
 
-const data = snap.data();
-const likes = Array.isArray(data.likes)
-? data.likes
-: [];
+            const data = snap.data();
 
-const alreadyLiked = likes.includes(user.uid);
+            const likes = Array.isArray(data.likes)
+                ? data.likes
+                : [];
 
-const updatedLikes = alreadyLiked
-? likes.filter(uid => uid !== user.uid)
-: [...likes, user.uid];
+            const alreadyLiked = likes.includes(user.uid);
 
-transaction.update(videoRef, {
-likes: updatedLikes,
-likesCount: updatedLikes.length
-});
-});
+            const updatedLikes = alreadyLiked
+                ? likes.filter(uid => uid !== user.uid)
+                : [...likes, user.uid];
 
-} catch (error) {
-console.error("Video Like Error:", error);
-alert("Like gochuun hin milkoofne.");
-}
+            transaction.update(videoRef, {
+                likes: updatedLikes,
+                likesCount: updatedLikes.length
+            });
+        });
+
+    } catch (error) {
+        console.error("[ORO VIDEO] Like Error:", error);
+        alert("Like gochuun hin milkoofne.");
+    }
 };
 
+
+// ==========================================
+// SHARE VIDEO
+// ==========================================
 
 window.shareVideo = async function(videoId, caption, videoURL) {
-try {
-if (navigator.share) {
-await navigator.share({
-title: "ORO-CONNECT Video",
-text: caption || "Viidiyoo kana daawwadhaa!",
-url: videoURL
-});
-} else {
-await navigator.clipboard.writeText(videoURL);
-alert("Linkiin viidiyoo copy ta'eera!");
-}
+    try {
+        if (navigator.share) {
+            await navigator.share({
+                title: "ORO-CONNECT Video",
+                text: caption || "Viidiyoo kana daawwadhaa!",
+                url: videoURL
+            });
+        } else {
+            await navigator.clipboard.writeText(videoURL);
+            alert("Linkiin viidiyoo copy ta'eera!");
+        }
 
-await updateDoc(doc(db, "videos", videoId), {
-sharesCount: increment(1)
-});
+        await updateDoc(doc(db, "videos", videoId), {
+            sharesCount: increment(1)
+        });
 
-} catch (error) {
-if (error.name !== "AbortError") {
-console.error("Video Share Error:", error);
-}
-}
+    } catch (error) {
+        if (error.name !== "AbortError") {
+            console.error(
+                "[ORO VIDEO] Share Error:",
+                error
+            );
+        }
+    }
 };
-
 window.validateVideoDuration=(file)=>{return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('video/')){return reject("Faayilli filatame viidiyoo sirrii miti!");}const video=document.createElement('video');video.preload='metadata';const fileURL=URL.createObjectURL(file);video.onloadedmetadata=()=>{URL.revokeObjectURL(fileURL);const durationInSeconds=video.duration;if(isNaN(durationInSeconds)){return reject("Yeroo viidiyoo kanaa gadi fageenyaan dubbisuun hin danda'amne.");}if(durationInSeconds>90){reject("Viidiyoon sekondii 90 (Daqiiqaa 1 fi Walakkaa) ol ta'uu hin qabu!");}else{console.log(`Viidiyoon mirkanaa'eera. Dheerinni: ${Math.round(durationInSeconds)} sekondii.`);resolve(durationInSeconds);}};video.onerror=()=>{URL.revokeObjectURL(fileURL);reject("Viidiyoon kun manca'eera ykn brawuzarii kanaan hin hojjetu.");};video.src=fileURL;});};
 window.saveToFirestore=async(text,mediaUrl,type,thumbnailUrl="",mediaVariants={})=>{try{const user=auth.currentUser;if(!user){throw new Error("Maaloo dura gara herrega keessanitti seenaa.");}const cleanedText=(text||"").trim();if(!cleanedText&&!mediaUrl){throw new Error("Barreeffama ykn miidiyaa dabalaa.");}const generateSearchKeywords=(str)=>{if(!str)return [];const words=str.toLowerCase().replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g,"").split(/\s+/).slice(0,15);const keywords=new Set();words.forEach(word=>{const safeWord=word.substring(0,15);for(let i=1;i<=safeWord.length;i++){keywords.add(safeWord.substring(0,i));}});return Array.from(keywords);};const postData={userId:user.uid,userName:user.displayName||"Fayyadamaa ORO",userPic:user.photoURL||"assets/img/default-profile.png",text:cleanedText,content:cleanedText,searchKeywords:generateSearchKeywords(cleanedText),mediaUrl:mediaUrl||"",mediaUrlLow:mediaVariants.low||"",mediaUrlMedium:mediaVariants.medium||"",mediaUrlHigh:mediaVariants.high||"",mediaType:type||"text",thumbnailUrl:thumbnailUrl||"",createdAt:serverTimestamp(),reactionsCount:{like:0,love:0,haha:0,wow:0,sad:0,angry:0},commentsCount:0,sharesCount:0,privacy:"public",visibility:"public",isPremium:false,status:"active",reportCount:0};const docRef=await addDoc(collection(db,"posts"),postData);console.log("[ORO-POST] Post milkaa'inaan kuufame:",docRef.id);return docRef.id;}catch(err){console.error("[ORO-POST] Firestore Error:",err);throw err;}};window.resetUploadUI=()=>{const btn=document.getElementById('post-btn');const previewCont=document.getElementById('preview-container');const postText=document.getElementById('post-text');const mediaInput=document.getElementById('media-upload');const progressBar=document.getElementById('upload-progress-bar');const progressCont=document.getElementById('upload-progress-container');const progressPercent=document.getElementById('progress-percent');const cancelBtn=document.getElementById('cancel-upload-btn');if(btn){btn.disabled=false;btn.innerHTML='<span>Maxxansi</span>';}if(postText)postText.value="";if(mediaInput)mediaInput.value="";if(previewCont){const previewMedia=previewCont.querySelector('img, video');if(previewMedia&&previewMedia.src.startsWith('blob:')){URL.revokeObjectURL(previewMedia.src);}previewCont.style.display='none';previewCont.innerHTML='';}if(progressBar)progressBar.style.width="0%";if(progressPercent)progressPercent.innerText="0% fe'amaa jira...";if(progressCont)progressCont.style.display="none";if(cancelBtn)cancelBtn.style.display="none";currentUploadTask=null;};
 window.cancelMyUpload=()=>{if(currentUploadTask){const confirmCancel=confirm("Fe'insa kana dhiisuu barbaaddu?");if(confirmCancel){try{currentUploadTask.cancel();}catch(e){console.error("Task cancel error:",e);}window.resetUploadUI();}}};
@@ -7887,22 +8644,481 @@ const expiresAt=new Date(Date.now()+30*24*60*60*1000);const now=serverTimestamp(
 const messageRef=await addDoc(collection(db,"chats",chatId,"messages"),{text,type:"text",senderId:myUid,receiverId:receiverUid,timestamp:now,status:"sent",// AUTO-DELETE
 expiresAt,autoDeleteScope:"chat-message"});console.log("[ORO-MESSAGE] Ergaan kuufame:",messageRef.id);if(auth.currentUser?.uid!==myUid)return true;// Last message update.
 try{await setDoc(doc(db,"last_messages",chatId),{chatId,users:[myUid,receiverUid],lastMessage:text,lastMessageAt:now,updatedAt:now,lastSenderId:myUid,lastMessageType:"text",unreadBy:receiverUid,lastMessageStatus:"sent"},{merge:true});}catch(lastError){console.error("[ORO-MESSAGE] Last message update failed:",lastError);}// Notification ergi.
-if(auth.currentUser?.uid===myUid&&typeof window.sendNotification==="function"){try{await window.sendNotification(receiverUid,"message",{chatId});}catch(notificationError){console.error("[ORO-MESSAGE] Notification failed:",notificationError);}}return true;}catch(err){console.error("[ORO-MESSAGE] SEND FAILED:",{code:err.code,message:err.message,chatId,senderId:myUid,receiverId:receiverUid});return false;}};window.sendChatMedia=async(event)=>{const input=event?.target;const file=input?.files?.[0];if(!file)return false;const user=auth.currentUser;if(!user){alert("Maaloo dura seeni.");input.value="";return false;}let receiverUid=window.selectedChatUser||selectedChatUser;if(receiverUid&&typeof receiverUid==="object"){receiverUid=receiverUid.uid;}receiverUid=String(receiverUid||"").trim();if(!receiverUid||receiverUid===user.uid){alert("Nama chatting sirriitti filadhu.");input.value="";return false;}if(!navigator.onLine){alert("Internet connection hin jiru.");input.value="";return false;}const progressBarr=document.getElementById("chat-upload-progress");const myUid=user.uid;const chatId=[myUid,receiverUid].sort().join("_");const now=serverTimestamp();const expiresAt=new Date(Date.now()+30*24*60*60*1000);let uploadTask=null;let uploadedFilePath=null;try{if(typeof window.ensureChatDocument!=="function"||!(await window.ensureChatDocument(chatId,receiverUid))){throw new Error("Chat document uumuu hin dandeenye.");}if(auth.currentUser?.uid!==myUid){throw new Error("Session jijjiirame.");}if(progressBarr){progressBarr.style.display="block";progressBarr.style.width="0%";}const safeFileName=file.name.replace(/[^\w.-]/g,"_").slice(0,120);const fileExt=(safeFileName.includes(".")?safeFileName.split(".").pop():"bin").toLowerCase();const filePath=`chats/media/${chatId}/${Date.now()}_${myUid}.${fileExt}`;const fileRef=ref(storage,filePath);uploadTask=uploadBytesResumable(fileRef,file,{contentType:file.type||"application/octet-stream"});await new Promise((resolve,reject)=>{uploadTask.on("state_changed",snapshot=>{const progress=snapshot.totalBytes>0?(snapshot.bytesTransferred/snapshot.totalBytes)*100:0;if(progressBarr){progressBarr.style.width=`${Math.round(progress)}%`;}},error=>reject(error),()=>resolve());});uploadedFilePath=filePath;const downloadURL=await getDownloadURL(uploadTask.snapshot.ref);if(!downloadURL){throw new Error("Media URL argachuu hin dandeenye.");}if(auth.currentUser?.uid!==myUid){throw new Error("Session jijjiirame.");}let mediaType="file";let notificationText=`📄 ${safeFileName}`;if(file.type.startsWith("image/")){mediaType="image";notificationText="📷 Suuraa ergeera";}else if(file.type.startsWith("video/")){mediaType="video";notificationText="🎥 Viidiyoo ergeera";}else if(file.type.startsWith("audio/")){mediaType="audio";notificationText="🎵 Sagalee ergeera";}const messageRef=await addDoc(collection(db,"chats",chatId,"messages"),{mediaUrl:downloadURL,type:mediaType,text:notificationText,fileName:safeFileName,mimeType:file.type||"application/octet-stream",fileSize:file.size,storageProvider:"firebase",storagePath:filePath,senderId:myUid,receiverId:receiverUid,timestamp:now,status:"sent",// AUTO-DELETE: 30 DAYS
-expiresAt,autoDeleteScope:"chat-message"});try{await setDoc(doc(db,"last_messages",chatId),{chatId,users:[myUid,receiverUid],lastMessage:notificationText,lastMessageAt:now,updatedAt:now,lastSenderId:myUid,lastMessageType:mediaType,unreadBy:receiverUid,lastMessageStatus:"sent"},{merge:true});}catch(lastError){console.error("[ORO MEDIA] Last message update failed:",lastError);}try{if(auth.currentUser?.uid===myUid&&typeof window.sendNotification==="function"){await window.sendNotification(receiverUid,"message",{chatId,messageId:messageRef.id});}}catch(notificationError){console.error("[ORO MEDIA] Notification failed:",notificationError);}console.log("[ORO MEDIA] Message sent:",{messageId:messageRef.id,type:mediaType,expiresAt});return true;}catch(error){console.error("[ORO MEDIA] Upload/send failed:",{name:error?.name,message:error?.message,code:error?.code});// UPLOAD CLEANUP IF FIRESTORE SAVE FAILED
-if(uploadedFilePath){try{await deleteObject(ref(storage,uploadedFilePath));}catch(cleanupError){console.error("[ORO MEDIA] Storage cleanup failed:",cleanupError);}}alert("Media erguun hin milkoofne: "+(error?.message||error));return false;}finally{if(progressBarr){progressBarr.style.display="none";progressBarr.style.width="0%";}if(input){input.value="";}}};
+if(auth.currentUser?.uid===myUid&&typeof window.sendNotification==="function"){try{await window.sendNotification(receiverUid,"message",{chatId});}catch(notificationError){console.error("[ORO-MESSAGE] Notification failed:",notificationError);}}return true;}catch(err){console.error("[ORO-MESSAGE] SEND FAILED:",{code:err.code,message:err.message,chatId,senderId:myUid,receiverId:receiverUid});return false;}};window.sendChatMedia = async (event) => {
+    const input = event?.target;
+    const file = input?.files?.[0];
+
+    if (!file) return false;
+
+    const user = auth.currentUser;
+
+    if (!user) {
+        alert("Maaloo dura seeni.");
+        input.value = "";
+        return false;
+    }
+
+    let receiverUid = window.selectedChatUser || selectedChatUser;
+
+    if (receiverUid && typeof receiverUid === "object") {
+        receiverUid = receiverUid.uid;
+    }
+
+    receiverUid = String(receiverUid || "").trim();
+
+    if (!receiverUid || receiverUid === user.uid) {
+        alert("Nama chatting sirriitti filadhu.");
+        input.value = "";
+        return false;
+    }
+
+    if (!navigator.onLine) {
+        alert("Internet connection hin jiru.");
+        input.value = "";
+        return false;
+    }
+
+    // =========================================
+    // 1. FILE SIZE LIMIT — 25MB
+    // =========================================
+
+    if (file.size > 25 * 1024 * 1024) {
+        alert("Faayiliin 25MB caaluu hin qabu.");
+        input.value = "";
+        return false;
+    }
+
+    // =========================================
+    // 2. ALLOWED MEDIA TYPES
+    // =========================================
+
+    const allowedTypes = [
+        "image/jpeg",
+        "image/png",
+        "image/webp",
+        "image/gif",
+        "video/mp4",
+        "video/webm",
+        "audio/webm",
+        "audio/ogg",
+        "audio/mp4",
+        "audio/mpeg"
+    ];
+
+    if (!allowedTypes.includes(file.type)) {
+        alert(
+            "Suuraa JPG, PNG, WEBP, GIF; " +
+            "viidiyoo MP4, WEBM; sagalee WEBM, OGG, MP4 ykn MP3 qofa upload gochuu dandeessa."
+        );
+        input.value = "";
+        return false;
+    }
+
+    const progressBarr = document.getElementById("chat-upload-progress");
+    const myUid = user.uid;
+    const chatId = [myUid, receiverUid].sort().join("_");
+    const now = serverTimestamp();
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
+
+    const BUCKET = "Oro-private";
+
+    const client =
+        window.supabaseClient ||
+        (typeof supabaseClient !== "undefined" ? supabaseClient : null);
+
+    const storageUrl =
+        typeof supabaseUrl !== "undefined"
+            ? supabaseUrl
+            : window.supabaseUrl;
+
+    const storageKey =
+        typeof supabaseKey !== "undefined"
+            ? supabaseKey
+            : window.supabaseKey;
+
+    let uploadTask = null;
+    let uploadedFilePath = null;
+
+    try {
+        // =========================================
+        // 3. VALIDATE SUPABASE
+        // =========================================
+
+        if (!client?.storage) {
+            throw new Error("Supabase Storage client hin argamne.");
+        }
+
+        if (!storageUrl || !storageKey) {
+            throw new Error("Supabase configuration guutuu miti.");
+        }
+
+        const ensureRole =
+            window.ensureSupabaseRole ||
+            (typeof ensureSupabaseRole === "function"
+                ? ensureSupabaseRole
+                : null);
+
+        if (typeof ensureRole !== "function") {
+            throw new Error("ensureSupabaseRole function hin argamne.");
+        }
+
+        await ensureRole();
+
+        if (auth.currentUser?.uid !== myUid) {
+            throw new Error("Session jijjiirame.");
+        }
+
+        // =========================================
+        // 4. ENSURE CHAT DOCUMENT
+        // =========================================
+
+        if (
+            typeof window.ensureChatDocument !== "function" ||
+            !(await window.ensureChatDocument(chatId, receiverUid))
+        ) {
+            throw new Error("Chat document uumuu hin dandeenye.");
+        }
+
+        if (auth.currentUser?.uid !== myUid) {
+            throw new Error("Session jijjiirame.");
+        }
+
+        // =========================================
+        // 5. UPLOAD PROGRESS
+        // =========================================
+
+        if (progressBarr) {
+            progressBarr.style.display = "block";
+            progressBarr.style.width = "0%";
+        }
+
+        // =========================================
+        // 6. GENERATE SAFE FILE NAME
+        // =========================================
+
+        const safeFileName = file.name
+            .replace(/[^\w.-]/g, "_")
+            .slice(0, 120);
+
+        const rawExtension = (
+            safeFileName.includes(".")
+                ? safeFileName.split(".").pop()
+                : "bin"
+        ).toLowerCase();
+
+        const extension = /^[a-z0-9]{1,10}$/.test(rawExtension)
+            ? rawExtension
+            : "bin";
+
+        const uniqueName =
+            `${Date.now()}_${globalThis.crypto?.randomUUID?.() ||
+            Math.random().toString(36).slice(2)}`;
+
+        const filePath =
+            `chats/media/${chatId}/${myUid}/${uniqueName}.${extension}`;
+
+        const encodedPath = filePath
+            .split("/")
+            .map(encodeURIComponent)
+            .join("/");
+
+        const uploadURL =
+            `${storageUrl.replace(/\/$/, "")}` +
+            `/storage/v1/object/${encodeURIComponent(BUCKET)}/${encodedPath}`;
+
+        // =========================================
+        // 7. FIREBASE AUTH TOKEN
+        // =========================================
+
+        const idToken = await user.getIdToken();
+
+        if (auth.currentUser?.uid !== myUid) {
+            throw new Error("Session jijjiirame.");
+        }
+
+        // =========================================
+        // 8. PRIVATE SUPABASE UPLOAD
+        // =========================================
+
+        uploadTask = new XMLHttpRequest();
+
+        window.currentChatMediaUpload = uploadTask;
+
+        await new Promise((resolve, reject) => {
+            uploadTask.open("POST", uploadURL, true);
+
+            uploadTask.setRequestHeader("apikey", storageKey);
+            uploadTask.setRequestHeader(
+                "Authorization",
+                `Bearer ${idToken}`
+            );
+            uploadTask.setRequestHeader(
+                "Content-Type",
+                file.type
+            );
+            uploadTask.setRequestHeader("Cache-Control", "3600");
+            uploadTask.setRequestHeader("x-upsert", "false");
+
+            uploadTask.upload.addEventListener("progress", (snapshot) => {
+                const progress =
+                    snapshot.lengthComputable && snapshot.total > 0
+                        ? (snapshot.loaded / snapshot.total) * 100
+                        : 0;
+
+                if (progressBarr) {
+                    progressBarr.style.width =
+                        `${Math.round(progress)}%`;
+                }
+            });
+
+            uploadTask.onload = () => {
+                if (
+                    uploadTask.status >= 200 &&
+                    uploadTask.status < 300
+                ) {
+                    uploadedFilePath = filePath;
+                    resolve(true);
+                } else {
+                    let errorMessage = "Supabase upload failed.";
+
+                    try {
+                        const response = JSON.parse(
+                            uploadTask.responseText
+                        );
+
+                        errorMessage =
+                            response.message ||
+                            response.error ||
+                            errorMessage;
+                    } catch (_) {}
+
+                    reject(new Error(errorMessage));
+                }
+            };
+
+            uploadTask.onerror = () => {
+                reject(new Error("Network error yeroo media upload."));
+            };
+
+            uploadTask.onabort = () => {
+                reject(new Error("Media upload dhaabbate."));
+            };
+
+            uploadTask.ontimeout = () => {
+                reject(new Error("Media upload timeout."));
+            };
+
+            uploadTask.timeout = 120000;
+
+            uploadTask.send(file);
+        });
+
+        if (!uploadedFilePath) {
+            throw new Error("Supabase upload hin milkoofne.");
+        }
+
+        if (auth.currentUser?.uid !== myUid) {
+            throw new Error("Session jijjiirame.");
+        }
+
+        // =========================================
+        // 9. DETERMINE MEDIA TYPE
+        // =========================================
+
+        let mediaType;
+        let notificationText;
+
+        if (file.type.startsWith("image/")) {
+            mediaType = "image";
+            notificationText = "📷 Suuraa ergeera";
+        } else if (file.type.startsWith("video/")) {
+            mediaType = "video";
+            notificationText = "🎥 Viidiyoo ergeera";
+        } else if (file.type.startsWith("audio/")) {
+            mediaType = "audio";
+            notificationText = "🎵 Sagalee ergeera";
+        }
+
+        // =========================================
+        // 10. SAVE PRIVATE MEDIA METADATA
+        // NO PUBLIC URL
+        // =========================================
+
+        const messageRef = await addDoc(
+            collection(db, "chats", chatId, "messages"),
+            {
+                type: mediaType,
+                text: notificationText,
+                fileName: safeFileName,
+                mimeType: file.type,
+                fileSize: file.size,
+
+                storageProvider: "supabase",
+                storageBucket: BUCKET,
+                storagePath: uploadedFilePath,
+
+                senderId: myUid,
+                receiverId: receiverUid,
+                timestamp: now,
+                status: "sent",
+
+                expiresAt,
+                autoDeleteScope: "chat-message"
+            }
+        );
+
+        // =========================================
+        // 11. UPDATE LAST MESSAGE
+        // =========================================
+
+        try {
+            await setDoc(
+                doc(db, "last_messages", chatId),
+                {
+                    chatId,
+                    users: [myUid, receiverUid],
+                    lastMessage: notificationText,
+                    lastMessageAt: now,
+                    updatedAt: now,
+                    lastSenderId: myUid,
+                    lastMessageType: mediaType,
+                    unreadBy: receiverUid,
+                    lastMessageStatus: "sent"
+                },
+                { merge: true }
+            );
+        } catch (lastError) {
+            console.error(
+                "[ORO MEDIA] Last message update failed:",
+                lastError
+            );
+        }
+
+        // =========================================
+        // 12. SEND NOTIFICATION
+        // =========================================
+
+        try {
+            if (
+                auth.currentUser?.uid === myUid &&
+                typeof window.sendNotification === "function"
+            ) {
+                await window.sendNotification(
+                    receiverUid,
+                    "message",
+                    {
+                        chatId,
+                        messageId: messageRef.id
+                    }
+                );
+            }
+        } catch (notificationError) {
+            console.error(
+                "[ORO MEDIA] Notification failed:",
+                notificationError
+            );
+        }
+
+        console.log("[ORO MEDIA] Message sent:", {
+            messageId: messageRef.id,
+            type: mediaType,
+            storageProvider: "supabase",
+            storageBucket: BUCKET,
+            storagePath: uploadedFilePath,
+            expiresAt
+        });
+
+        return true;
+
+    } catch (error) {
+        console.error("[ORO MEDIA] Upload/send failed:", {
+            name: error?.name,
+            message: error?.message,
+            code: error?.code
+        });
+
+        // =========================================
+        // 13. CLEANUP IF FIRESTORE SAVE FAILED
+        // =========================================
+
+        if (uploadedFilePath) {
+            try {
+                const { error: cleanupError } = await client.storage
+                    .from(BUCKET)
+                    .remove([uploadedFilePath]);
+
+                if (cleanupError) {
+                    console.error(
+                        "[ORO MEDIA] Supabase cleanup failed:",
+                        cleanupError
+                    );
+                }
+            } catch (cleanupError) {
+                console.error(
+                    "[ORO MEDIA] Storage cleanup failed:",
+                    cleanupError
+                );
+            }
+        }
+
+        alert(
+            "Media erguun hin milkoofne: " +
+            (error?.message || error)
+        );
+
+        return false;
+
+    } finally {
+        if (progressBarr) {
+            progressBarr.style.display = "none";
+            progressBarr.style.width = "0%";
+        }
+
+        if (input) {
+            input.value = "";
+        }
+
+        if (window.currentChatMediaUpload === uploadTask) {
+            window.currentChatMediaUpload = null;
+        }
+    }
+};
 window.sendVoiceMessage=async(audioBlob,receiverUid)=>{let uploadedVoicePath=null;try{// 1. USER AUTHENTICATION
 const user=auth.currentUser;if(!user){throw new Error("Maaloo dura seeni.");}if(!audioBlob||!audioBlob.size){throw new Error("Sagaleen waraabame hin jiru.");}receiverUid=String(receiverUid||"").trim();if(!receiverUid||receiverUid===user.uid){throw new Error("Nama ergaa itti ergitu sirriitti filadhu.");}if(!navigator.onLine){throw new Error("Internet connection hin jiru.");}const myUid=user.uid;const chatId=[myUid,receiverUid].sort().join("_");// 2. ENSURE CHAT DOCUMENT
 const chatReady=await window.ensureChatDocument(chatId,receiverUid);if(!chatReady){throw new Error("Chat uumuu hin dandeenye.");}// 3. AUDIO FILE PREPARATION
 const mimeType=audioBlob.type||"audio/webm";const extension=mimeType.includes("ogg")?"ogg":mimeType.includes("mp4")?"m4a":mimeType.includes("mpeg")?"mp3":"webm";const voiceFile=new File([audioBlob],`voice_${Date.now()}_${myUid}.${extension}`,{type:mimeType,lastModified:Date.now()});// 4. SUPABASE UPLOAD VALIDATION
-if(typeof window.uploadVoiceToSupabase!=="function"){throw new Error("Supabase voice upload helper hin argamne.");}const uploaded=await window.uploadVoiceToSupabase(voiceFile,chatId,myUid);if(!uploaded?.url||!uploaded?.path){throw new Error("Supabase audio URL ykn path hin argamne.");}const audioUrl=uploaded.url;uploadedVoicePath=uploaded.path;// 5. SESSION VALIDATION
+if (
+typeof window.uploadVoiceToSupabase !== "function"
+) {
+throw new Error(
+"Supabase voice upload helper hin argamne."
+);
+}
+
+const uploaded = await window.uploadVoiceToSupabase(
+voiceFile,
+chatId,
+myUid
+);
+
+if (!uploaded?.url || !uploaded?.path) {
+throw new Error(
+"Supabase audio URL ykn path hin argamne."
+);
+}
+
+if (auth.currentUser?.uid !== myUid) {
+throw new Error("Session jijjiirame.");
+}
+if(!uploaded?.url||!uploaded?.path){throw new Error("Supabase audio URL ykn path hin argamne.");}const audioUrl=uploaded.url;uploadedVoicePath=uploaded.path;// 5. SESSION VALIDATION
 if(auth.currentUser?.uid!==myUid){throw new Error("Session jijjiirame.");}// 6. AUTO-DELETE EXPIRY
 const expiresAt=new Date(Date.now()+30*24*60*60*1000);const now=serverTimestamp();// 7. SAVE MESSAGE TO FIRESTORE
-const messageRef=await addDoc(collection(db,"chats",chatId,"messages"),{mediaUrl:audioUrl,audioUrl:audioUrl,type:"audio",text:"🎵 Voice message",mimeType:uploaded.mimeType||mimeType,fileSize:uploaded.size||voiceFile.size,storageProvider:"supabase",storageBucket:"Oro-image",storagePath:uploaded.path,senderId:myUid,receiverId:receiverUid,timestamp:now,status:"sent",// AUTO-DELETE: 30 DAYS
+const messageRef=await addDoc(collection(db,"chats",chatId,"messages"),{mediaUrl:audioUrl,audioUrl:audioUrl,type:"audio",text:"🎵 Voice message",mimeType:uploaded.mimeType||mimeType,fileSize:uploaded.size||voiceFile.size,storageProvider:"supabase",storageBucket: "Oro-private",storagePath:uploaded.path,mimeType: uploaded.mimeType,fileSize: uploaded.size,senderId:myUid,receiverId:receiverUid,timestamp:now,status:"sent",// AUTO-DELETE: 30 DAYSstorageProvider: "supabase",
 expiresAt,autoDeleteScope:"chat-message"});// 8. UPDATE CHAT PREVIEW
 try{await setDoc(doc(db,"last_messages",chatId),{chatId,users:[myUid,receiverUid],lastMessage:"🎵 Voice message",lastMessageAt:now,updatedAt:now,lastSenderId:myUid,lastMessageType:"audio",unreadBy:receiverUid,lastMessageStatus:"sent"},{merge:true});}catch(previewError){console.error("[ORO VOICE] Preview update failed:",previewError);}// 9. SEND NOTIFICATION
 try{if(auth.currentUser?.uid===myUid&&typeof window.sendNotification==="function"){await window.sendNotification(receiverUid,"new_voice_message",{chatId,messageId:messageRef.id});}}catch(notificationError){console.error("[ORO VOICE] Notification failed:",notificationError);}// 10. SUCCESS
 console.log("[ORO VOICE] Voice message sent:",{messageId:messageRef.id,expiresAt,storagePath:uploaded.path});return true;}catch(error){console.error("[ORO VOICE] Send failed:",{code:error?.code,message:error?.message,name:error?.name});// REMOVE UPLOADED VOICE IF FIRESTORE SAVE FAILED
-if(uploadedVoicePath){try{const client=window.supabaseClient||supabaseClient;const {error:deleteError}=await client.storage.from("Oro-image").remove([uploadedVoicePath]);if(deleteError){throw deleteError;}}catch(cleanupError){console.error("[ORO VOICE] Storage cleanup failed:",cleanupError);}}alert("Sagalee erguun hin milkoofne: "+(error?.message||error?.code||"Dogoggorri hin beekamne uumame."));return false;}};function renderMessage(chatId,msgId,msgData){if(!auth.currentUser||!msgData)return"";const myUid=auth.currentUser.uid;const isMine=msgData.senderId===myUid;// HTML escape
+if(uploadedVoicePath){try{const client=window.supabaseClient||supabaseClient;const {error:deleteError}=await client.storage.from("Oro-private").remove([uploadedVoicePath]);if(deleteError){throw deleteError;}}catch(cleanupError){console.error("[ORO VOICE] Storage cleanup failed:",cleanupError);}}alert("Sagalee erguun hin milkoofne: "+(error?.message||error?.code||"Dogoggorri hin beekamne uumame."));return false;}};function renderMessage(chatId,msgId,msgData){if(!auth.currentUser||!msgData)return"";const myUid=auth.currentUser.uid;const isMine=msgData.senderId===myUid;// HTML escape
 const escapeHTML=(value)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"})[char]);// URL validation: only HTTP/HTTPS
 const safeURL=(value)=>{try{const url=new URL(String(value||""),window.location.origin);if(!["http:","https:"].includes(url.protocol)){return"";}return escapeHTML(url.href);}catch{return"";}};// Timestamp
 let time="";try{const timestamp=msgData.timestamp;let date;if(timestamp?.toDate){date=timestamp.toDate();}else if(timestamp?.seconds){date=new Date(timestamp.seconds*1000);}else if(timestamp){date=new Date(timestamp);}else{date=new Date();}time=!isNaN(date.getTime())?date.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";}catch{time="";}const safeText=escapeHTML(msgData.text||"");const searchText=escapeHTML([msgData.text||"",msgData.fileName||"",msgData.type||"",msgData.mimeType||"",msgData.mediaName||""].join(" ").toLowerCase());const mediaURL=safeURL(msgData.mediaUrl||msgData.audioUrl);const messageType=String(msgData.type||"text").toLowerCase();// Default text content
@@ -7916,50 +9132,596 @@ const safeChatId=escapeHTML(JSON.stringify(String(chatId)));const safeMsgId=esca
    Production Search System
 ========================================= */
 (function(){if(window.__ORO_CHAT_SEARCH_READY__)return;window.__ORO_CHAT_SEARCH_READY__=true;let searchPanel=null;let searchInput=null;let resultsBox=null;function createSearchUI(){const header=document.getElementById("chat-header");if(!header||document.getElementById("oro-chat-search-btn")){return;}const button=document.createElement("button");button.id="oro-chat-search-btn";button.type="button";button.title="Ergaa barbaadi";button.setAttribute("aria-label","Search messages");button.textContent="🔍";button.style.cssText=`border:0;background:transparent;color:inherit;font-size:21px;cursor:pointer;padding:8px;margin-left:auto;`;header.appendChild(button);searchPanel=document.createElement("div");searchPanel.id="oro-chat-search-panel";searchPanel.style.cssText=`display:none;position:absolute;z-index:99999;top:65px;left:10px;right:10px;max-width:500px;margin:auto;padding:12px;border-radius:14px;background:#202832;box-shadow:0 8px 30px rgba(0,0,0,.35);color:white;`;searchPanel.innerHTML=`<div style="display:flex;align-items:center;gap:8px;"><input id="oro-chat-search-input" type="search" maxlength="150" placeholder="Ergaa barbaadi..." autocomplete="off" style="flex:1;min-width:0;padding:11px 13px;border:1px solid #485563;border-radius:10px;background:#111820;color:white;outline:none;font-size:14px;"><button id="oro-chat-search-close" type="button" aria-label="Cufi" style="border:0;background:transparent;color:white;font-size:22px;cursor:pointer;">×</button></div><div id="oro-chat-search-results" role="listbox" aria-live="polite" style="max-height:300px;overflow-y:auto;margin-top:8px;"></div>`;header.insertAdjacentElement("afterend",searchPanel);searchInput=searchPanel.querySelector("#oro-chat-search-input");resultsBox=searchPanel.querySelector("#oro-chat-search-results");button.addEventListener("click",()=>{searchPanel.style.display="block";searchInput.focus();});searchPanel.querySelector("#oro-chat-search-close").addEventListener("click",closeSearch);searchInput.addEventListener("input",performSearch);searchInput.addEventListener("keydown",event=>{if(event.key==="Escape"){closeSearch();}});}function closeSearch(){if(!searchPanel)return;searchPanel.style.display="none";if(searchInput){searchInput.value="";}if(resultsBox){resultsBox.replaceChildren();}clearHighlights();}function clearHighlights(){document.querySelectorAll("#chat-window .oro-search-highlight").forEach(element=>{element.classList.remove("oro-search-highlight");element.style.outline="";element.style.outlineOffset="";});}function performSearch(){if(!searchInput||!resultsBox)return;const keyword=searchInput.value.trim().toLocaleLowerCase();resultsBox.replaceChildren();clearHighlights();if(keyword.length<2){return;}const chatWindow=document.getElementById("chat-window");if(!chatWindow)return;const messages=Array.from(chatWindow.querySelectorAll(".message-wrapper"));const matches=messages.filter(message=>{const searchableText=message.dataset.searchText||"";return searchableText.includes(keyword);});if(!matches.length){const empty=document.createElement("div");empty.textContent="Ergaan barbaadde hin argamne.";empty.style.cssText=`padding:14px;text-align:center;opacity:.7;font-size:13px;`;resultsBox.appendChild(empty);return;}const count=document.createElement("div");count.textContent=matches.length+" bu'aa argame.";count.style.cssText=`padding:7px 5px;font-size:12px;opacity:.7;`;resultsBox.appendChild(count);matches.slice(0,100).forEach(message=>{const result=document.createElement("button");result.type="button";result.style.cssText=`display:block;width:100%;padding:11px;margin-bottom:5px;border:0;border-radius:9px;background:#303b47;color:white;text-align:left;cursor:pointer;overflow-wrap:anywhere;`;const text=document.createElement("div");text.textContent=message.dataset.searchText||"Ergaa";text.style.cssText=`font-size:13px;line-height:1.5;`;const type=document.createElement("small");type.textContent=message.dataset.messageType||"message";type.style.cssText=`display:block;margin-top:4px;opacity:.6;font-size:10px;`;result.append(text,type);result.addEventListener("click",()=>{jumpToMessage(message);});resultsBox.appendChild(result);});}function jumpToMessage(message){if(!message||!message.isConnected)return;const chatWindow=document.getElementById("chat-window");if(!chatWindow)return;closeSearch();message.scrollIntoView({behavior:"smooth",block:"center"});message.classList.add("oro-search-highlight");message.style.outline="3px solid #f1c40f";message.style.outlineOffset="4px";setTimeout(()=>{if(!message.isConnected)return;message.classList.remove("oro-search-highlight");message.style.outline="";message.style.outlineOffset="";},2500);}window.initializeOROChatSearch=createSearchUI;if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",createSearchUI,{once:true});}else{createSearchUI();}})();
-window.uploadVoiceToSupabase=async function(audioFile,chatId,userId){try{const client=window.supabaseClient||(typeof supabaseClient!=="undefined"?supabaseClient:null);if(!client?.storage){throw new Error("Supabase connection hin argamne.");}if(!audioFile||!audioFile.size){throw new Error("Sagaleen hin jiru.");}if(!chatId||!userId){throw new Error("Chat ID ykn User ID hin jiru.");}if(audioFile.size>25*1024*1024){throw new Error("Sagaleen 25MB caaluu hin qabu.");}const rawMimeType=String(audioFile.type||"").toLowerCase();const mimeType=rawMimeType.split(";")[0].trim();const allowedTypes=["audio/webm","audio/ogg","audio/mp4","audio/mpeg"];if(!allowedTypes.includes(mimeType)){throw new Error("Audio format kana hin deeggaru: "+rawMimeType);}const extension=mimeType==="audio/ogg"?"ogg":mimeType==="audio/mp4"?"m4a":mimeType==="audio/mpeg"?"mp3":"webm";const uniqueName=typeof crypto.randomUUID==="function"?crypto.randomUUID():`${Date.now()}_${Math.random().toString(36).slice(2)}`;const safeChatId=String(chatId).replace(/[^a-zA-Z0-9_-]/g,"");const safeUserId=String(userId).replace(/[^a-zA-Z0-9_-]/g,"");if(!safeChatId||!safeUserId){throw new Error("Chat ID ykn User ID sirrii miti.");}const filePath=`voice_messages/${safeChatId}/${safeUserId}/${uniqueName}.${extension}`;const {data,error}=await client.storage.from("Oro-image").upload(filePath,audioFile,{contentType:mimeType,upsert:false,cacheControl:"3600"});if(error){console.error("[ORO VOICE] SUPABASE ERROR:",{message:error.message,name:error.name,status:error.status,statusCode:error.statusCode,error:error.error,details:error});throw new Error(`Supabase upload failed: ${error.message||error.error||"Unknown error"} (Status: ${error.statusCode||error.status||"unknown"})`);}if(!data?.path){throw new Error("Sagalee upload gochuun hin milkoofne.");}const {data:publicData}=client.storage.from("Oro-image").getPublicUrl(data.path);if(!publicData?.publicUrl){throw new Error("Audio URL argachuu hin dandeenye.");}console.log("[ORO VOICE] Upload successful:",{path:data.path,mimeType,size:audioFile.size});return{path:data.path,url:publicData.publicUrl,mimeType,size:audioFile.size};}catch(error){console.error("[ORO VOICE] Upload failed:",error);throw error;}};
+window.uploadVoiceToSupabase = async function (
+audioFile,
+chatId,
+userId
+) {
+const BUCKET = "Oro-private";
+let uploadedFilePath = null;
+
+try {
+// =========================================
+// 1. AUTHENTICATION
+// =========================================
+
+const user = auth.currentUser;
+
+if (!user) {
+throw new Error("Maaloo dura seeni.");
+}
+
+if (!userId || user.uid !== userId) {
+throw new Error("User ID fi session wal hin simne.");
+}
+
+// =========================================
+// 2. SUPABASE CLIENT
+// =========================================
+
+const client =
+window.supabaseClient ||
+(typeof supabaseClient !== "undefined"
+? supabaseClient
+: null);
+
+if (!client?.storage) {
+throw new Error("Supabase connection hin argamne.");
+}
+
+if (typeof window.ensureSupabaseRole !== "function") {
+throw new Error("ensureSupabaseRole function hin argamne.");
+}
+
+await window.ensureSupabaseRole();
+
+if (auth.currentUser?.uid !== user.uid) {
+throw new Error("Session jijjiirame.");
+}
+
+// =========================================
+// 3. AUDIO VALIDATION
+// =========================================
+
+if (!audioFile || !audioFile.size) {
+throw new Error("Sagaleen hin jiru.");
+}
+
+if (audioFile.size > 25 * 1024 * 1024) {
+throw new Error("Sagaleen 25MB caaluu hin qabu.");
+}
+
+const rawMimeType = String(
+audioFile.type || ""
+).toLowerCase();
+
+const mimeType = rawMimeType
+.split(";")[0]
+.trim();
+
+const allowedTypes = [
+"audio/webm",
+"audio/ogg",
+"audio/mp4",
+"audio/mpeg"
+];
+
+if (!allowedTypes.includes(mimeType)) {
+throw new Error(
+"Audio format kana hin deeggaru: " +
+rawMimeType
+);
+}
+
+const extension =
+mimeType === "audio/ogg" ? "ogg" :
+mimeType === "audio/mp4" ? "m4a" :
+mimeType === "audio/mpeg" ? "mp3" :
+"webm";
+
+// =========================================
+// 4. CHAT AND USER PATH VALIDATION
+// =========================================
+
+const safeChatId = String(chatId || "")
+.replace(/[^a-zA-Z0-9_-]/g, "");
+
+const safeUserId = String(userId || "")
+.replace(/[^a-zA-Z0-9_-]/g, "");
+
+if (!safeChatId || !safeUserId) {
+throw new Error("Chat ID ykn User ID sirrii miti.");
+}
+
+const uniqueName =
+typeof crypto.randomUUID === "function"
+? crypto.randomUUID()
+: `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+const filePath =
+`voice_messages/${safeChatId}/${safeUserId}/${Date.now()}_${uniqueName}.${extension}`;
+
+// =========================================
+// 5. SUPABASE UPLOAD
+// =========================================
+
+const { data, error } = await client.storage
+.from(BUCKET)
+.upload(filePath, audioFile, {
+contentType: mimeType,
+upsert: false,
+cacheControl: "3600"
+});
+
+if (error) {
+console.error("[ORO VOICE] SUPABASE ERROR:", {
+message: error.message,
+name: error.name,
+status: error.status,
+statusCode: error.statusCode,
+error: error.error,
+details: error
+});
+
+throw new Error(
+`Supabase upload failed: ${
+error.message ||
+error.error ||
+"Unknown error"
+} (Status: ${
+error.statusCode ||
+error.status ||
+"unknown"
+})`
+);
+}
+
+if (!data?.path) {
+throw new Error(
+"Sagalee upload gochuun hin milkoofne."
+);
+}
+
+uploadedFilePath = data.path;
+
+if (auth.currentUser?.uid !== user.uid) {
+throw new Error("Session jijjiirame.");
+}
+
+// =========================================
+// 6. GET MEDIA URL
+// =========================================
+
+const { data: publicData } = client.storage
+.from(BUCKET)
+.getPublicUrl(data.path);
+
+if (!publicData?.publicUrl) {
+throw new Error("Audio URL argachuu hin dandeenye.");
+}
+
+// =========================================
+// 7. SUCCESS
+// =========================================
+
+console.log("[ORO VOICE] Upload successful:", {
+path: data.path,
+bucket: BUCKET,
+mimeType,
+size: audioFile.size
+});
+
+uploadedFilePath = null;
+
+return {
+path: data.path,
+url: publicData.publicUrl,
+bucket: BUCKET,
+storageProvider: "supabase",
+mimeType,
+size: audioFile.size
+};
+
+} catch (error) {
+console.error("[ORO VOICE] Upload failed:", {
+message: error?.message,
+name: error?.name,
+status: error?.status,
+details: error
+});
+
+// =========================================
+// 8. CLEANUP IF UPLOAD COMPLETED BUT FAILED
+// =========================================
+
+if (uploadedFilePath) {
+try {
+const client =
+window.supabaseClient ||
+(typeof supabaseClient !== "undefined"
+? supabaseClient
+: null);
+
+if (client?.storage) {
+const { error: cleanupError } =
+await client.storage
+.from(BUCKET)
+.remove([uploadedFilePath]);
+
+if (cleanupError) {
+console.error(
+"[ORO VOICE] Cleanup failed:",
+cleanupError
+);
+}
+}
+} catch (cleanupError) {
+console.error(
+"[ORO VOICE] Cleanup exception:",
+cleanupError
+);
+}
+}
+
+throw error;
+}
+};
 // ==========================================
 // ORO-CONNECT CHAT MEDIA — SUPABASE UPLOAD
 // ==========================================
-window.uploadChatMediaToSupabase=async function(file,chatId,userId,folder="chats"){
-    // =========================================
-    // 1. SUPABASE CLIENT
-    // =========================================
-    const client=window.supabaseClient||(typeof supabaseClient!=="undefined"?supabaseClient:null);
-    if(!client?.storage){throw new Error("Supabase connection hin argamne.");}
-    // =========================================
-    // 2. VALIDATE INPUT
-    // =========================================
-    if(!file||!file.size){throw new Error("Faayiliin hin jiru.");}
-    if(!chatId||!userId){throw new Error("Chat ID ykn User ID hin jiru.");}
-    if(file.size>100*1024*1024){throw new Error("Faayiliin 100MB caaluu hin qabu.");}
-    // =========================================
-    // 3. ALLOWED FILE TYPES
-    // =========================================
-    const allowed=["image/jpeg","image/png","image/webp","image/gif","video/mp4","video/webm","audio/webm","audio/ogg","audio/mp4","audio/mpeg","application/pdf"];
-    if(!allowed.includes(file.type)){throw new Error("File type kana hin deeggaru.");}
-    // =========================================
-    // 4. GENERATE UNIQUE FILE NAME
-    // =========================================
-    const extension=file.name?.includes(".")?file.name.split(".").pop().toLowerCase():"bin";
-    const uniqueName=typeof crypto.randomUUID==="function"?crypto.randomUUID():`${Date.now()}_${Math.random().toString(36).slice(2)}`;
-    const safeFolder=String(folder).replace(/^\/+|\/+$/g,"");
-    const filePath=`${safeFolder}/${chatId}/${userId}/${uniqueName}.${extension}`;
-    // =========================================
-    // 5. UPLOAD TO SUPABASE STORAGE
-    // =========================================
-    const {data,error}=await client.storage.from("media").upload(filePath,file,{contentType:file.type,upsert:false,cacheControl:"3600"});
-    if(error){console.error("[ORO STORAGE] Upload failed:",error);throw error;}
-    if(!data?.path){throw new Error("Supabase upload hin mirkanoofne.");}
-    // =========================================
-    // 6. GET PUBLIC URL
-    // =========================================
-    const {data:publicData}=client.storage.from("media").getPublicUrl(data.path);
-    const publicUrl=publicData?.publicUrl;
-    if(!publicUrl){throw new Error("Supabase URL argachuu hin dandeenye.");}
-    // =========================================
-    // 7. RETURN RESULT
-    // =========================================
-    return{path:data.path,url:publicUrl,contentType:file.type,size:file.size};
+window.uploadChatMediaToSupabase = async function(file, chatId, userId) {
+
+// =========================================
+// 1. SUPABASE CLIENT
+// =========================================
+
+const client =
+window.supabaseClient ||
+(typeof supabaseClient !== "undefined"
+? supabaseClient
+: null);
+
+if (!client?.storage) {
+throw new Error("Supabase connection hin argamne.");
+}
+
+// =========================================
+// 2. VALIDATE INPUT
+// =========================================
+
+if (!file || !file.size) {
+throw new Error("Faayiliin hin jiru.");
+}
+
+if (!chatId || !userId) {
+throw new Error("Chat ID ykn User ID hin jiru.");
+}
+
+if (file.size > 25 * 1024 * 1024) {
+throw new Error("Faayiliin 25MB caaluu hin qabu.");
+}
+
+// =========================================
+// 3. FIREBASE AUTHENTICATION
+// =========================================
+
+if (!auth.currentUser) {
+throw new Error("Maaloo dura seeni.");
+}
+
+if (auth.currentUser.uid !== userId) {
+throw new Error("User ID mirkanaa'aa miti.");
+}
+
+if (typeof window.ensureSupabaseRole !== "function") {
+throw new Error("Supabase authentication hin argamne.");
+}
+
+await window.ensureSupabaseRole();
+
+// =========================================
+// 4. ALLOWED FILE TYPES
+// =========================================
+
+const allowed = [
+"image/jpeg",
+"image/png",
+"image/webp",
+"image/gif",
+"video/mp4",
+"video/webm",
+"audio/webm",
+"audio/ogg",
+"audio/mp4",
+"audio/mpeg",
+"application/pdf"
+];
+
+if (!allowed.includes(file.type)) {
+throw new Error("File type kana hin deeggaru.");
+}
+
+// =========================================
+// 5. VALIDATE PATH IDs
+// =========================================
+
+const safeChatId = String(chatId);
+const safeUserId = String(userId);
+
+if (
+!/^[a-zA-Z0-9_-]+$/.test(safeChatId) ||
+!/^[a-zA-Z0-9_-]+$/.test(safeUserId)
+) {
+throw new Error("Chat ID ykn User ID sirrii miti.");
+}
+
+// =========================================
+// 6. GENERATE UNIQUE FILE NAME
+// =========================================
+
+const rawExtension = file.name?.includes(".")
+? file.name.split(".").pop().toLowerCase()
+: "bin";
+
+const extension = /^[a-z0-9]{1,10}$/.test(rawExtension)
+? rawExtension
+: "bin";
+
+const uniqueName =
+typeof crypto.randomUUID === "function"
+? crypto.randomUUID()
+: `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+const filePath =
+`chats/media/${safeChatId}/${safeUserId}/${uniqueName}.${extension}`;
+
+// =========================================
+// 7. UPLOAD TO PRIVATE BUCKET
+// =========================================
+
+const { data, error } = await client.storage
+.from("Oro-private")
+.upload(filePath, file, {
+contentType: file.type,
+upsert: false,
+cacheControl: "3600"
+});
+
+if (error) {
+console.error("[ORO CHAT MEDIA UPLOAD ERROR]", error);
+throw error;
+}
+
+if (!data?.path) {
+throw new Error("Supabase upload hin mirkanoofne.");
+}
+
+// =========================================
+// 8. RETURN PRIVATE STORAGE DETAILS
+// NO PUBLIC URL
+// =========================================
+
+return {
+path: data.path,
+bucket: "Oro-private",
+storageProvider: "supabase",
+contentType: file.type,
+size: file.size
+};
+};
+window.uploadOroFileToSupabase = async function (
+    file,
+    filePath,
+    options = {}
+) {
+    const user = auth.currentUser;
+    const BUCKET = "Oro-image";
+
+    if (!user) {
+        throw new Error("Maaloo dura account seeni.");
+    }
+
+    if (!file || !file.size) {
+        throw new Error("Faayiliin hin jiru.");
+    }
+
+    if (!filePath || typeof filePath !== "string") {
+        throw new Error("Storage path sirrii miti.");
+    }
+
+    const client =
+        window.supabaseClient ||
+        (typeof supabaseClient !== "undefined"
+            ? supabaseClient
+            : null);
+
+    if (!client?.storage) {
+        throw new Error("Supabase Storage client hin argamne.");
+    }
+
+    if (
+        typeof window.ensureSupabaseRole !== "function"
+    ) {
+        throw new Error("ensureSupabaseRole hin argamne.");
+    }
+
+    await window.ensureSupabaseRole();
+
+    if (auth.currentUser?.uid !== user.uid) {
+        throw new Error("Session jijjiirame.");
+    }
+
+    const idToken = await user.getIdToken();
+
+    const baseUrl =
+        typeof supabaseUrl !== "undefined"
+            ? supabaseUrl
+            : window.supabaseUrl;
+
+    const apiKey =
+        typeof supabaseKey !== "undefined"
+            ? supabaseKey
+            : window.supabaseKey;
+
+    if (!baseUrl || !apiKey) {
+        throw new Error("Supabase configuration guutuu miti.");
+    }
+
+    const encodedPath = filePath
+        .split("/")
+        .map(part => encodeURIComponent(part))
+        .join("/");
+
+    const uploadURL =
+        `${baseUrl.replace(/\/$/, "")}` +
+        `/storage/v1/object/${encodeURIComponent(BUCKET)}/${encodedPath}`;
+
+    return new Promise((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+
+        if (typeof options.onXhr === "function") {
+            options.onXhr(xhr);
+        }
+
+        xhr.open("POST", uploadURL, true);
+
+        xhr.setRequestHeader("apikey", apiKey);
+        xhr.setRequestHeader(
+            "Authorization",
+            `Bearer ${idToken}`
+        );
+        xhr.setRequestHeader(
+            "Content-Type",
+            file.type || "application/octet-stream"
+        );
+        xhr.setRequestHeader("Cache-Control", "3600");
+        xhr.setRequestHeader("x-upsert", "false");
+
+        xhr.upload.addEventListener("progress", event => {
+            if (
+                event.lengthComputable &&
+                typeof options.onProgress === "function"
+            ) {
+                options.onProgress(
+                    (event.loaded / event.total) * 100
+                );
+            }
+        });
+
+        xhr.onload = () => {
+            if (
+                xhr.status < 200 ||
+                xhr.status >= 300
+            ) {
+                let message = "Supabase upload failed.";
+
+                try {
+                    const result = JSON.parse(xhr.responseText);
+                    message =
+                        result.message ||
+                        result.error ||
+                        message;
+                } catch (_) {}
+
+                reject(new Error(message));
+                return;
+            }
+
+            if (auth.currentUser?.uid !== user.uid) {
+                reject(new Error("Session jijjiirame."));
+                return;
+            }
+
+            const { data } = client.storage
+                .from(BUCKET)
+                .getPublicUrl(filePath);
+
+            resolve({
+                path: filePath,
+                url: data?.publicUrl || "",
+                bucket: BUCKET
+            });
+        };
+
+        xhr.onerror = () => {
+            reject(new Error("Network error during upload."));
+        };
+
+        xhr.onabort = () => {
+            reject(new Error("Upload dhaabbate."));
+        };
+
+        xhr.ontimeout = () => {
+            reject(new Error("Upload timeout."));
+        };
+
+        xhr.timeout = 180000;
+
+        xhr.send(file);
+    });
+};
+
+
+// ================================================
+// SUPABASE STORAGE DELETE HELPER
+// ================================================
+
+window.deleteOroFileFromSupabase = async function (filePath, bucket = null) {
+if (!filePath || typeof filePath !== "string") return false;
+
+const client =
+window.supabaseClient ||
+(typeof supabaseClient !== "undefined"
+? supabaseClient
+: null);
+
+if (!client?.storage) {
+throw new Error("Supabase Storage hin argamne.");
+}
+
+if (typeof window.ensureSupabaseRole !== "function") {
+throw new Error("Supabase authentication verification hin argamne.");
+}
+
+await window.ensureSupabaseRole();
+
+const path = filePath.trim().replace(/^\/+/, "");
+
+let detectedBucket = null;
+
+// Public files
+if (/^(profiles|posts|stories|ads|short_videos|media)\//.test(path)) {
+detectedBucket = "Oro-image";
+}
+
+// Private files
+else if (/^(chats\/media|voice_messages)\//.test(path)) {
+detectedBucket = "Oro-private";
+}
+
+else {
+throw new Error("Storage path hin beekamne: " + path);
+}
+
+if (bucket && bucket !== detectedBucket) {
+throw new Error("Bucket path waliin wal hin simu.");
+}
+
+const { error } = await client.storage
+.from(detectedBucket)
+.remove([path]);
+
+if (error) {
+console.error("[ORO STORAGE DELETE ERROR]", {
+bucket: detectedBucket,
+path,
+error
+});
+throw error;
+}
+
+return true;
+
 };
 window.listenToChatMessages=function(chatId){
     if(!chatId||!auth.currentUser)return;
@@ -9635,7 +11397,6 @@ window.toggleBlockedList = () => {
 };
 
 window.updateFullProfile = async function () {
-
     const user = auth.currentUser;
 
     if (!user) {
@@ -9660,8 +11421,10 @@ window.updateFullProfile = async function () {
 
     const userRef = doc(db, "users", user.uid);
 
-    try {
+    let uploadedPath = null;
+    let uploadedClient = null;
 
+    try {
         if (btn) {
             if (btn.disabled) return;
 
@@ -9724,7 +11487,6 @@ window.updateFullProfile = async function () {
 
         // 4. Username validation
         if (usernameProvided) {
-
             if (!/^[a-zA-Z0-9_]{3,15}$/.test(newUsername)) {
                 throw new Error(
                     "Username qubee, lakkoofsa fi (_) qofa qabaachuu qaba (3-15)."
@@ -9750,7 +11512,7 @@ window.updateFullProfile = async function () {
             }
         }
 
-        // 5. Existing profile photo URL
+        // 5. Existing profile photo
         let photoURL = String(
             oldData.photoURL ||
             oldData.userPic ||
@@ -9760,17 +11522,29 @@ window.updateFullProfile = async function () {
             ""
         );
 
+        let photoStoragePath = oldData.photoStoragePath || "";
+        let photoStorageBucket = oldData.photoStorageBucket || "";
+        let photoStorageProvider = oldData.photoStorageProvider || "";
+
         // 6. Supabase profile photo upload
         const file = fileInput?.files?.[0];
 
         if (file) {
+            const client =
+                window.supabaseClient ||
+                (typeof supabaseClient !== "undefined"
+                    ? supabaseClient
+                    : null);
 
-            if (
-                typeof supabaseClient === "undefined" ||
-                !supabaseClient
-            ) {
+            if (!client?.storage) {
                 throw new Error(
                     "Supabase connection hin argamne!"
+                );
+            }
+
+            if (typeof window.ensureSupabaseRole !== "function") {
+                throw new Error(
+                    "Supabase authentication verification hin argamne."
                 );
             }
 
@@ -9797,6 +11571,18 @@ window.updateFullProfile = async function () {
                     "Suuraa Supabase irratti fe'aa jira... ⏳";
             }
 
+            // Verify Firebase user and Supabase role
+            if (auth.currentUser?.uid !== user.uid) {
+                throw new Error(
+                    "Firebase session jijjiirameera. Irra deebi'ii seeni."
+                );
+            }
+
+            await window.ensureSupabaseRole();
+
+            // Refresh Firebase ID token after role verification
+            await user.getIdToken(true);
+
             const extension = {
                 "image/jpeg": "jpg",
                 "image/png": "png",
@@ -9810,10 +11596,11 @@ window.updateFullProfile = async function () {
                       Math.random().toString(36).slice(2);
 
             const filePath =
-                `profiles/${user.uid}/${uniqueName}.${extension}`;
+                `profiles/${user.uid}/${Date.now()}_${uniqueName}.${extension}`;
 
-            // Upload to Supabase
-            const { data, error } = await supabaseClient
+            uploadedClient = client;
+
+            const { data, error } = await client
                 .storage
                 .from("Oro-image")
                 .upload(filePath, file, {
@@ -9822,20 +11609,20 @@ window.updateFullProfile = async function () {
                     upsert: false
                 });
 
-           if (error) {
-    console.error("[ORO PROFILE UPLOAD ERROR]", {
-        message: error.message,
-        name: error.name,
-        statusCode: error.statusCode,
-        error: error.error,
-        details: error.details,
-        hint: error.hint
-    });
-    
-    throw new Error(
-        `Supabase upload (${error.statusCode || error.name || "unknown"}): ${error.message}`
-    );
-}
+            if (error) {
+                console.error("[ORO PROFILE UPLOAD ERROR]", {
+                    message: error.message,
+                    name: error.name,
+                    statusCode: error.statusCode,
+                    error: error.error,
+                    details: error.details,
+                    hint: error.hint
+                });
+
+                throw new Error(
+                    `Supabase upload (${error.statusCode || error.name || "unknown"}): ${error.message || "Unknown error"}`
+                );
+            }
 
             if (!data?.path) {
                 throw new Error(
@@ -9843,21 +11630,24 @@ window.updateFullProfile = async function () {
                 );
             }
 
-            // Get public URL
-            const { data: publicData } =
-                supabaseClient
-                    .storage
-                    .from("Oro-image")
-                    .getPublicUrl(filePath);
+            uploadedPath = data.path;
 
-            if (!publicData?.publicUrl) {
+            // Get public URL
+            const { data: publicData, error: urlError } = client
+                .storage
+                .from("Oro-image")
+                .getPublicUrl(data.path);
+
+            if (urlError || !publicData?.publicUrl) {
                 throw new Error(
                     "Supabase public URL hin argamne."
                 );
             }
 
-            // IMPORTANT: Save URL to photoURL
             photoURL = publicData.publicUrl;
+            photoStoragePath = data.path;
+            photoStorageBucket = "Oro-image";
+            photoStorageProvider = "supabase";
         }
 
         // 7. Update Firebase Authentication
@@ -9869,10 +11659,6 @@ window.updateFullProfile = async function () {
 
         if (photoURL && photoURL !== (user.photoURL || "")) {
             authUpdates.photoURL = photoURL;
-        }
-
-        if (Object.keys(authUpdates).length > 0) {
-            await updateProfile(user, authUpdates);
         }
 
         // 8. Prepare Firestore updates
@@ -9894,13 +11680,16 @@ window.updateFullProfile = async function () {
             updates.userPic = photoURL;
         }
 
+        if (uploadedPath) {
+            updates.photoStorageProvider = photoStorageProvider;
+            updates.photoStorageBucket = photoStorageBucket;
+            updates.photoStoragePath = photoStoragePath;
+        }
+
         // 9. Save Firestore
         if (oldSnap.exists()) {
-
             await updateDoc(userRef, updates);
-
         } else {
-
             await setDoc(userRef, {
                 ...updates,
                 uid: user.uid,
@@ -9913,12 +11702,15 @@ window.updateFullProfile = async function () {
                 followingCount: 0,
                 createdAt: serverTimestamp()
             }, { merge: true });
-
         }
 
-        // 10. Refresh all known profile images
-        if (photoURL) {
+        // 10. Update Firebase Authentication profile
+        if (Object.keys(authUpdates).length > 0) {
+            await updateProfile(user, authUpdates);
+        }
 
+        // 11. Refresh all known profile images
+        if (photoURL) {
             const cacheURL =
                 photoURL +
                 (photoURL.includes("?") ? "&" : "?") +
@@ -9932,13 +11724,11 @@ window.updateFullProfile = async function () {
             ];
 
             imageIds.forEach(id => {
-
                 const img = document.getElementById(id);
 
                 if (img) {
                     img.src = cacheURL;
                 }
-
             });
 
             document
@@ -9948,22 +11738,20 @@ window.updateFullProfile = async function () {
                 });
         }
 
-        // 11. Refresh profile names
+        // 12. Refresh profile names
         [
             "profile-name",
             "user-profile-name",
             "my-profile-name"
         ].forEach(id => {
-
             const el = document.getElementById(id);
 
             if (el) {
                 el.textContent = newName;
             }
-
         });
 
-        // 12. Clear selected file
+        // 13. Clear selected file
         if (fileInput) {
             fileInput.value = "";
         }
@@ -9973,11 +11761,32 @@ window.updateFullProfile = async function () {
         );
 
     } catch (err) {
-
         console.error(
             "[ORO-PROFILE] UPDATE ERROR:",
             err
         );
+
+        // Remove newly uploaded file if profile saving failed
+        if (uploadedPath && uploadedClient) {
+            try {
+                const { error: deleteError } = await uploadedClient
+                    .storage
+                    .from("Oro-image")
+                    .remove([uploadedPath]);
+
+                if (deleteError) {
+                    console.error(
+                        "[ORO PROFILE] Uploaded file cleanup failed:",
+                        deleteError
+                    );
+                }
+            } catch (cleanupError) {
+                console.error(
+                    "[ORO PROFILE] Cleanup error:",
+                    cleanupError
+                );
+            }
+        }
 
         alert(
             "Profile haaromsuun hin milkoofne!\n\n" +
@@ -9986,12 +11795,10 @@ window.updateFullProfile = async function () {
         );
 
     } finally {
-
         if (btn) {
             btn.disabled = false;
             btn.textContent = originalButtonText;
         }
-
     }
 };
 // ============================================
@@ -13246,7 +15053,7 @@ window.likePost = async function(postId) {
         return false;
     }
 };
-window.deletePost=async function(postId){
+    window.deletePost=async function(postId){
 const id=cid(postId);
 if(!validId(id)){toastMsg("Post ID hin sirrii.");return false;}
 const menu=document.getElementById(`options-menu-${id}`);if(menu)menu.style.display="none";
@@ -16369,131 +18176,153 @@ window.submitNewAd = async () => {
     const text = document
         .getElementById("ad-text-input")
         ?.value.trim();
-    
+
     const link = document
         .getElementById("ad-link-input")
         ?.value.trim();
-    
+
     const file = document
         .getElementById("ad-image-file")
         ?.files?.[0];
-    
+
     const btn = document.getElementById("submit-ad-btn");
     const user = auth.currentUser;
-    
+
     if (!user) {
         return alert("Dura seenuu qabdu!");
     }
-    
+
     if (!text || !link) {
         return alert("Maaloo, ragaa hunda guutaa.");
     }
-    
+
+    let uploadedFilePath = null;
+
     try {
         if (btn) {
             btn.disabled = true;
             btn.innerText = "Ergamaa jira...";
         }
-        
+
         let mediaUrl = "";
-        
-        // =====================================
-        // 1. VALIDATE AND UPLOAD AD IMAGE
-        // =====================================
-        
+        let mediaStoragePath = "";
+
         if (file) {
-            
             const allowedTypes = [
                 "image/jpeg",
                 "image/png",
                 "image/webp",
                 "image/gif"
             ];
-            
+
             if (!allowedTypes.includes(file.type)) {
                 throw new Error(
                     "JPEG, PNG, WebP ykn GIF qofa fayyadami."
                 );
             }
-            
-            if (file.size <= 0 || file.size > 10 * 1024 * 1024) {
+
+            if (
+                file.size <= 0 ||
+                file.size > 10 * 1024 * 1024
+            ) {
                 throw new Error(
                     "Suuraan 10MB ol ta'uu hin qabu."
                 );
             }
-            
+
             const safeFileName = file.name
                 .replace(/[^\w.-]/g, "_")
                 .slice(0, 100);
-            
+
+            const uniqueName =
+                typeof crypto.randomUUID === "function"
+                    ? crypto.randomUUID()
+                    : `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
             const filePath =
-                `ads/${user.uid}/${Date.now()}_${safeFileName}`;
-            
-            const fileRef = ref(storage, filePath);
-            
-            const uploadedFile = await uploadBytes(
-                fileRef,
+                `ads/${user.uid}/${Date.now()}_${uniqueName}_${safeFileName}`;
+
+            const uploaded = await window.uploadOroFileToSupabase(
                 file,
-                {
-                    contentType: file.type,
-                    cacheControl: "3600"
-                }
+                filePath
             );
-            
-            mediaUrl = await getDownloadURL(
-                uploadedFile.ref
-            );
-        }
-        
-        // =====================================
-        // 2. SAVE AD TO FIRESTORE
-        // =====================================
-        
-        await addDoc(
-            collection(db, "ads"),
-            {
-                advertiserId: user.uid,
-                text: text,
-                link: link,
-                mediaUrl: mediaUrl,
-                isAd: true,
-                status: "pending",
-                createdAt: serverTimestamp()
+
+            uploadedFilePath = uploaded.path;
+            mediaStoragePath = uploaded.path;
+            mediaUrl = uploaded.url;
+
+            if (!mediaUrl) {
+                throw new Error("Advertisement image URL hin argamne.");
             }
-        );
-        
-        // =====================================
-        // 3. SUCCESS
-        // =====================================
-        
+        }
+
+        if (auth.currentUser?.uid !== user.uid) {
+            throw new Error("Session jijjiirame.");
+        }
+
+        await addDoc(collection(db, "ads"), {
+            advertiserId: user.uid,
+
+            text,
+            link,
+            mediaUrl,
+
+            storageProvider: mediaStoragePath
+                ? "supabase"
+                : null,
+
+            storageBucket: mediaStoragePath
+                ? "Oro-image"
+                : null,
+
+            storagePath: mediaStoragePath || null,
+
+            isAd: true,
+            status: "pending",
+            createdAt: serverTimestamp()
+        });
+
+        uploadedFilePath = null;
+
         alert(
             "Beeksisni keessan galmaa'eera! Erga mirkanaa'ee booda ni mul'ata."
         );
-        
-        // Clear form
+
         for (const id of [
-                "ad-text-input",
-                "ad-link-input",
-                "ad-image-file"
-            ]) {
-            const el = document.getElementById(id);
-            
-            if (el) {
-                el.value = "";
+            "ad-text-input",
+            "ad-link-input",
+            "ad-image-file"
+        ]) {
+            const element = document.getElementById(id);
+            if (element) element.value = "";
+        }
+
+        return true;
+
+    } catch (error) {
+        console.error("[ORO AD ERROR]:", error);
+
+        if (uploadedFilePath) {
+            try {
+                await window.deleteOroFileFromSupabase(
+                    uploadedFilePath
+                );
+            } catch (cleanupError) {
+                console.error(
+                    "[ORO AD] Cleanup failed:",
+                    cleanupError
+                );
             }
         }
-        
-    } catch (e) {
-        
-        console.error("[ORO AD ERROR]:", e);
-        
+
         alert(
             "Dogoggora: Beeksisni hin ergamne. " +
-            (e.message || "")
+            (error.message || "")
         );
-        
+
+        return false;
+
     } finally {
-        
         if (btn) {
             btn.disabled = false;
             btn.innerText = "Beeksisa Ergi";
@@ -16502,7 +18331,7 @@ window.submitNewAd = async () => {
 };
 
 if(typeof storiesUnsubscribe==="undefined")var storiesUnsubscribe=null;
-let currentStoryTask=null;
+
 window.updateSelectedFileLabel=()=>{const input=document.getElementById("story-media-upload"),label=document.getElementById("file-status-label");if(label)label.innerText=input?.files.length?" (✅ Filatameera)":"";};
 window.cancelStoryUpload = function() {
 if (currentStoryTask) {
@@ -16532,20 +18361,72 @@ if (bar) bar.style.width = "0%";
 };
 
 
-window.addStory = async function() {
+if (typeof storiesUnsubscribe === "undefined") {
+var storiesUnsubscribe = null;
+}
+
+let currentStoryTask = null;
+let storyUploadCancelled = false;
+
+window.updateSelectedFileLabel = () => {
+const input = document.getElementById("story-media-upload");
+const label = document.getElementById("file-status-label");
+
+if (label) {
+label.innerText = input?.files.length
+? " ( ✅ Filatameera)"
+: "";
+}
+};
+
+
+window.cancelStoryUpload = () => {
+storyUploadCancelled = true;
+
+if (
+currentStoryTask &&
+currentStoryTask.readyState !== 4
+) {
+currentStoryTask.abort();
+}
+
+currentStoryTask = null;
+
+for (const id of [
+"story-media-upload",
+"story-caption-text"
+]) {
+const element = document.getElementById(id);
+if (element) element.value = "";
+}
+
+const label = document.getElementById("file-status-label");
+const progress = document.getElementById("story-progress-container");
+const bar = document.getElementById("story-progress-bar");
+
+if (label) label.innerText = "";
+
+if (progress) progress.style.display = "none";
+
+if (bar) bar.style.width = "0%";
+};
+
+
+window.addStory = async () => {
 const input = document.getElementById("story-media-upload");
 const caption = document.getElementById("story-caption-text");
+
 const file = input?.files?.[0];
 const user = auth.currentUser;
 
-if (!user) {
-alert("Dura account keetti seeni!");
-return;
+if (!file) {
+alert("Maaloo, dursa suuraa ykn viidiyoo filadhu!");
+return false;
 }
 
-if (!file) {
-alert("Suuraa ykn viidiyoo filadhu!");
-return;
+if (!user) {
+alert("Maaloo, dursa account keetti seeni!");
+return false;
 }
 
 let type;
@@ -16554,125 +18435,156 @@ if (file.type.startsWith("video/")) {
 type = "video";
 
 if (file.size > 15 * 1024 * 1024) {
-alert("Viidiyoon Story 15 MB ol ta'uu hin qabu!");
-return;
+alert("Viidiyoon story 15MB ol ta'uu hin qabu!");
+return false;
 }
 
-const duration = await new Promise((resolve, reject) => {
-const video = document.createElement("video");
-const objectURL = URL.createObjectURL(file);
+} else if (file.type.startsWith("image/")) {
+type = "image";
 
-video.preload = "metadata";
+} else {
+alert("Gosti faayilii suuraa ykn viidiyoo ta'uu qaba!");
+return false;
+}
 
-video.onloadedmetadata = () => {
-const value = video.duration;
-URL.revokeObjectURL(objectURL);
-resolve(value);
-};
+const container = document.getElementById(
+"story-progress-container"
+);
 
-video.onerror = () => {
-URL.revokeObjectURL(objectURL);
-reject(new Error("Viidiyoo dubbisuu hin dandeenye!"));
-};
+const bar = document.getElementById(
+"story-progress-bar"
+);
 
-video.src = objectURL;
+if (container) container.style.display = "block";
+if (bar) bar.style.width = "0%";
+
+storyUploadCancelled = false;
+
+let uploadedFilePath = null;
+
+try {
+await window.ensureSupabaseRole();
+
+if (auth.currentUser?.uid !== user.uid) {
+throw new Error("Session jijjiirame.");
+}
+
+const extension =
+file.name.includes(".")
+? file.name.split(".").pop().toLowerCase().replace(/[^a-z0-9]/g, "")
+: type === "video" ? "mp4" : "jpg";
+
+const uniqueName =
+typeof crypto.randomUUID === "function"
+? crypto.randomUUID()
+: `${Date.now()}_${Math.random().toString(36).slice(2)}`;
+
+const filePath =
+`stories/${user.uid}/${Date.now()}_${uniqueName}.${extension}`;
+
+const uploaded = await window.uploadOroFileToSupabase(
+file,
+filePath,
+{
+onXhr: xhr => {
+currentStoryTask = xhr;
+},
+
+onProgress: progress => {
+if (bar) {
+bar.style.width =
+`${Math.round(progress)}%`;
+}
+}
+}
+);
+
+uploadedFilePath = uploaded.path;
+currentStoryTask = null;
+
+if (storyUploadCancelled) {
+throw new Error("Story upload dhaabbate.");
+}
+
+if (!uploaded.url) {
+throw new Error("Story URL argachuu hin dandeenye.");
+}
+
+if (auth.currentUser?.uid !== user.uid) {
+throw new Error("Session jijjiirame.");
+}
+
+await addDoc(collection(db, "stories"), {
+userId: user.uid,
+uid: user.uid,
+
+userName:
+user.displayName || "Fayyadamaa ORO",
+
+userPic:
+user.photoURL ||
+"https://cdn-icons-png.flaticon.com/512/149/149071.png",
+
+mediaUrl: uploaded.url,
+
+storageProvider: "supabase",
+storageBucket: "Oro-image",
+storagePath: uploaded.path,
+
+caption: caption?.value.trim() || "",
+
+type,
+mediaType: type,
+
+createdAt: serverTimestamp(),
+
+expiresAt: new Date(
+Date.now() + 24 * 60 * 60 * 1000
+),
+
+status: "active"
 });
 
-if (!Number.isFinite(duration) || duration <= 0 || duration> 15) {
-    alert("Viidiyoon Story sekondii 15 ol ta'uu hin danda'u!");
-    return;
-    }
-    
-    } else if (file.type.startsWith("image/")) {
-    type = "image";
-    
-    if (file.size > 20 * 1024 * 1024) {
-    alert("Suuraan 20 MB ol ta'uu hin qabu!");
-    return;
-    }
-    
-    } else {
-    alert("Suuraa ykn viidiyoo sirrii filadhu!");
-    return;
-    }
-    
-    const container = document.getElementById("story-progress-container");
-    const bar = document.getElementById("story-progress-bar");
-    
-    if (container) container.style.display = "block";
-    
-    try {
-    const createdTime = Date.now();
-    const storyPath = `stories/${createdTime}_${user.uid}`;
-    
-    const task = uploadBytesResumable(
-    ref(storage, storyPath),
-    file
-    );
-    
-    currentStoryTask = task;
-    
-    await new Promise((resolve, reject) => {
-    task.on(
-    "state_changed",
-    snapshot => {
-    if (bar) {
-    bar.style.width =
-    (snapshot.bytesTransferred /
-    snapshot.totalBytes * 100) + "%";
-    }
-    },
-    reject,
-    async () => {
-    try {
-    const url = await getDownloadURL(task.snapshot.ref);
-    
-    await addDoc(collection(db, "stories"), {
-    userId: user.uid,
-    uid: user.uid,
-    userName: user.displayName || "ORO User",
-    userPic: user.photoURL || "",
-    mediaURL: url,
-    mediaUrl: url,
-    caption: caption?.value.trim() || "",
-    type: type,
-    mediaType: type,
-    createdAt: serverTimestamp(),
-    expiresAt: new Date(
-    createdTime + 24 * 60 * 60 * 1000
-    ),
-    status: "active"
-    });
-    
-    resolve();
-    
-    } catch (error) {
-    reject(error);
-    }
-    }
-    );
-    });
-    
-    currentStoryTask = null;
-    
-    alert("Story'n milkaa'inaan maxxanfameera!");
-    
-    window.cancelStoryUpload();
-    
-    if (typeof window.loadStories === "function") {
-    window.loadStories();
-    }
-    
-    } catch (error) {
-    console.error("Story Upload Error:", error);
-    alert("Story maxxansuu hin milkoofne: " + error.message);
-    
-    } finally {
-    currentStoryTask = null;
-    if (container) container.style.display = "none";
-    }
-    };
+uploadedFilePath = null;
 
+alert("Story'n keessan milkaa'inaan maxxanfameera! 🚀");
+
+window.cancelStoryUpload();
+
+return true;
+
+} catch (error) {
+console.error("[ORO STORY] Upload Error:", error);
+
+if (uploadedFilePath) {
+try {
+await window.deleteOroFileFromSupabase(
+uploadedFilePath
+);
+} catch (cleanupError) {
+console.error(
+"[ORO STORY] Cleanup failed:",
+cleanupError
+);
+}
+}
+
+if (!storyUploadCancelled) {
+alert(
+"Gargaarsi fe'umsaa hin milkoofne: " +
+(error.message || error)
+);
+}
+
+return false;
+
+} finally {
+currentStoryTask = null;
+
+if (container) container.style.display = "none";
+if (bar) bar.style.width = "0%";
+}
+};
 window.loadStories=()=>{const container=document.getElementById("story-container");if(!container)return;storiesUnsubscribe?.();const q=query(collection(db,"stories"),where("createdAt",">",new Date(Date.now()-86400000)),orderBy("createdAt","desc"));storiesUnsubscribe=onSnapshot(q,snap=>{container.innerHTML=`<div class="story-card add-story" onclick="document.getElementById('story-media-upload').click()" style="position:relative"><div class="plus-icon">+</div><small>Seenaa dabali</small></div>`;snap.forEach(d=>{const s=d.data(),type=s.type||s.mediaType||"image",card=document.createElement("div");card.className="story-card";card.onclick=()=>window.viewStory(s.mediaUrl,type);card.innerHTML=`<img src="${esc(s.userPic||"https://cdn-icons-png.flaticon.com/512/149/149071.png")}" class="story-user-img"><div class="story-overlay"></div>${type==="image"?`<img src="${esc(s.mediaUrl)}" class="story-bg" style="object-fit:cover;width:100%;height:100%">`:`<video src="${esc(s.mediaUrl)}" class="story-bg" muted style="object-fit:cover;width:100%;height:100%"></video>`}<small>${esc(s.userName?.split(" ")[0]||"User")}</small>`;container.appendChild(card);});},e=>console.error("Story Snapshot Error:",e));};
 
 window.viewStory=(url,type)=>{document.getElementById("full-story-viewer")?.remove();const viewer=document.createElement("div");viewer.id="full-story-viewer";viewer.style.cssText="position:fixed;inset:0;background:black;z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column";viewer.innerHTML=`<div style="position:absolute;top:10px;left:5%;width:90%;height:3px;background:#444;border-radius:2px;overflow:hidden"><div id="story-progress" style="width:0;height:100%;background:white;transition:width linear"></div></div><span id="close-story" style="position:absolute;top:20px;right:20px;color:white;font-size:35px;cursor:pointer;z-index:10001">&times;</span><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">${type==="image"?`<img src="${esc(url)}" id="story-content" style="max-width:100%;max-height:100%;object-fit:contain">`:`<video src="${esc(url)}" id="story-content" autoplay playsinline style="max-width:100%;max-height:100%"></video>`}</div>`;document.body.appendChild(viewer);const progress=viewer.querySelector("#story-progress"),content=viewer.querySelector("#story-content"),close=()=>viewer.remove();viewer.querySelector("#close-story").onclick=close;if(type==="image"){setTimeout(()=>{progress.style.transitionDuration="5000ms";progress.style.width="100%";},50);setTimeout(close,5100);}else{content.onloadedmetadata=()=>{progress.style.transitionDuration=`${content.duration*1000}ms`;progress.style.width="100%";};content.onended=close;}};
