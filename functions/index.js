@@ -1,12 +1,12 @@
 
-
 const {
     onCall,
     HttpsError
 } = require("firebase-functions/v2/https");
 
 const {
-    onDocumentCreated
+    onDocumentCreated,
+    onDocumentWritten
 } = require("firebase-functions/v2/firestore");
 
 const {
@@ -46,17 +46,28 @@ exports.ensureSupabaseRole = onCall(
         }
         
         const uid = request.auth.uid;
+        let stage = "getUser";
         
         try {
             const userRecord = await admin.auth().getUser(uid);
-            const existingClaims = userRecord.customClaims || {};
+            
+            const existingClaims =
+                userRecord.customClaims || {};
             
             if (existingClaims.role !== "authenticated") {
+                stage = "setCustomUserClaims";
+                
                 await admin.auth().setCustomUserClaims(uid, {
                     ...existingClaims,
                     role: "authenticated"
                 });
             }
+            
+            console.log("[ORO-SUPABASE] Role assigned:", {
+                uid,
+                stage,
+                role: "authenticated"
+            });
             
             return {
                 success: true,
@@ -65,20 +76,21 @@ exports.ensureSupabaseRole = onCall(
             };
             
         } catch (error) {
-            console.error(
-                "[ORO-SUPABASE] Role assignment failed:",
+            console.error("[ORO-SUPABASE] ROLE ERROR:", {
                 uid,
-                error
-            );
+                stage,
+                code: error.code || null,
+                message: error.message || String(error),
+                stack: error.stack || null
+            });
             
             throw new HttpsError(
                 "internal",
-                "Supabase authentication mirkaneessuun hin milkoofne."
+                "Supabase role assignment failed."
             );
         }
     }
 );
-
 /* =====================================================
    2. DELETE HELPERS
 ===================================================== */
@@ -258,7 +270,57 @@ exports.deleteMyAccount = onCall(
     }
 );
 
+async function claimNotificationDelivery(notificationId) {
+    const ref = db.collection("notificationDelivery")
+        .doc(String(notificationId));
 
+    return db.runTransaction(async transaction => {
+        const snapshot = await transaction.get(ref);
+        const now = Date.now();
+
+        if (snapshot.exists) {
+            const data = snapshot.data();
+
+            if (data.status === "sent") {
+                return false;
+            }
+
+            if (
+                data.status === "sending" &&
+                now - Number(data.startedAt || 0) < 120000
+            ) {
+                return false;
+            }
+        }
+
+        transaction.set(ref, {
+            status: "sending",
+            startedAt: now,
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+
+        return true;
+    });
+}
+
+async function completeNotificationDelivery(notificationId) {
+    await db.collection("notificationDelivery")
+        .doc(String(notificationId))
+        .set({
+            status: "sent",
+            sentAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+}
+
+async function failNotificationDelivery(notificationId, error) {
+    await db.collection("notificationDelivery")
+        .doc(String(notificationId))
+        .set({
+            status: "failed",
+            error: String(error?.message || "Unknown error").slice(0, 300),
+            updatedAt: admin.firestore.FieldValue.serverTimestamp()
+        }, { merge: true });
+}
 /* =====================================================
    4. NOTIFICATION HELPERS
 ===================================================== */
@@ -834,38 +896,54 @@ exports.sendORONotification = onDocumentCreated(
         region: REGION,
         retry: true
     },
-
+    
     async (event) => {
         const snapshot = event.data;
-
         if (!snapshot) return;
-
+        
         const notificationId =
             event.params.notificationId;
-
+        
         const data = snapshot.data();
-
         if (!data) return;
-
+        
+        const claimed =
+            await claimNotificationDelivery(notificationId);
+        
+        if (!claimed) {
+            console.log(
+                "[ORO-FCM] Already processing or sent:",
+                notificationId
+            );
+            return;
+        }
+        
         try {
             await sendORONotification(
                 notificationId,
                 data
             );
-
+            
+            await completeNotificationDelivery(
+                notificationId
+            );
+            
         } catch (error) {
+            await failNotificationDelivery(
+                notificationId,
+                error
+            );
+            
             console.error(
                 "[ORO-FCM] Trigger failed:",
                 notificationId,
                 error
             );
-
+            
             throw error;
         }
     }
 );
-
-
 /* =====================================================
    11. INCOMING CALL PUSH NOTIFICATION
 ===================================================== */
@@ -882,7 +960,6 @@ exports.sendIncomingCallNotification =
 
         async (event) => {
             const snapshot = event.data;
-
             if (!snapshot) return;
 
             const call = snapshot.data();
@@ -902,7 +979,6 @@ exports.sendIncomingCallNotification =
                     "[ORO-CALL] Invalid call document:",
                     roomID
                 );
-
                 return;
             }
 
@@ -916,7 +992,6 @@ exports.sendIncomingCallNotification =
                     "[ORO-CALL] Invalid participants:",
                     roomID
                 );
-
                 return;
             }
 
@@ -932,17 +1007,26 @@ exports.sendIncomingCallNotification =
             if (!allowed) {
                 console.info(
                     "[ORO-CALL] Blocked by settings:",
-                    {
-                        roomID,
-                        receiverUID
-                    }
+                    { roomID, receiverUID }
                 );
-
                 return;
             }
 
-            const isVideo =
-                call.type === "video";
+            // Duplicate notification ittisi.
+            const deliveryID = `incoming-call-${roomID}`;
+
+            const claimed =
+                await claimNotificationDelivery(deliveryID);
+
+            if (!claimed) {
+                console.info(
+                    "[ORO-CALL] Already processing or sent:",
+                    roomID
+                );
+                return;
+            }
+
+            const isVideo = call.type === "video";
 
             const title = isVideo
                 ? "ORO-CONNECT 📹"
@@ -952,8 +1036,7 @@ exports.sendIncomingCallNotification =
                 ? "Bilbila viidiyoo siif bilbileera."
                 : "Bilbila sagalee siif bilbileera.";
 
-            // Data-only push:
-            // Service Worker notification agarsiisa.
+            // Data-only push.
             const message = {
                 data: {
                     title,
@@ -987,15 +1070,21 @@ exports.sendIncomingCallNotification =
                     "[ORO-CALL]"
                 );
 
+                await completeNotificationDelivery(
+                    deliveryID
+                );
+
                 console.log(
                     "[ORO-CALL] Incoming call push processed:",
-                    {
-                        roomID,
-                        receiverUID
-                    }
+                    { roomID, receiverUID }
                 );
 
             } catch (error) {
+                await failNotificationDelivery(
+                    deliveryID,
+                    error
+                );
+
                 console.error(
                     "[ORO-CALL] FCM failed:",
                     {
@@ -1294,10 +1383,1154 @@ exports.reviewOROBusinessApplication = onCall(
         }
     }
 );
+/* =========================================================
+   ORO-CONNECT APP-WIDE SEARCH ENGINE
+   USERS + POSTS + VIDEOS + STORIES
+   PRODUCTION SEARCH INDEX
+========================================================= */
+
+const ORO_SEARCH_COLLECTION = "oroSearchIndex";
+
+const ORO_SEARCH_LIMIT = 60;
+const ORO_SEARCH_CANDIDATE_LIMIT = 300;
+const ORO_SEARCH_MIN_LENGTH = 2;
+const ORO_SEARCH_MAX_LENGTH = 100;
+const ORO_SEARCH_BATCH_SIZE = 400;
+
+
 /* =====================================================
-   13. INITIALIZATION LOG
+   1. NORMALIZE SEARCH TEXT
 ===================================================== */
 
+function oroNormalizeSearchText(value) {
+    return String(value || "")
+        .normalize("NFKD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}_\s]/gu, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+}
+
+
+/* =====================================================
+   2. CREATE PREFIX SEARCH TOKENS
+===================================================== */
+
+function oroCreateSearchTokens(value) {
+    const normalized =
+        oroNormalizeSearchText(value);
+
+    const words = normalized
+        .split(/\s+/)
+        .filter(word => word.length >= 2);
+
+    const tokens = new Set();
+
+    for (const word of words) {
+        const max = Math.min(word.length, 24);
+
+        for (let i = 2; i <= max; i++) {
+            tokens.add(word.slice(0, i));
+        }
+    }
+
+    return {
+        normalized,
+        words,
+        tokens: [...tokens].slice(0, 400)
+    };
+}
+
+
+/* =====================================================
+   3. SAFE STRING HELPER
+===================================================== */
+
+function oroSafeString(value, maxLength = 500) {
+    if (typeof value !== "string") return "";
+
+    return value
+        .trim()
+        .slice(0, maxLength);
+}
+
+
+/* =====================================================
+   4. PRIVACY CHECK
+===================================================== */
+
+function oroIsPrivate(data = {}) {
+    const privateValues = [
+        "private",
+        "only_me",
+        "only-me",
+        "friends",
+        "followers"
+    ];
+
+    const privacy = String(
+        data.privacy || ""
+    ).toLowerCase().trim();
+
+    const profileVisibility = String(
+        data.profileVisibility || ""
+    ).toLowerCase().trim();
+
+    const accountPrivacy = String(
+        data.accountPrivacy || ""
+    ).toLowerCase().trim();
+
+    return (
+        data.isPrivate === true ||
+        data.private === true ||
+        privateValues.includes(privacy) ||
+        privateValues.includes(profileVisibility) ||
+        privateValues.includes(accountPrivacy)
+    );
+}
+
+
+/* =====================================================
+   5. STORY EXPIRATION CHECK
+===================================================== */
+
+function oroIsStoryExpired(data = {}) {
+    const expiresAt = data.expiresAt;
+
+    if (!expiresAt) return true;
+
+    let expiryTime = 0;
+
+    if (typeof expiresAt.toMillis === "function") {
+        expiryTime = expiresAt.toMillis();
+    } else if (expiresAt instanceof Date) {
+        expiryTime = expiresAt.getTime();
+    } else if (typeof expiresAt === "number") {
+        expiryTime = expiresAt;
+    }
+
+    return !expiryTime || expiryTime <= Date.now();
+}
+
+
+/* =====================================================
+   6. BUILD SEARCH DOCUMENT
+===================================================== */
+
+function oroBuildSearchDocument(
+    kind,
+    id,
+    data = {}
+) {
+    let ownerUid =
+        kind === "user"
+            ? id
+            : (
+                data.userId ||
+                data.uid ||
+                data.ownerUid ||
+                ""
+            );
+
+    if (
+        typeof ownerUid !== "string" ||
+        !ownerUid.trim()
+    ) {
+        return null;
+    }
+
+    if (oroIsPrivate(data)) {
+        return null;
+    }
+
+    let title = "";
+    let snippet = "";
+    let mediaUrl = "";
+    let searchableText = "";
+
+    /* USER */
+
+    if (kind === "user") {
+        title =
+            data.userName ||
+            data.name ||
+            data.displayName ||
+            data.username ||
+            "ORO User";
+
+        searchableText = [
+            data.name,
+            data.nameLower,
+            data.userName,
+            data.userNameLower,
+            data.username,
+            data.usernameLower,
+            data.displayName,
+            data.bio,
+            data.location,
+            data.job,
+            data.education,
+            data.university,
+            data.major
+        ]
+            .filter(Boolean)
+            .join(" ");
+
+        snippet =
+            data.bio ||
+            data.location ||
+            "ORO-CONNECT user";
+
+        mediaUrl =
+            data.userPic ||
+            data.photoURL ||
+            data.profilePic ||
+            data.profilePhoto ||
+            "";
+
+    }
+
+    /* POST */
+
+    else if (kind === "post") {
+
+        // Public post qofa.
+        if (data.privacy !== "public") {
+            return null;
+        }
+
+        title = "Post";
+
+        searchableText = [
+            data.caption,
+            data.text,
+            data.content,
+            data.description
+        ]
+            .filter(Boolean)
+            .join(" ");
+
+        snippet =
+            data.caption ||
+            data.text ||
+            data.content ||
+            "";
+
+        mediaUrl =
+            data.mediaURL ||
+            data.mediaUrl ||
+            data.imageURL ||
+            data.imageUrl ||
+            "";
+
+    }
+
+    /* VIDEO */
+
+    else if (kind === "video") {
+
+        if (
+            data.privacy &&
+            data.privacy !== "public"
+        ) {
+            return null;
+        }
+
+        title = "Video";
+
+        searchableText = [
+            data.caption,
+            data.text,
+            data.description,
+            data.content
+        ]
+            .filter(Boolean)
+            .join(" ");
+
+        snippet =
+            data.caption ||
+            data.description ||
+            data.text ||
+            "";
+
+        mediaUrl =
+            data.mediaURL ||
+            data.mediaUrl ||
+            data.videoUrl ||
+            data.videoURL ||
+            "";
+
+    }
+
+    /* STORY */
+
+    else if (kind === "story") {
+
+        if (oroIsStoryExpired(data)) {
+            return null;
+        }
+
+        if (
+            data.privacy &&
+            data.privacy !== "public"
+        ) {
+            return null;
+        }
+
+        title = "Story";
+
+        searchableText = [
+            data.caption,
+            data.text,
+            data.description
+        ]
+            .filter(Boolean)
+            .join(" ");
+
+        snippet =
+            data.caption ||
+            data.text ||
+            "";
+
+        mediaUrl =
+            data.mediaURL ||
+            data.mediaUrl ||
+            "";
+
+    } else {
+        return null;
+    }
+
+    const tokenData = oroCreateSearchTokens(
+        `${title} ${searchableText}`
+    );
+
+    if (!tokenData.tokens.length) {
+        return null;
+    }
+
+    const createdAt =
+        data.createdAt &&
+        typeof data.createdAt.toMillis === "function"
+            ? data.createdAt
+            : admin.firestore.Timestamp.now();
+
+    return {
+        kind,
+        sourceId: id,
+        ownerUid,
+
+        title: oroSafeString(title, 150),
+
+        snippet: oroSafeString(
+            snippet,
+            500
+        ),
+
+        mediaUrl: oroSafeString(
+            mediaUrl,
+            2000
+        ),
+
+        normalizedText: tokenData.normalized,
+
+        searchTokens: tokenData.tokens,
+
+        createdAt,
+
+        isSearchable: true,
+
+        indexedAt:
+            admin.firestore.FieldValue.serverTimestamp()
+    };
+}
+
+
+/* =====================================================
+   7. SYNC SEARCH INDEX
+===================================================== */
+
+async function oroSyncSearchIndex(
+    kind,
+    id,
+    snapshot
+) {
+    const indexRef = db
+        .collection(ORO_SEARCH_COLLECTION)
+        .doc(`${kind}_${id}`);
+
+    if (!snapshot || !snapshot.exists) {
+        await indexRef.delete().catch(error => {
+            console.warn(
+                "[ORO-SEARCH] Index delete warning:",
+                error.message
+            );
+        });
+
+        return;
+    }
+
+    const data = snapshot.data() || {};
+
+    const searchDocument =
+        oroBuildSearchDocument(
+            kind,
+            id,
+            data
+        );
+
+    if (!searchDocument) {
+        await indexRef.delete().catch(() => {});
+        return;
+    }
+
+    await indexRef.set(searchDocument);
+}
+
+
+/* =====================================================
+   8. FIRESTORE INDEX TRIGGERS
+===================================================== */
+
+exports.indexOROUserForSearch = onDocumentWritten(
+    {
+        document: "users/{uid}",
+        region: REGION,
+        retry: true
+    },
+
+    async event => {
+        await oroSyncSearchIndex(
+            "user",
+            event.params.uid,
+            event.data?.after
+        );
+    }
+);
+
+
+exports.indexOROPostForSearch = onDocumentWritten(
+    {
+        document: "posts/{postId}",
+        region: REGION,
+        retry: true
+    },
+
+    async event => {
+        await oroSyncSearchIndex(
+            "post",
+            event.params.postId,
+            event.data?.after
+        );
+    }
+);
+
+
+exports.indexOROVideoForSearch = onDocumentWritten(
+    {
+        document: "videos/{videoId}",
+        region: REGION,
+        retry: true
+    },
+
+    async event => {
+        await oroSyncSearchIndex(
+            "video",
+            event.params.videoId,
+            event.data?.after
+        );
+    }
+);
+
+
+exports.indexOROStoryForSearch = onDocumentWritten(
+    {
+        document: "stories/{storyId}",
+        region: REGION,
+        retry: true
+    },
+
+    async event => {
+        await oroSyncSearchIndex(
+            "story",
+            event.params.storyId,
+            event.data?.after
+        );
+    }
+);
+
+
+/* =====================================================
+   9. SEARCH SOURCE COLLECTION MAPPER
+===================================================== */
+
+function oroGetSourceCollection(kind) {
+    const collections = {
+        user: "users",
+        post: "posts",
+        video: "videos",
+        story: "stories"
+    };
+
+    return collections[kind] || null;
+}
+
+
+/* =====================================================
+   10. BLOCK CHECK
+===================================================== */
+
+function oroIsBlocked(
+    searcherData,
+    ownerData,
+    ownerUid,
+    searcherUid
+) {
+    const searcherBlocked = [
+        ...(Array.isArray(searcherData.blockedUsers)
+            ? searcherData.blockedUsers
+            : []),
+
+        ...(Array.isArray(searcherData.blockedBy)
+            ? searcherData.blockedBy
+            : [])
+    ];
+
+    const ownerBlocked = [
+        ...(Array.isArray(ownerData.blockedUsers)
+            ? ownerData.blockedUsers
+            : []),
+
+        ...(Array.isArray(ownerData.blockedBy)
+            ? ownerData.blockedBy
+            : [])
+    ];
+
+    return (
+        ownerUid === searcherUid ||
+        searcherBlocked.includes(ownerUid) ||
+        ownerBlocked.includes(searcherUid)
+    );
+}
+
+
+/* =====================================================
+   11. SEARCH CALLABLE
+===================================================== */
+
+exports.searchOROContent = onCall(
+    {
+        region: REGION,
+        timeoutSeconds: 60,
+        memory: "512MiB"
+    },
+
+    async request => {
+
+        if (!request.auth) {
+            throw new HttpsError(
+                "unauthenticated",
+                "Maaloo jalqaba seeni."
+            );
+        }
+
+        const rawQuery = request.data?.query;
+
+        if (
+            typeof rawQuery !== "string" ||
+            rawQuery.length > ORO_SEARCH_MAX_LENGTH
+        ) {
+            throw new HttpsError(
+                "invalid-argument",
+                "Search query sirrii miti."
+            );
+        }
+
+        const normalized =
+            oroNormalizeSearchText(rawQuery);
+
+        if (
+            normalized.length <
+            ORO_SEARCH_MIN_LENGTH
+        ) {
+            return {
+                success: true,
+                results: [],
+                total: 0
+            };
+        }
+
+        const queryWords = [
+            ...new Set(
+                normalized
+                    .split(/\s+/)
+                    .filter(word => word.length >= 2)
+                    .map(word => word.slice(0, 24))
+            )
+        ].slice(0, 10);
+
+        if (!queryWords.length) {
+            return {
+                success: true,
+                results: [],
+                total: 0
+            };
+        }
+
+        const uid = request.auth.uid;
+
+        try {
+
+            /* SEARCH INDEX */
+
+            const indexSnapshot = await db
+                .collection(ORO_SEARCH_COLLECTION)
+                .where(
+                    "searchTokens",
+                    "array-contains-any",
+                    queryWords
+                )
+                .limit(ORO_SEARCH_CANDIDATE_LIMIT)
+                .get();
+
+            if (indexSnapshot.empty) {
+                return {
+                    success: true,
+                    results: [],
+                    total: 0,
+                    indexEmpty: true
+                };
+            }
+
+            const candidates = indexSnapshot.docs
+                .map(document => ({
+                    ...document.data(),
+                    indexId: document.id
+                }))
+                .filter(item => {
+                    if (
+                        item.isSearchable !== true ||
+                        !item.sourceId ||
+                        !item.ownerUid ||
+                        !oroGetSourceCollection(item.kind)
+                    ) {
+                        return false;
+                    }
+
+                    const tokens =
+                        Array.isArray(item.searchTokens)
+                            ? item.searchTokens
+                            : [];
+
+                    return queryWords.every(word =>
+                        tokens.includes(word)
+                    );
+                });
+
+            if (!candidates.length) {
+                return {
+                    success: true,
+                    results: [],
+                    total: 0
+                };
+            }
+
+
+            /* LOAD SOURCE DOCUMENTS */
+
+            const sourceRefs = candidates.map(item => {
+                const collectionName =
+                    oroGetSourceCollection(item.kind);
+
+                return db
+                    .collection(collectionName)
+                    .doc(item.sourceId);
+            });
+
+            const ownerIds = [
+                ...new Set(
+                    candidates.map(item => item.ownerUid)
+                )
+            ];
+
+            const ownerRefs = ownerIds.map(ownerUid =>
+                db.collection("users").doc(ownerUid)
+            );
+
+            const allRefs = [
+                ...sourceRefs,
+                ...ownerRefs
+            ];
+
+            const snapshots = [];
+
+            // Batch get: request size to manageable groups.
+            for (
+                let i = 0;
+                i < allRefs.length;
+                i += 100
+            ) {
+                const part = await db.getAll(
+                    ...allRefs.slice(i, i + 100)
+                );
+
+                snapshots.push(...part);
+            }
+
+            const sourceSnapshots =
+                snapshots.slice(0, sourceRefs.length);
+
+            const ownerSnapshots =
+                snapshots.slice(sourceRefs.length);
+
+            const ownerMap = new Map();
+
+            ownerSnapshots.forEach(snapshot => {
+                if (snapshot.exists) {
+                    ownerMap.set(
+                        snapshot.id,
+                        snapshot.data() || {}
+                    );
+                }
+            });
+
+
+            /* LOAD SEARCHER PROFILE */
+
+            const mySnapshot = await db
+                .collection("users")
+                .doc(uid)
+                .get();
+
+            const myData = mySnapshot.exists
+                ? mySnapshot.data() || {}
+                : {};
+
+
+            /* FILTER RESULTS */
+
+            const results = [];
+
+            for (
+                let i = 0;
+                i < candidates.length;
+                i++
+            ) {
+                const item = candidates[i];
+                const source = sourceSnapshots[i];
+
+                if (!source || !source.exists) {
+                    continue;
+                }
+
+                const data = source.data() || {};
+
+                if (oroIsPrivate(data)) {
+                    continue;
+                }
+
+                const ownerUid =
+                    item.kind === "user"
+                        ? source.id
+                        : (
+                            data.userId ||
+                            data.uid ||
+                            data.ownerUid ||
+                            ""
+                        );
+
+                if (!ownerUid) continue;
+
+                const ownerData =
+                    ownerMap.get(ownerUid) || {};
+
+                if (
+                    oroIsBlocked(
+                        myData,
+                        ownerData,
+                        ownerUid,
+                        uid
+                    )
+                ) {
+                    continue;
+                }
+
+
+                /* VERIFY CURRENT VISIBILITY */
+
+                if (
+                    item.kind === "post" &&
+                    data.privacy !== "public"
+                ) {
+                    continue;
+                }
+
+                if (
+                    item.kind === "video" &&
+                    data.privacy &&
+                    data.privacy !== "public"
+                ) {
+                    continue;
+                }
+
+                if (
+                    item.kind === "story" &&
+                    (
+                        oroIsStoryExpired(data) ||
+                        (
+                            data.privacy &&
+                            data.privacy !== "public"
+                        )
+                    )
+                ) {
+                    continue;
+                }
+
+
+                /* REBUILD CURRENT SEARCH TEXT */
+
+                const currentDocument =
+                    oroBuildSearchDocument(
+                        item.kind,
+                        source.id,
+                        data
+                    );
+
+                if (!currentDocument) {
+                    continue;
+                }
+
+                const currentWords =
+                    currentDocument.normalizedText
+                        .split(/\s+/);
+
+                const matchesAllWords =
+                    queryWords.every(word =>
+                        currentWords.some(token =>
+                            token.startsWith(word)
+                        )
+                    );
+
+                if (!matchesAllWords) {
+                    continue;
+                }
+
+
+                /* SAFE RESULT */
+
+                const ownerName =
+                    ownerData.userName ||
+                    ownerData.name ||
+                    ownerData.displayName ||
+                    "ORO User";
+
+                const ownerPic =
+                    ownerData.userPic ||
+                    ownerData.photoURL ||
+                    ownerData.profilePic ||
+                    "";
+
+                results.push({
+                    id: source.id,
+
+                    kind: item.kind,
+
+                    ownerUid,
+
+                    title:
+                        item.kind === "user"
+                            ? (
+                                data.userName ||
+                                data.name ||
+                                data.displayName ||
+                                "ORO User"
+                            )
+                            : currentDocument.title,
+
+                    ownerName: oroSafeString(
+                        ownerName,
+                        150
+                    ),
+
+                    ownerPic: oroSafeString(
+                        ownerPic,
+                        2000
+                    ),
+
+                    snippet: currentDocument.snippet,
+
+                    mediaUrl: currentDocument.mediaUrl,
+
+                    createdAt:
+                        currentDocument.createdAt &&
+                        typeof currentDocument.createdAt.toMillis === "function"
+                            ? currentDocument.createdAt.toMillis()
+                            : 0
+                });
+            }
+
+
+            /* RANK RESULTS */
+
+            results.sort((a, b) => {
+
+                const aExact =
+                    oroNormalizeSearchText(a.title) === normalized
+                        ? 1
+                        : 0;
+
+                const bExact =
+                    oroNormalizeSearchText(b.title) === normalized
+                        ? 1
+                        : 0;
+
+                if (aExact !== bExact) {
+                    return bExact - aExact;
+                }
+
+                const aUser =
+                    a.kind === "user" ? 1 : 0;
+
+                const bUser =
+                    b.kind === "user" ? 1 : 0;
+
+                if (aUser !== bUser) {
+                    return bUser - aUser;
+                }
+
+                return b.createdAt - a.createdAt;
+            });
+
+
+            return {
+                success: true,
+
+                results: results.slice(
+                    0,
+                    ORO_SEARCH_LIMIT
+                ),
+
+                total: Math.min(
+                    results.length,
+                    ORO_SEARCH_LIMIT
+                )
+            };
+
+        } catch (error) {
+
+            console.error(
+                "[ORO-SEARCH] Search failed:",
+                {
+                    uid,
+                    query: normalized,
+                    code: error.code,
+                    message: error.message
+                }
+            );
+
+            if (error instanceof HttpsError) {
+                throw error;
+            }
+
+            throw new HttpsError(
+                "internal",
+                "Barbaacha yeroo ammaa raawwachuun hin danda'amne."
+            );
+        }
+    }
+);
+
+
+/* =====================================================
+   12. ADMIN SEARCH INDEX REBUILD
+   PAGINATED - LARGE COLLECTION SAFE
+===================================================== */
+
+exports.rebuildOROSearchIndex = onCall(
+    {
+        region: REGION,
+        timeoutSeconds: 540,
+        memory: "1GiB"
+    },
+
+    async request => {
+
+        if (
+            !request.auth ||
+            request.auth.token.admin !== true
+        ) {
+            throw new HttpsError(
+                "permission-denied",
+                "Admin qofaaf hayyamama."
+            );
+        }
+
+        const collections = [
+            ["users", "user"],
+            ["posts", "post"],
+            ["videos", "video"],
+            ["stories", "story"]
+        ];
+
+        const report = {};
+
+        try {
+
+            for (const [collectionName, kind] of collections) {
+
+                let lastDocument = null;
+
+                let scanned = 0;
+                let indexed = 0;
+                let deleted = 0;
+
+                while (true) {
+
+                    let query = db
+                        .collection(collectionName)
+                        .orderBy(
+                            admin.firestore.FieldPath.documentId()
+                        )
+                        .limit(ORO_SEARCH_BATCH_SIZE);
+
+                    if (lastDocument) {
+                        query = query.startAfter(lastDocument);
+                    }
+
+                    const snapshot = await query.get();
+
+                    if (snapshot.empty) {
+                        break;
+                    }
+
+                    const batch = db.batch();
+
+                    for (const document of snapshot.docs) {
+
+                        const searchDocument =
+                            oroBuildSearchDocument(
+                                kind,
+                                document.id,
+                                document.data()
+                            );
+
+                        const indexRef = db
+                            .collection(ORO_SEARCH_COLLECTION)
+                            .doc(`${kind}_${document.id}`);
+
+                        if (searchDocument) {
+                            batch.set(
+                                indexRef,
+                                searchDocument
+                            );
+
+                            indexed++;
+
+                        } else {
+                            batch.delete(indexRef);
+                            deleted++;
+                        }
+
+                        scanned++;
+                    }
+
+                    await batch.commit();
+
+                    lastDocument =
+                        snapshot.docs[
+                            snapshot.docs.length - 1
+                        ];
+
+                    if (
+                        snapshot.size <
+                        ORO_SEARCH_BATCH_SIZE
+                    ) {
+                        break;
+                    }
+                }
+
+                report[collectionName] = {
+                    scanned,
+                    indexed,
+                    deleted
+                };
+            }
+
+            console.log(
+                "[ORO-SEARCH] Index rebuild completed:",
+                report
+            );
+
+            return {
+                success: true,
+                message: "Search index successfully rebuilt.",
+                report
+            };
+
+        } catch (error) {
+
+            console.error(
+                "[ORO-SEARCH] Rebuild failed:",
+                error
+            );
+
+            throw new HttpsError(
+                "internal",
+                "Search index haaromsuun hin milkoofne."
+            );
+        }
+    }
+);
+
+
+/* =====================================================
+   13. SEARCH HEALTH CHECK
+===================================================== */
+
+exports.oroSearchHealth = onCall(
+    {
+        region: REGION,
+        timeoutSeconds: 15,
+        memory: "256MiB"
+    },
+
+    async request => {
+
+        if (!request.auth) {
+            throw new HttpsError(
+                "unauthenticated",
+                "Maaloo jalqaba seeni."
+            );
+        }
+
+        try {
+            const snapshot = await db
+                .collection(ORO_SEARCH_COLLECTION)
+                .limit(1)
+                .get();
+
+            return {
+                success: true,
+                function: "searchOROContent",
+                region: REGION,
+                indexCollection: ORO_SEARCH_COLLECTION,
+                indexHasDocuments: !snapshot.empty
+            };
+
+        } catch (error) {
+            console.error(
+                "[ORO-SEARCH-HEALTH]",
+                error
+            );
+
+            throw new HttpsError(
+                "internal",
+                "Search health check hin milkoofne."
+            );
+        }
+    }
+);
 console.log(
     "[ORO-CONNECT] Cloud Functions initialized."
 );
