@@ -1,493 +1,174 @@
 rules_version = '2';
-
 service cloud.firestore {
   match /databases/{database}/documents {
-
-    /* =====================================================
-       1. COMMON HELPERS
-    ===================================================== */
 
     function signed() {
       return request.auth != null;
     }
-
     function isMe(uid) {
       return signed() && request.auth.uid == uid;
     }
-
     function validText(value, maxLength) {
-      return value is string
-        && value.size() > 0
-        && value.size() <= maxLength;
+      return value is string && value.size() > 0 && value.size() <= maxLength;
     }
-
     function chatMember(chatId) {
-      let chatPath =
-        /databases/$(database)/documents/chats/$(chatId);
+let chatPath = /databases/$(database)/documents/chats/$(chatId);
+return signed()
+&& exists(chatPath)
+&& get(chatPath).data.participants is list
+&& get(chatPath).data.participants.size() == 2
+&& request.auth.uid in get(chatPath).data.participants;
+}
 
-      return signed()
-        && exists(chatPath)
-        && get(chatPath).data.participants is list
-        && get(chatPath).data.participants.size() == 2
-        && request.auth.uid in get(chatPath).data.participants;
-    }
-
+function chatDocumentMember(data) {
+return signed()
+&& data.participants is list
+&& data.participants.size() == 2
+&& request.auth.uid in data.participants;
+}
     function newChatMember(chatId) {
       let participants = request.resource.data.participants;
-
-      return signed()
-        && participants is list
-        && participants.size() == 2
-        && participants[0] is string
-        && participants[1] is string
-        && participants[0] != participants[1]
-        && request.auth.uid in participants
-
-        && chatId == (
-          participants[0] < participants[1]
-            ? participants[0] + "_" + participants[1]
-            : participants[1] + "_" + participants[0]
-        )
-
-        && request.resource.data.keys().hasOnly([
-          "participants",
-          "updatedAt"
-        ])
-
+      return signed() && participants is list && participants.size() == 2 && participants[0] is string && participants[1] is string && participants[0] != participants[1] && request.auth.uid in participants
+        && chatId == (participants[0] < participants[1] ? participants[0] + "_" + participants[1] : participants[1] + "_" + participants[0])
+        && request.resource.data.keys().hasOnly(["participants", "updatedAt"])
         && request.resource.data.updatedAt is timestamp;
     }
-/* =====================================================
-   ORO BUSINESS ACCOUNT APPLICATIONS
-===================================================== */
 
-match /businessApplications/{applicationId} {
-
-    function signedIn() {
+    match /businessApplications/{applicationId} {
+      function signedIn() {
         return request.auth != null;
-    }
-
-    function isOwner() {
-        return signedIn()
-            && request.auth.uid == applicationId
-            && request.resource.data.ownerUid == request.auth.uid;
-    }
-
-    function isAdmin() {
-        return signedIn()
-            && request.auth.token.admin == true;
-    }
-
-    allow create: if isOwner()
-
-        && request.resource.data.keys().hasOnly([
-            "ownerUid",
-            "businessName",
-            "category",
-            "email",
-            "phone",
-            "website",
-            "description",
-            "status",
-            "createdAt",
-            "updatedAt"
-        ])
-
+      }
+      function isOwner() {
+        return signedIn() && request.auth.uid == applicationId && request.resource.data.ownerUid == request.auth.uid;
+      }
+      function isAdmin() {
+        return signedIn() && request.auth.token.admin == true;
+      }
+      allow create: if isOwner()
+        && request.resource.data.keys().hasOnly(["ownerUid", "businessName", "category", "email", "phone", "website", "description", "status", "createdAt", "updatedAt"])
         && request.resource.data.status == "pending"
-
         && request.resource.data.businessName is string
         && request.resource.data.businessName.size() >= 2
         && request.resource.data.businessName.size() <= 100
-
         && request.resource.data.description is string
         && request.resource.data.description.size() >= 10
         && request.resource.data.description.size() <= 1000
-
-        && request.resource.data.category in [
-            "retail",
-            "technology",
-            "education",
-            "health",
-            "service",
-            "other"
-        ]
-
+        && request.resource.data.category in ["retail", "technology", "education", "health", "service", "other"]
         && request.resource.data.email is string
         && request.resource.data.phone is string
         && request.resource.data.website is string
-
         && request.resource.data.createdAt == request.time
         && request.resource.data.updatedAt == request.time;
-
-    allow read: if signedIn()
-        && (
-            resource.data.ownerUid == request.auth.uid
-            || isAdmin()
-        );
-
-    // Application status admin Cloud Function qofa jijjiira.
-    allow update, delete: if false;
-}
-
-    /* =====================================================
-       2. FORWARD MESSAGE VALIDATION
-    ===================================================== */
+      allow read: if signedIn() && (resource.data.ownerUid == request.auth.uid || isAdmin());
+      allow update, delete: if false;
+    }
 
     function validForwardMessage() {
-      let sourceChatId =
-        request.resource.data.forwardedFromChatId;
-
-      let sourceMessageId =
-        request.resource.data.forwardedFromMessageId;
-
-      let sourceChatPath =
-        /databases/$(database)/documents/chats/$(sourceChatId);
-
-      let sourceMessagePath =
-        /databases/$(database)/documents/chats/$(sourceChatId)/messages/$(sourceMessageId);
-
-      return sourceChatId is string
-        && sourceChatId.size() > 0
-        && sourceChatId.size() <= 150
-
-        && sourceMessageId is string
-        && sourceMessageId.size() > 0
-        && sourceMessageId.size() <= 150
-
+      let sourceChatId = request.resource.data.forwardedFromChatId;
+      let sourceMessageId = request.resource.data.forwardedFromMessageId;
+      let sourceChatPath = /databases/$(database)/documents/chats/$(sourceChatId);
+      let sourceMessagePath = /databases/$(database)/documents/chats/$(sourceChatId)/messages/$(sourceMessageId);
+      return sourceChatId is string && sourceChatId.size() > 0 && sourceChatId.size() <= 150
+        && sourceMessageId is string && sourceMessageId.size() > 0 && sourceMessageId.size() <= 150
         && exists(sourceChatPath)
-
         && get(sourceChatPath).data.participants is list
-
         && get(sourceChatPath).data.participants.size() == 2
-
-        && request.auth.uid in
-          get(sourceChatPath).data.participants
-
+        && request.auth.uid in get(sourceChatPath).data.participants
         && exists(sourceMessagePath)
-
-        && get(sourceMessagePath).data.senderId in
-          get(sourceChatPath).data.participants
-
-        && get(sourceMessagePath).data.receiverId in
-          get(sourceChatPath).data.participants
-
-        && get(sourceMessagePath).data.get(
-          "deletedForEveryone", false
-        ) != true
-
-        && get(sourceMessagePath).data.get(
-          "deletedFor", []
-        ) is list
-
-        && !(request.auth.uid in
-          get(sourceMessagePath).data.get("deletedFor", []));
+        && get(sourceMessagePath).data.senderId in get(sourceChatPath).data.participants
+        && get(sourceMessagePath).data.receiverId in get(sourceChatPath).data.participants
+        && get(sourceMessagePath).data.get("deletedForEveryone", false) != true
+        && get(sourceMessagePath).data.get("deletedFor", []) is list
+        && !(request.auth.uid in get(sourceMessagePath).data.get("deletedFor", []));
     }
-
-
-    /* =====================================================
-       3. POST LIKE VALIDATION
-    ===================================================== */
 
     function validLikeCountUpdate(postId) {
-      let likePath =
-        /databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid);
-
+      let likePath = /databases/$(database)/documents/posts/$(postId)/likes/$(request.auth.uid);
       let oldCount = resource.data.get("likesCount", 0);
       let newCount = request.resource.data.get("likesCount", -1);
-
-      return signed()
-        && oldCount is int
-        && oldCount >= 0
-        && newCount is int
-        && newCount >= 0
-
+      return signed() && oldCount is int && oldCount >= 0 && newCount is int && newCount >= 0
         && request.resource.data.updatedAt is timestamp
-
         && resource.data.userId != request.auth.uid
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(["likesCount", "updatedAt"])
-
-        && (
-          (
-            newCount == oldCount + 1
-            && !exists(likePath)
-            && existsAfter(likePath)
-            && getAfter(likePath).data.userId == request.auth.uid
-          )
-          ||
-          (
-            newCount == oldCount - 1
-            && oldCount > 0
-            && exists(likePath)
-            && !existsAfter(likePath)
-            && get(likePath).data.userId == request.auth.uid
-          )
-        );
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["likesCount", "updatedAt"])
+        && ((newCount == oldCount + 1 && !exists(likePath) && existsAfter(likePath) && getAfter(likePath).data.userId == request.auth.uid)
+          || (newCount == oldCount - 1 && oldCount > 0 && exists(likePath) && !existsAfter(likePath) && get(likePath).data.userId == request.auth.uid));
     }
 
-
-    /* =====================================================
-       4. COMMENT COUNT VALIDATION
-    ===================================================== */
-
     function validCommentCountUpdate(postId) {
-      let commentId =
-        request.resource.data.get("lastCommentId", "invalid");
-
-      let commentPath =
-        /databases/$(database)/documents/posts/$(postId)/comments/$(commentId);
-
+      let commentId = request.resource.data.get("lastCommentId", "invalid");
+      let commentPath = /databases/$(database)/documents/posts/$(postId)/comments/$(commentId);
       let oldCount = resource.data.get("commentsCount", 0);
       let newCount = request.resource.data.get("commentsCount", -1);
-
-      return signed()
-        && commentId is string
-        && commentId.size() > 0
-
-        && oldCount is int
-        && oldCount >= 0
-
-        && newCount is int
-        && newCount == oldCount + 1
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(["commentsCount", "lastCommentId"])
-
-        && !exists(commentPath)
-        && existsAfter(commentPath)
-
+      return signed() && commentId is string && commentId.size() > 0
+        && oldCount is int && oldCount >= 0 && newCount is int && newCount == oldCount + 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["commentsCount", "lastCommentId"])
+        && !exists(commentPath) && existsAfter(commentPath)
         && getAfter(commentPath).data.postId == postId
         && getAfter(commentPath).data.userId == request.auth.uid
         && getAfter(commentPath).data.deleted == false;
     }
 
-
-    /* =====================================================
-       5. REPLY COUNT VALIDATION
-    ===================================================== */
-
     function validReplyCountUpdate(postId, commentId) {
-      let replyId =
-        request.resource.data.get("lastReplyId", "invalid");
-
-      let replyPath =
-        /databases/$(database)/documents/posts/$(postId)/comments/$(replyId);
-
+      let replyId = request.resource.data.get("lastReplyId", "invalid");
+      let replyPath = /databases/$(database)/documents/posts/$(postId)/comments/$(replyId);
       let oldCount = resource.data.get("repliesCount", 0);
       let newCount = request.resource.data.get("repliesCount", -1);
-
-      return signed()
-        && resource.data.deleted == false
-
-        && replyId is string
-        && replyId.size() > 0
-
-        && oldCount is int
-        && oldCount >= 0
-
-        && newCount is int
-        && newCount == oldCount + 1
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(["repliesCount", "lastReplyId"])
-
-        && !exists(replyPath)
-        && existsAfter(replyPath)
-
+      return signed() && resource.data.deleted == false
+        && replyId is string && replyId.size() > 0
+        && oldCount is int && oldCount >= 0 && newCount is int && newCount == oldCount + 1
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["repliesCount", "lastReplyId"])
+        && !exists(replyPath) && existsAfter(replyPath)
         && getAfter(replyPath).data.postId == postId
         && getAfter(replyPath).data.parentCommentId == commentId
         && getAfter(replyPath).data.userId == request.auth.uid
         && getAfter(replyPath).data.deleted == false;
     }
 
-
-    /* =====================================================
-       6. CALL HELPERS
-    ===================================================== */
-
     function validCall(data, callId) {
-      return data.callerID is string
-        && data.receiverID is string
-        && data.callerID != data.receiverID
-
-        && data.roomID is string
-        && data.roomID == callId
-
-        && data.participantIDs is list
-        && data.participantIDs.size() == 2
-
-        && data.callerID in data.participantIDs
-        && data.receiverID in data.participantIDs
-
+      return data.callerID is string && data.receiverID is string && data.callerID != data.receiverID
+        && data.roomID is string && data.roomID == callId
+        && data.participantIDs is list && data.participantIDs.size() == 2
+        && data.callerID in data.participantIDs && data.receiverID in data.participantIDs
         && data.type in ["voice", "video"]
-
-        && data.status in [
-          "calling",
-          "accepted",
-          "ongoing",
-          "rejected",
-          "ended",
-          "timeout",
-          "missed"
-        ];
+        && data.status in ["calling", "accepted", "ongoing", "rejected", "ended", "timeout", "missed"];
     }
-
     function isCallParticipant(data) {
-      return signed()
-        && data.participantIDs is list
-        && data.participantIDs.size() == 2
-        && request.auth.uid in data.participantIDs;
+      return signed() && data.participantIDs is list && data.participantIDs.size() == 2 && request.auth.uid in data.participantIDs;
     }
-
-    function validCallTransition(
-      oldStatus,
-      newStatus,
-      caller,
-      receiver
-    ) {
-      return (
-        (
-          oldStatus == "calling"
-          && (
-            (
-              newStatus in ["accepted", "rejected"]
-              && request.auth.uid == receiver
-            )
-            ||
-            (
-              newStatus in ["ended", "timeout", "missed"]
-              && request.auth.uid in [caller, receiver]
-            )
-          )
-        )
-        ||
-        (
-          oldStatus == "accepted"
-          && newStatus in ["ongoing", "ended"]
-          && request.auth.uid in [caller, receiver]
-        )
-        ||
-        (
-          oldStatus == "ongoing"
-          && newStatus == "ended"
-          && request.auth.uid in [caller, receiver]
-        )
-      );
+    function validCallTransition(oldStatus, newStatus, caller, receiver) {
+      return ((oldStatus == "calling" && ((newStatus in ["accepted", "rejected"] && request.auth.uid == receiver)
+        || (newStatus in ["ended", "timeout", "missed"] && request.auth.uid in [caller, receiver])))
+        || (oldStatus == "accepted" && newStatus in ["ongoing", "ended"] && request.auth.uid in [caller, receiver])
+        || (oldStatus == "ongoing" && newStatus == "ended" && request.auth.uid in [caller, receiver]));
     }
-
-
-    /* =====================================================
-       7. CALL LOG HELPERS
-    ===================================================== */
-
     function validCallType(type) {
       return type in ["voice", "video"];
     }
-
     function allowedCallStatus(status) {
-      return status in [
-        "calling",
-        "accepted",
-        "ongoing",
-        "ended",
-        "rejected",
-        "timeout",
-        "missed"
-      ];
+      return status in ["calling", "accepted", "ongoing", "ended", "rejected", "timeout", "missed"];
     }
-
     function isLogParticipant(data) {
-      return signed()
-        && data.participantIDs is list
-        && data.participantIDs.size() == 2
+      return signed() && data.participantIDs is list && data.participantIDs.size() == 2
         && request.auth.uid in data.participantIDs
-
-        && data.callerID is string
-        && data.receiverID is string
-        && data.callerID != data.receiverID
-
-        && data.callerID in data.participantIDs
-        && data.receiverID in data.participantIDs;
+        && data.callerID is string && data.receiverID is string && data.callerID != data.receiverID
+        && data.callerID in data.participantIDs && data.receiverID in data.participantIDs;
     }
-
     function validLog(data, roomID) {
       return data.roomID == roomID
-
-        && data.callerID is string
-        && data.receiverID is string
-
-        && data.participantIDs is list
-        && data.participantIDs.size() == 2
-
+        && data.callerID is string && data.receiverID is string
+        && data.participantIDs is list && data.participantIDs.size() == 2
         && data.callerID != data.receiverID
-
-        && data.callerID in data.participantIDs
-        && data.receiverID in data.participantIDs
-
-        && validCallType(data.type)
-        && allowedCallStatus(data.status)
-
-        && data.createdAt is timestamp
-        && data.updatedAt is timestamp
-
-        && data.keys().hasAll([
-          "roomID",
-          "callerID",
-          "receiverID",
-          "participantIDs",
-          "type",
-          "status",
-          "createdAt",
-          "updatedAt"
-        ])
-
-        && data.keys().hasOnly([
-          "roomID",
-          "callerID",
-          "receiverID",
-          "participantIDs",
-          "callerName",
-          "receiverName",
-          "type",
-          "status",
-          "createdAt",
-          "updatedAt",
-          "hiddenFor"
-        ])
-
-        && (
-          !data.keys().hasAny(["callerName"])
-          || (
-            data.callerName is string
-            && data.callerName.size() <= 80
-          )
-        )
-
-        && (
-          !data.keys().hasAny(["receiverName"])
-          || (
-            data.receiverName is string
-            && data.receiverName.size() <= 80
-          )
-        )
-
-        && (
-          !data.keys().hasAny(["hiddenFor"])
-          || (
-            data.hiddenFor is list
-            && data.hiddenFor.size() <= 2
-            && data.hiddenFor.hasOnly(data.participantIDs)
-          )
-        );
+        && data.callerID in data.participantIDs && data.receiverID in data.participantIDs
+        && validCallType(data.type) && allowedCallStatus(data.status)
+        && data.createdAt is timestamp && data.updatedAt is timestamp
+        && data.keys().hasAll(["roomID", "callerID", "receiverID", "participantIDs", "type", "status", "createdAt", "updatedAt"])
+        && data.keys().hasOnly(["roomID", "callerID", "receiverID", "participantIDs", "callerName", "receiverName", "type", "status", "createdAt", "updatedAt", "hiddenFor"])
+        && (!data.keys().hasAny(["callerName"]) || (data.callerName is string && data.callerName.size() <= 80))
+        && (!data.keys().hasAny(["receiverName"]) || (data.receiverName is string && data.receiverName.size() <= 80))
+        && (!data.keys().hasAny(["hiddenFor"]) || (data.hiddenFor is list && data.hiddenFor.size() <= 2 && data.hiddenFor.hasOnly(data.participantIDs)));
     }
-
     function matchesCall(data, roomID) {
-      let callPath =
-        /databases/$(database)/documents/calls/$(roomID);
-
+      let callPath = /databases/$(database)/documents/calls/$(roomID);
       return exists(callPath)
         && get(callPath).data.callerID == data.callerID
         && get(callPath).data.receiverID == data.receiverID
@@ -496,1847 +177,613 @@ match /businessApplications/{applicationId} {
         && get(callPath).data.createdAt is timestamp
         && get(callPath).data.createdAt == data.createdAt;
     }
-
     function validLogStatusUpdate() {
       return request.resource.data.status == resource.data.status
-        || validCallTransition(
-          resource.data.status,
-          request.resource.data.status,
-          resource.data.callerID,
-          resource.data.receiverID
-        );
+        || validCallTransition(resource.data.status, request.resource.data.status, resource.data.callerID, resource.data.receiverID);
     }
-
     function validHideUpdate() {
-      return request.resource.data.diff(resource.data)
-        .affectedKeys()
-        .hasOnly(["hiddenFor"])
-
-        && request.resource.data.hiddenFor is list
-        && request.resource.data.hiddenFor.size() <= 2
-
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(["hiddenFor"])
+        && request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() <= 2
         && request.auth.uid in resource.data.participantIDs
         && request.auth.uid in request.resource.data.hiddenFor
-
-        && (
-          (
-            !resource.data.keys().hasAny(["hiddenFor"])
-            && request.resource.data.hiddenFor.size() == 1
-          )
-          ||
-          (
-            resource.data.hiddenFor is list
-            && !(request.auth.uid in resource.data.hiddenFor)
-            && request.resource.data.hiddenFor.hasAll(
-              resource.data.hiddenFor
-            )
-            && request.resource.data.hiddenFor.size()
-              == resource.data.hiddenFor.size() + 1
-          )
-        );
+        && ((!resource.data.keys().hasAny(["hiddenFor"]) && request.resource.data.hiddenFor.size() == 1)
+          || (resource.data.hiddenFor is list && !(request.auth.uid in resource.data.hiddenFor)
+            && request.resource.data.hiddenFor.hasAll(resource.data.hiddenFor)
+            && request.resource.data.hiddenFor.size() == resource.data.hiddenFor.size() + 1));
     }
 
-
-    /* =====================================================
-       8. USERS
-    ===================================================== */
-
     match /users/{uid} {
-
       allow get, list: if signed();
-
-      allow create: if isMe(uid)
-
-&& request.resource.data.uid == uid
-
-&& !request.resource.data.keys().hasAny([
-"role",
-"isAdmin",
-"admin",
-"customClaims",
-"businessAccount",
-"isBusiness",
-"businessStatus",
-"businessVerified"
-]);
-
+      allow create: if isMe(uid) && request.resource.data.uid == uid
+        && !request.resource.data.keys().hasAny(["role", "isAdmin", "admin", "customClaims", "businessAccount", "isBusiness", "businessStatus", "businessVerified"]);
       allow update: if isMe(uid)
-
         && request.resource.data.get("uid", uid) == uid
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly([
-            "uid",
-            "name",
-            "nameLower",
-            "userName",
-            "userNameLower",
-            "displayName",
-            "email",
-            "bio",
-            "location",
-            "gender",
-            "birthDate",
-            "job",
-            "education",
-            "university",
-            "major",
-            "facebook",
-            "telegram",
-            "photoURL",
-            "userPic",
-            "profilePic",
-            "photoStorageProvider",
-            "photoStorageBucket",
-            "photoStoragePath",
-            "settings",
-            "postPrivacy",
-            "commentPrivacy",
-            "downloadPrivacy",
-            "notifyEmail",
-            "notifySound",
-            "appLang",
-            "paymentMethod",
-            "screenshotProtection",
-            "phone",
-            "phoneNumber",
-            "phonePublic",
-            "publicPhone",
-            "updatedAt",
-            "status",
-            "isOnline",
-            "lastSeen",
-            "postsCount",
-            "blockedUsers",
-            "blockedBy",
-            "eulaAccepted",
-            "eulaAcceptedAt"
-          ])
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["eulaAccepted"])
-          || request.resource.data.eulaAccepted is bool
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["eulaAcceptedAt"])
-          || request.resource.data.eulaAcceptedAt is timestamp
-        )
-
-        && !request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasAny([
-            "role",
-            "isAdmin",
-            "admin",
-            "customClaims"
-          ]);
-
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          "uid", "name", "nameLower", "userName", "userNameLower", "displayName", "email", "bio", "location", "gender", "birthDate", "job", "education", "university", "major", "facebook", "telegram", "photoURL", "userPic", "profilePic", "photoStorageProvider", "photoStorageBucket", "photoStoragePath", "settings", "postPrivacy", "commentPrivacy", "downloadPrivacy", "notifyEmail", "notifySound", "appLang", "paymentMethod", "screenshotProtection", "phone", "phoneNumber", "phonePublic", "publicPhone", "updatedAt", "status", "isOnline", "lastSeen", "postsCount", "blockedUsers", "blockedBy", "eulaAccepted", "eulaAcceptedAt"
+        ])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["eulaAccepted"]) || request.resource.data.eulaAccepted is bool)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["eulaAcceptedAt"]) || request.resource.data.eulaAcceptedAt is timestamp)
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(["role", "isAdmin", "admin", "customClaims"]);
       allow delete: if isMe(uid);
 
-
-      /* =========================================
-         NOTIFICATION SETTINGS
-      ========================================= */
-
       match /settings/{settingId} {
-
-        allow get: if isMe(uid)
-          && settingId == "notifications";
-
+        allow get: if isMe(uid) && settingId == "notifications";
         allow list: if false;
-
-        allow create, update: if isMe(uid)
-          && settingId == "notifications"
-
-          && request.resource.data.keys().hasOnly([
-            "likes",
-            "comments",
-            "messages",
-            "calls",
-            "mentions",
-            "shares",
-            "push",
-            "sound",
-            "dnd",
-            "dndStart",
-            "dndEnd",
-            "timezone"
-          ])
-
-          && (
-            !request.resource.data.keys().hasAny(["likes"])
-            || request.resource.data.likes is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["comments"])
-            || request.resource.data.comments is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["messages"])
-            || request.resource.data.messages is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["calls"])
-            || request.resource.data.calls is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["mentions"])
-            || request.resource.data.mentions is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["shares"])
-            || request.resource.data.shares is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["push"])
-            || request.resource.data.push is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["sound"])
-            || request.resource.data.sound is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["dnd"])
-            || request.resource.data.dnd is bool
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["dndStart"])
-            || (
-              request.resource.data.dndStart is string
-              && request.resource.data.dndStart.matches(
-                '^([01][0-9]|2[0-3]):[0-5][0-9]$'
-              )
-            )
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["dndEnd"])
-            || (
-              request.resource.data.dndEnd is string
-              && request.resource.data.dndEnd.matches(
-                '^([01][0-9]|2[0-3]):[0-5][0-9]$'
-              )
-            )
-          )
-
-          && (
-            !request.resource.data.keys().hasAny(["timezone"])
-            || (
-              request.resource.data.timezone is string
-              && request.resource.data.timezone.size() <= 100
-            )
-          );
-
-        allow delete: if isMe(uid)
-          && settingId == "notifications";
+        allow create, update: if isMe(uid) && settingId == "notifications"
+          && request.resource.data.keys().hasOnly(["likes", "comments", "messages", "calls", "mentions", "shares", "push", "sound", "dnd", "dndStart", "dndEnd", "timezone"])
+          && (!request.resource.data.keys().hasAny(["likes"]) || request.resource.data.likes is bool)
+          && (!request.resource.data.keys().hasAny(["comments"]) || request.resource.data.comments is bool)
+          && (!request.resource.data.keys().hasAny(["messages"]) || request.resource.data.messages is bool)
+          && (!request.resource.data.keys().hasAny(["calls"]) || request.resource.data.calls is bool)
+          && (!request.resource.data.keys().hasAny(["mentions"]) || request.resource.data.mentions is bool)
+          && (!request.resource.data.keys().hasAny(["shares"]) || request.resource.data.shares is bool)
+          && (!request.resource.data.keys().hasAny(["push"]) || request.resource.data.push is bool)
+          && (!request.resource.data.keys().hasAny(["sound"]) || request.resource.data.sound is bool)
+          && (!request.resource.data.keys().hasAny(["dnd"]) || request.resource.data.dnd is bool)
+          && (!request.resource.data.keys().hasAny(["dndStart"]) || (request.resource.data.dndStart is string && request.resource.data.dndStart.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+          && (!request.resource.data.keys().hasAny(["dndEnd"]) || (request.resource.data.dndEnd is string && request.resource.data.dndEnd.matches('^([01][0-9]|2[0-3]):[0-5][0-9]$')))
+          && (!request.resource.data.keys().hasAny(["timezone"]) || (request.resource.data.timezone is string && request.resource.data.timezone.size() <= 100));
+        allow delete: if isMe(uid) && settingId == "notifications";
       }
 
-
-      /* =========================================
-         PRIVATE USER DATA
-      ========================================= */
-
       match /private/{document} {
-
         allow get: if isMe(uid);
         allow list: if false;
-
-        allow create, update: if isMe(uid)
-          && document == "contact"
-
-          && request.resource.data.keys().hasOnly([
-            "phoneNumber",
-            "updatedAt"
-          ])
-
+        allow create, update: if isMe(uid) && document == "contact"
+          && request.resource.data.keys().hasOnly(["phoneNumber", "updatedAt"])
           && request.resource.data.phoneNumber is string
           && request.resource.data.phoneNumber.size() <= 40
           && request.resource.data.updatedAt is timestamp;
-
         allow delete: if isMe(uid);
       }
 
-
-      /* =========================================
-         FCM DEVICE TOKENS
-      ========================================= */
-
       match /private/fcm/tokens/{tokenId} {
-
         allow get: if isMe(uid);
         allow list: if false;
-
         allow create, update: if isMe(uid)
-
-          && request.resource.data.keys().hasAll([
-            "fcmToken",
-            "platform",
-            "lastTokenUpdate",
-            "active"
-          ])
-
-          && request.resource.data.keys().hasOnly([
-            "fcmToken",
-            "platform",
-            "userAgent",
-            "lastTokenUpdate",
-            "active"
-          ])
-
+          && request.resource.data.keys().hasAll(["fcmToken", "platform", "lastTokenUpdate", "active"])
+          && request.resource.data.keys().hasOnly(["fcmToken", "platform", "userAgent", "lastTokenUpdate", "active"])
           && request.resource.data.fcmToken == tokenId
           && request.resource.data.platform == "web"
           && request.resource.data.lastTokenUpdate is timestamp
           && request.resource.data.active is bool
-
-          && (
-            !request.resource.data.keys().hasAny(["userAgent"])
-            || (
-              request.resource.data.userAgent is string
-              && request.resource.data.userAgent.size() <= 1000
-            )
-          );
-
+          && (!request.resource.data.keys().hasAny(["userAgent"]) || (request.resource.data.userAgent is string && request.resource.data.userAgent.size() <= 1000));
         allow delete: if isMe(uid);
       }
-
-
-      /* =========================================
-         FOLLOWERS
-      ========================================= */
 
       match /followers/{followerUid} {
-
         allow read: if signed();
-
-        allow create: if isMe(followerUid)
-          && followerUid != uid
-          && request.resource.data.uid == followerUid;
-
+        allow create: if isMe(followerUid) && followerUid != uid && request.resource.data.uid == followerUid;
         allow delete: if isMe(followerUid);
-
         allow update: if false;
       }
-
-
-      /* =========================================
-         FOLLOWING
-      ========================================= */
-
       match /following/{followingUid} {
-
         allow read: if signed();
-
-        allow create: if isMe(uid)
-          && followingUid != uid
-          && request.resource.data.uid == followingUid;
-
+        allow create: if isMe(uid) && followingUid != uid && request.resource.data.uid == followingUid;
         allow delete: if isMe(uid);
-
         allow update: if false;
       }
     }
 
-
-    /* =====================================================
-       9. ORO-AI CHAT HISTORY
-    ===================================================== */
-
     match /users/{uid}/aiChats/{sessionId}/messages/{messageId} {
-
       function isHistoryOwner() {
-        return request.auth != null
-          && request.auth.uid == uid;
+        return request.auth != null && request.auth.uid == uid;
       }
-
       allow get, list: if isHistoryOwner();
-
       allow create: if isHistoryOwner()
-
-        && request.resource.data.keys().hasAll([
-          "role",
-          "content",
-          "createdAtMs"
-        ])
-
-        && request.resource.data.keys().hasOnly([
-          "role",
-          "content",
-          "createdAtMs",
-          "createdAt"
-        ])
-
+        && request.resource.data.keys().hasAll(["role", "content", "createdAtMs"])
+        && request.resource.data.keys().hasOnly(["role", "content", "createdAtMs", "createdAt"])
         && request.resource.data.role in ["user", "model"]
-
         && request.resource.data.content is string
         && request.resource.data.content.size() <= 12000
-
         && request.resource.data.createdAtMs is number
-
-        && (
-          !request.resource.data.keys().hasAny(["createdAt"])
-          || request.resource.data.createdAt is timestamp
-        );
-
+        && (!request.resource.data.keys().hasAny(["createdAt"]) || request.resource.data.createdAt is timestamp);
       allow update, delete: if false;
     }
 
-
-    /* =====================================================
-       10. POSTS
-    ===================================================== */
-
     match /posts/{postId} {
-
-      allow get, list: if signed()
-        && (
-          resource.data.get("privacy", "private") == "public"
-          || resource.data.get(
-            "userId",
-            resource.data.get("uid", "")
-          ) == request.auth.uid
-        );
-
-      allow create: if signed()
-        && request.resource.data.userId == request.auth.uid
-
-        && (
-          !request.resource.data.keys().hasAny(["likesCount"])
-          || (
-            request.resource.data.likesCount is int
-            && request.resource.data.likesCount >= 0
-          )
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["commentsCount"])
-          || (
-            request.resource.data.commentsCount is int
-            && request.resource.data.commentsCount >= 0
-          )
-        );
-
-      allow update: if signed()
-
-        && request.resource.data.userId == resource.data.userId
-
-        && (
-          (
-            resource.data.userId == request.auth.uid
-
-            && request.resource.data.diff(resource.data)
-              .affectedKeys()
-              .hasOnly([
-                "text",
-                "caption",
-                "mediaURL",
-                "mediaType",
-                "updatedAt"
-              ])
-          )
-
-          || validLikeCountUpdate(postId)
-
-          || validCommentCountUpdate(postId)
-        );
-
-      allow delete: if signed()
-        && resource.data.userId == request.auth.uid;
-
-
-      /* POST LIKES */
+      allow get, list: if signed() && (resource.data.get("privacy", "private") == "public" || resource.data.get("userId", resource.data.get("uid", "")) == request.auth.uid);
+      allow create: if signed() && request.resource.data.userId == request.auth.uid
+        && (!request.resource.data.keys().hasAny(["likesCount"]) || (request.resource.data.likesCount is int && request.resource.data.likesCount >= 0))
+        && (!request.resource.data.keys().hasAny(["commentsCount"]) || (request.resource.data.commentsCount is int && request.resource.data.commentsCount >= 0));
+      allow update: if signed() && request.resource.data.userId == resource.data.userId
+        && ((resource.data.userId == request.auth.uid && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text", "caption", "mediaURL", "mediaType", "updatedAt"]))
+          || validLikeCountUpdate(postId) || validCommentCountUpdate(postId));
+      allow delete: if signed() && resource.data.userId == request.auth.uid;
 
       match /likes/{uid} {
-
         allow read: if signed();
-
         allow create: if isMe(uid)
-
-          && exists(
-            /databases/$(database)/documents/posts/$(postId)
-          )
-
-          && get(
-            /databases/$(database)/documents/posts/$(postId)
-          ).data.userId != uid
-
+          && exists(/databases/$(database)/documents/posts/$(postId))
+          && get(/databases/$(database)/documents/posts/$(postId)).data.userId != uid
           && request.resource.data.userId == uid
-
           && request.resource.data.createdAt is timestamp
           && request.resource.data.time is timestamp
-
-          && request.resource.data.keys().hasOnly([
-            "userId",
-            "createdAt",
-            "time"
-          ]);
-
-        allow delete: if isMe(uid)
-          && resource.data.userId == uid;
-
+          && request.resource.data.keys().hasOnly(["userId", "createdAt", "time"]);
+        allow delete: if isMe(uid) && resource.data.userId == uid;
         allow update: if false;
       }
 
-
-      /* POST COMMENTS */
-
       match /comments/{commentId} {
-
         allow read: if signed();
-
         allow create: if signed()
-
           && request.resource.data.userId == request.auth.uid
           && request.resource.data.postId == postId
-
           && validText(request.resource.data.text, 500)
-
           && request.resource.data.depth is int
           && request.resource.data.depth >= 0
           && request.resource.data.depth <= 3
-
           && request.resource.data.deleted == false
-
           && request.resource.data.createdAt is timestamp
           && request.resource.data.updatedAt is timestamp
-
-          && (
-            (
-              request.resource.data.parentCommentId == null
-              && request.resource.data.depth == 0
-            )
-
-            ||
-
-            (
-              request.resource.data.parentCommentId is string
-              && request.resource.data.parentCommentId != commentId
-              && request.resource.data.depth > 0
-
-              && exists(
-                /databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentCommentId)
-              )
-
-              && get(
-                /databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentCommentId)
-              ).data.deleted == false
-            )
-          );
-
+          && ((request.resource.data.parentCommentId == null && request.resource.data.depth == 0)
+            || (request.resource.data.parentCommentId is string && request.resource.data.parentCommentId != commentId && request.resource.data.depth > 0
+              && exists(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentCommentId))
+              && get(/databases/$(database)/documents/posts/$(postId)/comments/$(request.resource.data.parentCommentId)).data.deleted == false));
         allow update: if signed()
-
-          && (
-            (
-              resource.data.userId == request.auth.uid
-
-              && request.resource.data.userId == resource.data.userId
-              && request.resource.data.postId == resource.data.postId
-              && request.resource.data.depth == resource.data.depth
-
-              && request.resource.data.parentCommentId
-                == resource.data.parentCommentId
-
-              && request.resource.data.diff(resource.data)
-                .affectedKeys()
-                .hasOnly([
-                  "text",
-                  "deleted",
-                  "updatedAt"
-                ])
-
-              && (
-                !request.resource.data.diff(resource.data)
-                  .affectedKeys().hasAny(["text"])
-                || validText(request.resource.data.text, 500)
-              )
-
-              && (
-                !request.resource.data.diff(resource.data)
-                  .affectedKeys().hasAny(["deleted"])
-                || request.resource.data.deleted is bool
-              )
-            )
-
-            || validReplyCountUpdate(postId, commentId)
-          );
-
-        allow delete: if signed()
-          && resource.data.userId == request.auth.uid;
+          && ((resource.data.userId == request.auth.uid
+            && request.resource.data.userId == resource.data.userId
+            && request.resource.data.postId == resource.data.postId
+            && request.resource.data.depth == resource.data.depth
+            && request.resource.data.parentCommentId == resource.data.parentCommentId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text", "deleted", "updatedAt"])
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["text"]) || validText(request.resource.data.text, 500))
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["deleted"]) || request.resource.data.deleted is bool))
+            || validReplyCountUpdate(postId, commentId));
+        allow delete: if signed() && resource.data.userId == request.auth.uid;
       }
     }
 
-
-    /* =====================================================
-       11. CHATS — ORO-CONNECT PRODUCTION
-    ===================================================== */
-
     match /chats/{chatId} {
+  allow read: if chatDocumentMember(resource.data);
+  allow create: if newChatMember(chatId);
 
-      allow read: if chatMember(chatId);
+  allow update: if chatDocumentMember(resource.data)
+    && request.resource.data.participants == resource.data.participants
+    && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["updatedAt", "lastMessage", "lastMessageAt", "typingStatus"])
+    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["lastMessage"]) || (request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 5000))
+    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["lastMessageAt"]) || request.resource.data.lastMessageAt is timestamp)
+    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["updatedAt"]) || request.resource.data.updatedAt is timestamp)
+    && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["typingStatus"])
+      || (request.resource.data.typingStatus is map
+        && request.resource.data.typingStatus.diff(resource.data.get("typingStatus", {})).affectedKeys().hasOnly([request.auth.uid])
+        && request.resource.data.typingStatus.get(request.auth.uid, false) is bool));
 
-      allow create: if newChatMember(chatId);
-
-      allow update: if chatMember(chatId)
-
-        && request.resource.data.participants
-          == resource.data.participants
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly([
-            "updatedAt",
-            "lastMessage",
-            "lastMessageAt",
-            "typingStatus"
-          ])
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["lastMessage"])
-          || (
-            request.resource.data.lastMessage is string
-            && request.resource.data.lastMessage.size() <= 5000
-          )
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["lastMessageAt"])
-          || request.resource.data.lastMessageAt is timestamp
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["updatedAt"])
-          || request.resource.data.updatedAt is timestamp
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["typingStatus"])
-          || (
-            request.resource.data.typingStatus is map
-
-            && request.resource.data.typingStatus
-              .diff(resource.data.get("typingStatus", {}))
-              .affectedKeys()
-              .hasOnly([request.auth.uid])
-
-            && request.resource.data.typingStatus
-              .get(request.auth.uid, false) is bool
-          )
-        );
-
-      allow delete: if false;
-
-
-      /* =================================================
-         CHAT MESSAGES
-      ================================================= */
-
+  allow delete: if false;
       match /messages/{messageId} {
-
         allow read: if chatMember(chatId);
-
-
-        /* =============================================
-           MESSAGE MEDIA VALIDATION HELPERS
-        ============================================= */
 
         function validMediaUrl(data, field) {
           let value = data.get(field, "");
-
-          return value is string
-            && value.size() > 0
-            && value.size() <= 2000;
+          return value is string && value.size() > 0 && value.size() <= 2000;
         }
-
         function validMessageMedia(data) {
-          return
-            validMediaUrl(data, "mediaUrl")
-            || validMediaUrl(data, "mediaURL")
-            || validMediaUrl(data, "imageUrl")
-            || validMediaUrl(data, "imageURL")
-            || validMediaUrl(data, "videoUrl")
-            || validMediaUrl(data, "videoURL")
-            || validMediaUrl(data, "audioUrl")
-            || validMediaUrl(data, "audioURL")
-            || validMediaUrl(data, "voiceUrl")
-            || validMediaUrl(data, "voiceURL")
-            || validMediaUrl(data, "voiceMessageUrl")
-            || validMediaUrl(data, "recordingUrl")
-            || validMediaUrl(data, "fileUrl")
-            || validMediaUrl(data, "fileURL")
-            || validMediaUrl(data, "documentUrl")
-            || validMediaUrl(data, "documentURL")
-            || validMediaUrl(data, "attachmentUrl")
-            || validMediaUrl(data, "downloadUrl")
-            || validMediaUrl(data, "stickerUrl")
-            || validMediaUrl(data, "stickerURL")
-            || validMediaUrl(data, "gifUrl")
-            || validMediaUrl(data, "stickerGifUrl")
-            || validMediaUrl(data, "thumbnailUrl")
-            || validMediaUrl(data, "thumbnailURL")
+          return validMediaUrl(data, "mediaUrl") || validMediaUrl(data, "mediaURL")
+            || validMediaUrl(data, "imageUrl") || validMediaUrl(data, "imageURL")
+            || validMediaUrl(data, "videoUrl") || validMediaUrl(data, "videoURL")
+            || validMediaUrl(data, "audioUrl") || validMediaUrl(data, "audioURL")
+            || validMediaUrl(data, "voiceUrl") || validMediaUrl(data, "voiceURL")
+            || validMediaUrl(data, "voiceMessageUrl") || validMediaUrl(data, "recordingUrl")
+            || validMediaUrl(data, "fileUrl") || validMediaUrl(data, "fileURL")
+            || validMediaUrl(data, "documentUrl") || validMediaUrl(data, "documentURL")
+            || validMediaUrl(data, "attachmentUrl") || validMediaUrl(data, "downloadUrl")
+            || validMediaUrl(data, "stickerUrl") || validMediaUrl(data, "stickerURL")
+            || validMediaUrl(data, "gifUrl") || validMediaUrl(data, "stickerGifUrl")
+            || validMediaUrl(data, "thumbnailUrl") || validMediaUrl(data, "thumbnailURL")
             || validMediaUrl(data, "previewUrl");
         }
-
-
-        /* =============================================
-           DELETE CONTENT VALIDATION
-        ============================================= */
-
         function emptyMediaField(data, field) {
-          return !data.keys().hasAny([field])
-            || data.get(field, "") == "";
+          return !data.keys().hasAny([field]) || data.get(field, "") == "";
         }
-
-
-        /* =============================================
-           DELETE FOR EVERYONE VALIDATION
-           BOTH SENDER AND RECEIVER
-        ============================================= */
-
         function validDeleteForEveryone() {
-
-          return request.auth.uid in [
-              resource.data.senderId,
-              resource.data.receiverId
-            ]
-
+          return request.auth.uid in [resource.data.senderId, resource.data.receiverId]
             && resource.data.senderId is string
             && resource.data.receiverId is string
-
             && resource.data.senderId != resource.data.receiverId
-
-            && resource.data.get(
-              "deletedForEveryone", false
-            ) != true
-
-            && request.resource.data.senderId
-              == resource.data.senderId
-
-            && request.resource.data.receiverId
-              == resource.data.receiverId
-
-            && request.resource.data.type
-              == resource.data.type
-
+            && resource.data.get("deletedForEveryone", false) != true
+            && request.resource.data.senderId == resource.data.senderId
+            && request.resource.data.receiverId == resource.data.receiverId
+            && request.resource.data.type == resource.data.type
             && request.resource.data.deletedForEveryone == true
-
-            && request.resource.data.deletedBy
-              == request.auth.uid
-
+            && request.resource.data.deletedBy == request.auth.uid
             && request.resource.data.deletedAt == request.time
-
-            && request.resource.data.diff(resource.data)
-              .affectedKeys()
-              .hasOnly([
-                "deletedForEveryone",
-                "deletedBy",
-                "deletedAt",
-
-                "text",
-
-                "mediaUrl",
-                "mediaURL",
-                "imageUrl",
-                "imageURL",
-
-                "videoUrl",
-                "videoURL",
-                "videoThumbnail",
-                "videoThumbnailUrl",
-
-                "audioUrl",
-                "audioURL",
-                "voiceUrl",
-                "voiceURL",
-                "voiceMessageUrl",
-                "recordingUrl",
-
-                "fileUrl",
-                "fileURL",
-                "documentUrl",
-                "documentURL",
-                "attachmentUrl",
-                "downloadUrl",
-
-                "stickerUrl",
-                "stickerURL",
-                "gifUrl",
-                "stickerGifUrl",
-
-                "thumbnailUrl",
-                "thumbnailURL",
-                "previewUrl",
-
-                "updatedAt"
-              ])
-
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              "deletedForEveryone", "deletedBy", "deletedAt", "text",
+              "mediaUrl", "mediaURL", "imageUrl", "imageURL",
+              "videoUrl", "videoURL", "videoThumbnail", "videoThumbnailUrl",
+              "audioUrl", "audioURL", "voiceUrl", "voiceURL", "voiceMessageUrl", "recordingUrl",
+              "fileUrl", "fileURL", "documentUrl", "documentURL", "attachmentUrl", "downloadUrl",
+              "stickerUrl", "stickerURL", "gifUrl", "stickerGifUrl",
+              "thumbnailUrl", "thumbnailURL", "previewUrl", "updatedAt"
+            ])
             && emptyMediaField(request.resource.data, "text")
-
             && emptyMediaField(request.resource.data, "mediaUrl")
             && emptyMediaField(request.resource.data, "mediaURL")
-
             && emptyMediaField(request.resource.data, "imageUrl")
             && emptyMediaField(request.resource.data, "imageURL")
-
             && emptyMediaField(request.resource.data, "videoUrl")
             && emptyMediaField(request.resource.data, "videoURL")
             && emptyMediaField(request.resource.data, "videoThumbnail")
             && emptyMediaField(request.resource.data, "videoThumbnailUrl")
-
             && emptyMediaField(request.resource.data, "audioUrl")
             && emptyMediaField(request.resource.data, "audioURL")
-
             && emptyMediaField(request.resource.data, "voiceUrl")
             && emptyMediaField(request.resource.data, "voiceURL")
             && emptyMediaField(request.resource.data, "voiceMessageUrl")
             && emptyMediaField(request.resource.data, "recordingUrl")
-
             && emptyMediaField(request.resource.data, "fileUrl")
             && emptyMediaField(request.resource.data, "fileURL")
             && emptyMediaField(request.resource.data, "documentUrl")
             && emptyMediaField(request.resource.data, "documentURL")
             && emptyMediaField(request.resource.data, "attachmentUrl")
             && emptyMediaField(request.resource.data, "downloadUrl")
-
             && emptyMediaField(request.resource.data, "stickerUrl")
             && emptyMediaField(request.resource.data, "stickerURL")
             && emptyMediaField(request.resource.data, "gifUrl")
             && emptyMediaField(request.resource.data, "stickerGifUrl")
-
             && emptyMediaField(request.resource.data, "thumbnailUrl")
             && emptyMediaField(request.resource.data, "thumbnailURL")
             && emptyMediaField(request.resource.data, "previewUrl")
-
-            && (
-              !request.resource.data.keys().hasAny(["updatedAt"])
-              || request.resource.data.updatedAt == request.time
-            );
+            && (!request.resource.data.keys().hasAny(["updatedAt"]) || request.resource.data.updatedAt == request.time);
         }
 
-
-        /* =============================================
-           CREATE MESSAGE
-        ============================================= */
-
         allow create: if chatMember(chatId)
-
           && request.resource.data.senderId == request.auth.uid
-
           && request.resource.data.receiverId is string
-
-          && request.resource.data.receiverId in get(
-            /databases/$(database)/documents/chats/$(chatId)
-          ).data.participants
-
+          && request.resource.data.receiverId in get(/databases/$(database)/documents/chats/$(chatId)).data.participants
           && request.resource.data.receiverId != request.auth.uid
-
           && request.resource.data.status == "sent"
-
           && request.resource.data.timestamp is timestamp
-
-          /* AUTO DELETE */
-          && (
-            !request.resource.data.keys().hasAny([
-              "expiresAt",
-              "autoDeleteScope"
-            ])
-
-            ||
-
-            (
-              request.resource.data.keys().hasAll([
-                "expiresAt",
-                "autoDeleteScope"
-              ])
-
-              && request.resource.data.autoDeleteScope
-                == "chat-message"
-
+          && (!request.resource.data.keys().hasAny(["expiresAt", "autoDeleteScope"])
+            || (request.resource.data.keys().hasAll(["expiresAt", "autoDeleteScope"])
+              && request.resource.data.autoDeleteScope == "chat-message"
               && request.resource.data.expiresAt is timestamp
-
               && request.resource.data.expiresAt > request.time
-
-              && request.resource.data.expiresAt
-                <= request.time + duration.value(30, "d")
-            )
-          )
-
-          /* SUPPORTED MESSAGE TYPES */
-          && request.resource.data.type in [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "file",
-            "voice",
-            "document",
-            "sticker"
-          ]
-
-          /* MESSAGE CONTENT */
-          && (
-            (
-              request.resource.data.type == "text"
-              && validText(request.resource.data.text, 5000)
-            )
-
-            ||
-
-            (
-              request.resource.data.type != "text"
-              && validMessageMedia(request.resource.data)
-            )
-          )
-
-          /* FORWARD VALIDATION */
-          && (
-            !request.resource.data.keys().hasAny([
-              "isForwarded",
-              "forwardedBy",
-              "forwardedAt",
-              "forwardedFromMessageId",
-              "forwardedFromChatId"
-            ])
-
-            ||
-
-            (
-              request.resource.data.keys().hasAll([
-                "isForwarded",
-                "forwardedBy",
-                "forwardedAt",
-                "forwardedFromMessageId",
-                "forwardedFromChatId"
-              ])
-
+              && request.resource.data.expiresAt <= request.time + duration.value(30, "d")))
+          && request.resource.data.type in ["text", "image", "video", "audio", "file", "voice", "document", "sticker"]
+          && ((request.resource.data.type == "text" && validText(request.resource.data.text, 5000))
+            || (request.resource.data.type != "text" && validMessageMedia(request.resource.data)))
+          && (!request.resource.data.keys().hasAny(["isForwarded", "forwardedBy", "forwardedAt", "forwardedFromMessageId", "forwardedFromChatId"])
+            || (request.resource.data.keys().hasAll(["isForwarded", "forwardedBy", "forwardedAt", "forwardedFromMessageId", "forwardedFromChatId"])
               && request.resource.data.isForwarded == true
-
-              && request.resource.data.forwardedBy
-                == request.auth.uid
-
+              && request.resource.data.forwardedBy == request.auth.uid
               && request.resource.data.forwardedAt is timestamp
+              && validForwardMessage()));
 
-              && validForwardMessage()
-            )
-          );
-
-
-        /* =============================================
-           UPDATE MESSAGE
-        ============================================= */
-
-        allow update: if chatMember(chatId)
-
-          && (
-
-            /* -----------------------------------------
-               1. EDIT OWN TEXT MESSAGE
-            ----------------------------------------- */
-
-            (
-              resource.data.senderId == request.auth.uid
-
-              && resource.data.type == "text"
-
-              && resource.data.get(
-                "deletedForEveryone", false
-              ) != true
-
-              && request.resource.data.senderId
-                == resource.data.senderId
-
-              && request.resource.data.receiverId
-                == resource.data.receiverId
-
-              && request.resource.data.type
-                == resource.data.type
-
-              && request.resource.data.diff(resource.data)
-                .affectedKeys()
-                .hasOnly([
-                  "text",
-                  "updatedAt",
-                  "edited"
-                ])
-
-              && validText(request.resource.data.text, 5000)
-
-              && request.resource.data.updatedAt is timestamp
-
-              && (
-                !request.resource.data.diff(resource.data)
-                  .affectedKeys().hasAny(["edited"])
-                || request.resource.data.edited == true
-              )
-            )
-
-
-            /* -----------------------------------------
-               2. RECEIVER DELIVERY STATUS
-            ----------------------------------------- */
-
-            ||
-
-            (
-              resource.data.receiverId == request.auth.uid
-
-              && resource.data.get(
-                "deletedForEveryone", false
-              ) != true
-
-              && request.resource.data.senderId
-                == resource.data.senderId
-
-              && request.resource.data.receiverId
-                == resource.data.receiverId
-
-              && request.resource.data.diff(resource.data)
-                .affectedKeys()
-                .hasOnly(["status"])
-
-              && request.resource.data.status in [
-                "delivered",
-                "read"
-              ]
-
-              && resource.data.status in [
-                "sent",
-                "delivered"
-              ]
-            )
-
-
-            /* -----------------------------------------
-               3. DELETE FOR ME
-               SENDER OR RECEIVER
-            ----------------------------------------- */
-
-            ||
-
-            (
-              request.auth.uid in [
-                resource.data.senderId,
-                resource.data.receiverId
-              ]
-
-              && resource.data.get(
-                "deletedForEveryone", false
-              ) != true
-
-              && request.resource.data.senderId
-                == resource.data.senderId
-
-              && request.resource.data.receiverId
-                == resource.data.receiverId
-
-              && request.resource.data.diff(resource.data)
-                .affectedKeys()
-                .hasOnly(["deletedFor"])
-
-              && resource.data.get("deletedFor", []) is list
-
-              && request.resource.data.deletedFor is list
-
-              && request.resource.data.deletedFor.size() <= 2
-
-              && request.resource.data.deletedFor.hasOnly([
-                resource.data.senderId,
-                resource.data.receiverId
-              ])
-
-              && request.auth.uid in request.resource.data.deletedFor
-
-              && !(request.auth.uid in
-                resource.data.get("deletedFor", []))
-
-              && request.resource.data.deletedFor.hasAll(
-                resource.data.get("deletedFor", [])
-              )
-
-              && request.resource.data.deletedFor.size()
-                == resource.data.get("deletedFor", []).size() + 1
-            )
-
-
-            /* -----------------------------------------
-               4. DELETE FOR EVERYONE
-               BOTH SENDER AND RECEIVER
-            ----------------------------------------- */
-
-            ||
-
-            validDeleteForEveryone()
-
-          );
-
-        allow delete: if false;
+        allow update: if chatMember(chatId) && (
+          (resource.data.senderId == request.auth.uid
+            && resource.data.type == "text"
+            && resource.data.get("deletedForEveryone", false) != true
+            && request.resource.data.senderId == resource.data.senderId
+            && request.resource.data.receiverId == resource.data.receiverId
+            && request.resource.data.type == resource.data.type
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["text", "updatedAt", "edited"])
+            && validText(request.resource.data.text, 5000)
+            && request.resource.data.updatedAt is timestamp
+            && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["edited"]) || request.resource.data.edited == true))
+          || (resource.data.receiverId == request.auth.uid
+            && resource.data.get("deletedForEveryone", false) != true
+            && request.resource.data.senderId == resource.data.senderId
+            && request.resource.data.receiverId == resource.data.receiverId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status"])
+            && request.resource.data.status in ["delivered", "read"]
+            && resource.data.status in ["sent", "delivered"])
+          || (request.auth.uid in [resource.data.senderId, resource.data.receiverId]
+            && resource.data.get("deletedForEveryone", false) != true
+            && request.resource.data.senderId == resource.data.senderId
+            && request.resource.data.receiverId == resource.data.receiverId
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["deletedFor"])
+            && resource.data.get("deletedFor", []) is list
+            && request.resource.data.deletedFor is list
+            && request.resource.data.deletedFor.size() <= 2
+            && request.resource.data.deletedFor.hasOnly([resource.data.senderId, resource.data.receiverId])
+            && request.auth.uid in request.resource.data.deletedFor
+            && !(request.auth.uid in resource.data.get("deletedFor", []))
+            && request.resource.data.deletedFor.hasAll(resource.data.get("deletedFor", []))
+            && request.resource.data.deletedFor.size() == resource.data.get("deletedFor", []).size() + 1)
+          || validDeleteForEveryone());
+        allow delete: if chatMember(chatId)
+&& resource.data.senderId is string
+&& resource.data.receiverId is string
+&& resource.data.senderId != resource.data.receiverId
+&& request.auth.uid in [
+resource.data.senderId,
+resource.data.receiverId
+];
       }
     }
 
-    /* =====================================================
-       12. LAST MESSAGES
-       ORO-CONNECT CHAT PREVIEW
-    ===================================================== */
-
     match /last_messages/{chatId} {
-
       function validLastMessageChat() {
-        let chatPath =
-          /databases/$(database)/documents/chats/$(chatId);
-
-        return signed()
-          && exists(chatPath)
-          && get(chatPath).data.participants is list
-          && get(chatPath).data.participants.size() == 2
-          && request.auth.uid in get(chatPath).data.participants;
+        let chatPath = /databases/$(database)/documents/chats/$(chatId);
+        return signed() && exists(chatPath) && get(chatPath).data.participants is list && get(chatPath).data.participants.size() == 2 && request.auth.uid in get(chatPath).data.participants;
       }
-
       function validLastMessageData(data) {
         return data.chatId == chatId
-
-          && data.users is list
-          && data.users.size() == 2
-
-          && data.lastMessage is string
-          && data.lastMessage.size() <= 5000
-
+          && data.users is list && data.users.size() == 2
+          && data.lastMessage is string && data.lastMessage.size() <= 5000
           && data.lastSenderId is string
-
-          && data.lastMessageType in [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "voice",
-            "file",
-            "document",
-            "sticker",
-            "deleted"
-          ]
-
-          && data.lastMessageAt is timestamp
-          && data.updatedAt is timestamp
-
-          && (
-            !data.keys().hasAny(["unreadBy"])
-            || data.unreadBy in data.users
-          )
-
-          && (
-            !data.keys().hasAny(["lastMessageStatus"])
-            || data.lastMessageStatus in [
-              "sent",
-              "delivered",
-              "read"
-            ]
-          );
+          && data.lastMessageType in ["text", "image", "video", "audio", "voice", "file", "document", "sticker", "deleted"]
+          && data.lastMessageAt is timestamp && data.updatedAt is timestamp
+          && (!data.keys().hasAny(["unreadBy"]) || data.unreadBy in data.users)
+          && (!data.keys().hasAny(["lastMessageStatus"]) || data.lastMessageStatus in ["sent", "delivered", "read"]);
       }
-
-      allow get, list: if validLastMessageChat()
-        && resource.data.users is list
-        && request.auth.uid in resource.data.users;
-
+      allow get, list: if validLastMessageChat() && resource.data.users is list && request.auth.uid in resource.data.users;
       allow create: if validLastMessageChat()
-
         && validLastMessageData(request.resource.data)
-
-        && request.resource.data.users.hasAll(
-          get(
-            /databases/$(database)/documents/chats/$(chatId)
-          ).data.participants
-        )
-
+        && request.resource.data.users.hasAll(get(/databases/$(database)/documents/chats/$(chatId)).data.participants)
         && request.resource.data.lastSenderId == request.auth.uid
-
-        && request.resource.data.keys().hasOnly([
-          "chatId",
-          "users",
-          "lastMessage",
-          "lastMessageAt",
-          "updatedAt",
-          "lastSenderId",
-          "lastMessageType",
-          "unreadBy",
-          "lastMessageStatus"
-        ]);
-
+        && request.resource.data.keys().hasOnly(["chatId", "users", "lastMessage", "lastMessageAt", "updatedAt", "lastSenderId", "lastMessageType", "unreadBy", "lastMessageStatus"]);
       allow update: if validLastMessageChat()
-
-        && resource.data.users is list
-        && request.auth.uid in resource.data.users
-
+        && resource.data.users is list && request.auth.uid in resource.data.users
         && request.resource.data.chatId == resource.data.chatId
-
         && request.resource.data.users == resource.data.users
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly([
-            "lastMessage",
-            "lastMessageAt",
-            "updatedAt",
-            "lastSenderId",
-            "lastMessageType",
-            "unreadBy",
-            "lastMessageStatus"
-          ])
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["lastSenderId"])
-          || request.resource.data.lastSenderId == request.auth.uid
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["lastMessage"])
-          || (
-            request.resource.data.lastMessage is string
-            && request.resource.data.lastMessage.size() <= 5000
-          )
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["lastMessageAt"])
-          || request.resource.data.lastMessageAt is timestamp
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["updatedAt"])
-          || request.resource.data.updatedAt is timestamp
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["lastMessageType"])
-          || request.resource.data.lastMessageType in [
-            "text",
-            "image",
-            "video",
-            "audio",
-            "voice",
-            "file",
-            "document",
-            "sticker",
-            "deleted"
-          ]
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["unreadBy"])
-          || request.resource.data.unreadBy in resource.data.users
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["lastMessageStatus"])
-          || request.resource.data.lastMessageStatus in [
-            "sent",
-            "delivered",
-            "read"
-          ]
-        );
-
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["lastMessage", "lastMessageAt", "updatedAt", "lastSenderId", "lastMessageType", "unreadBy", "lastMessageStatus"])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["lastSenderId"]) || request.resource.data.lastSenderId == request.auth.uid)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["lastMessage"]) || (request.resource.data.lastMessage is string && request.resource.data.lastMessage.size() <= 5000))
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["lastMessageAt"]) || request.resource.data.lastMessageAt is timestamp)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["updatedAt"]) || request.resource.data.updatedAt is timestamp)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["lastMessageType"]) || request.resource.data.lastMessageType in ["text", "image", "video", "audio", "voice", "file", "document", "sticker", "deleted"])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["unreadBy"]) || request.resource.data.unreadBy in resource.data.users)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["lastMessageStatus"]) || request.resource.data.lastMessageStatus in ["sent", "delivered", "read"]);
       allow delete: if false;
     }
 
-
-    /* =====================================================
-       13. NOTIFICATIONS
-    ===================================================== */
-
     match /notifications/{id} {
-
-      allow get, list: if signed()
-        && resource.data.toUserId == request.auth.uid;
-
+      allow get, list: if signed() && resource.data.toUserId == request.auth.uid;
       allow create: if signed()
-
         && request.resource.data.fromUserId == request.auth.uid
-
         && request.resource.data.toUserId is string
         && request.resource.data.toUserId != request.auth.uid
-
-        && request.resource.data.type in [
-          "like",
-          "comment",
-          "share",
-          "follow",
-          "message",
-          "new_voice_message",
-          "reply",
-          "mention",
-          "incoming_call",
-          "unfollow"
-        ]
-
+        && request.resource.data.type in ["like", "comment", "share", "follow", "message", "new_voice_message", "reply", "mention", "incoming_call", "unfollow"]
         && request.resource.data.seen is bool
         && request.resource.data.createdAt is timestamp
-
-        && request.resource.data.keys().hasOnly([
-          "fromUserId",
-          "toUserId",
-          "type",
-          "seen",
-          "read",
-          "createdAt",
-          "time",
-          "message",
-          "text",
-          "link",
-          "postId",
-          "commentId",
-          "fromUserName",
-          "fromUserPic",
-          "senderName",
-          "senderPhoto",
-          "status",
-          "chatId",
-          "callId",
-          "callType",
-          "textSnippet",
-          "parentCommentId"
-        ])
-
-        && (
-          !request.resource.data.keys().hasAny(["read"])
-          || request.resource.data.read is bool
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["time"])
-          || request.resource.data.time is timestamp
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["text"])
-          || (
-            request.resource.data.text is string
-            && request.resource.data.text.size() <= 500
-          )
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["link"])
-          || (
-            request.resource.data.link is string
-            && request.resource.data.link.size() <= 500
-          )
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["status"])
-          || request.resource.data.status == "unread"
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["postId"])
-          || request.resource.data.postId == null
-          || request.resource.data.postId is string
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["commentId"])
-          || request.resource.data.commentId == null
-          || request.resource.data.commentId is string
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["parentCommentId"])
-          || request.resource.data.parentCommentId == null
-          || request.resource.data.parentCommentId is string
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["chatId"])
-          || request.resource.data.chatId == null
-          || request.resource.data.chatId is string
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["callId"])
-          || request.resource.data.callId == null
-          || request.resource.data.callId is string
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["callType"])
-          || request.resource.data.callType == null
-          || request.resource.data.callType in ["voice", "video"]
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["message"])
-          || (
-            request.resource.data.message is string
-            && request.resource.data.message.size() <= 500
-          )
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["textSnippet"])
-          || (
-            request.resource.data.textSnippet is string
-            && request.resource.data.textSnippet.size() <= 500
-          )
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["fromUserName"])
-          || (
-            request.resource.data.fromUserName is string
-            && request.resource.data.fromUserName.size() <= 100
-          )
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["fromUserPic"])
-          || (
-            request.resource.data.fromUserPic is string
-            && request.resource.data.fromUserPic.size() <= 1000
-          )
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["senderName"])
-          || (
-            request.resource.data.senderName is string
-            && request.resource.data.senderName.size() <= 100
-          )
-        )
-
-        && (
-          !request.resource.data.keys().hasAny(["senderPhoto"])
-          || (
-            request.resource.data.senderPhoto is string
-            && request.resource.data.senderPhoto.size() <= 1000
-          )
-        );
-
+        && request.resource.data.keys().hasOnly(["fromUserId", "toUserId", "type", "seen", "read", "createdAt", "time", "message", "text", "link", "postId", "commentId", "fromUserName", "fromUserPic", "senderName", "senderPhoto", "status", "chatId", "callId", "callType", "textSnippet", "parentCommentId"])
+        && (!request.resource.data.keys().hasAny(["read"]) || request.resource.data.read is bool)
+        && (!request.resource.data.keys().hasAny(["time"]) || request.resource.data.time is timestamp)
+        && (!request.resource.data.keys().hasAny(["text"]) || (request.resource.data.text is string && request.resource.data.text.size() <= 500))
+        && (!request.resource.data.keys().hasAny(["link"]) || (request.resource.data.link is string && request.resource.data.link.size() <= 500))
+        && (!request.resource.data.keys().hasAny(["status"]) || request.resource.data.status == "unread")
+        && (!request.resource.data.keys().hasAny(["postId"]) || request.resource.data.postId == null || request.resource.data.postId is string)
+        && (!request.resource.data.keys().hasAny(["commentId"]) || request.resource.data.commentId == null || request.resource.data.commentId is string)
+        && (!request.resource.data.keys().hasAny(["parentCommentId"]) || request.resource.data.parentCommentId == null || request.resource.data.parentCommentId is string)
+        && (!request.resource.data.keys().hasAny(["chatId"]) || request.resource.data.chatId == null || request.resource.data.chatId is string)
+        && (!request.resource.data.keys().hasAny(["callId"]) || request.resource.data.callId == null || request.resource.data.callId is string)
+        && (!request.resource.data.keys().hasAny(["callType"]) || request.resource.data.callType == null || request.resource.data.callType in ["voice", "video"])
+        && (!request.resource.data.keys().hasAny(["message"]) || (request.resource.data.message is string && request.resource.data.message.size() <= 500))
+        && (!request.resource.data.keys().hasAny(["textSnippet"]) || (request.resource.data.textSnippet is string && request.resource.data.textSnippet.size() <= 500))
+        && (!request.resource.data.keys().hasAny(["fromUserName"]) || (request.resource.data.fromUserName is string && request.resource.data.fromUserName.size() <= 100))
+        && (!request.resource.data.keys().hasAny(["fromUserPic"]) || (request.resource.data.fromUserPic is string && request.resource.data.fromUserPic.size() <= 1000))
+        && (!request.resource.data.keys().hasAny(["senderName"]) || (request.resource.data.senderName is string && request.resource.data.senderName.size() <= 100))
+        && (!request.resource.data.keys().hasAny(["senderPhoto"]) || (request.resource.data.senderPhoto is string && request.resource.data.senderPhoto.size() <= 1000));
       allow update: if signed()
-
         && resource.data.toUserId == request.auth.uid
-
         && request.resource.data.toUserId == resource.data.toUserId
-
         && request.resource.data.fromUserId == resource.data.fromUserId
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(["seen", "read", "status"])
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["seen"])
-          || request.resource.data.seen is bool
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["read"])
-          || request.resource.data.read is bool
-        )
-
-        && (
-          !request.resource.data.diff(resource.data)
-            .affectedKeys().hasAny(["status"])
-          || request.resource.data.status in ["unread", "read"]
-        );
-
-      allow delete: if signed()
-        && (
-          resource.data.toUserId == request.auth.uid
-          || resource.data.fromUserId == request.auth.uid
-        );
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["seen", "read", "status"])
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["seen"]) || request.resource.data.seen is bool)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["read"]) || request.resource.data.read is bool)
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(["status"]) || request.resource.data.status in ["unread", "read"]);
+      allow delete: if signed() && (resource.data.toUserId == request.auth.uid || resource.data.fromUserId == request.auth.uid);
     }
-
-
-    /* =====================================================
-       14. STORIES
-    ===================================================== */
 
     match /stories/{id} {
 
-      allow read: if signed();
+  // Signed-in users can view stories
+  allow get, list: if signed();
 
-      allow create: if signed()
-
-        && request.resource.data.userId == request.auth.uid
-
-        && validText(request.resource.data.mediaURL, 2000)
-
-        && request.resource.data.createdAt is timestamp
-        && request.resource.data.expiresAt is timestamp
-
-        && request.resource.data.expiresAt
-          > request.resource.data.createdAt
-
-        && request.resource.data.expiresAt
-          <= request.resource.data.createdAt + duration.value(24, "h");
-
-      allow update: if signed()
-
-        && resource.data.userId == request.auth.uid
-
-        && request.resource.data.userId == resource.data.userId
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly(["caption", "updatedAt"]);
-
-      allow delete: if signed()
-        && resource.data.userId == request.auth.uid;
-    }
-
-
-    /* =====================================================
-       15. VIDEOS
-    ===================================================== */
-
-    match /videos/{id} {
-  allow read: if signed();
-
+  // Create Story
   allow create: if signed()
-    && request.resource.data.userId == request.auth.uid
-    && request.resource.data.mediaURL is string
-    && request.resource.data.mediaURL.size() <= 2000
-    && request.resource.data.duration is number
-    && request.resource.data.duration > 0
-    && request.resource.data.duration <= 600
-    && request.resource.data.fileSize is number
-    && request.resource.data.fileSize > 0
-    && request.resource.data.fileSize <= 104857600
-    && request.resource.data.category == "long"
-    && request.resource.data.createdAt is timestamp;
 
+    && request.resource.data.keys().hasAll([
+      "userId",
+      "uid",
+      "userName",
+      "userPic",
+      "mediaUrl",
+      "storageProvider",
+      "storageBucket",
+      "storagePath",
+      "caption",
+      "type",
+      "mediaType",
+      "createdAt",
+      "expiresAt",
+      "status"
+    ])
+
+    && request.resource.data.userId == request.auth.uid
+    && request.resource.data.uid == request.auth.uid
+
+    && request.resource.data.userName is string
+    && request.resource.data.userName.size() <= 100
+
+    && request.resource.data.userPic is string
+    && request.resource.data.userPic.size() <= 1000
+
+    // Supabase media validation
+    && request.resource.data.storageProvider == "supabase"
+    && request.resource.data.storageBucket == "Oro-image"
+
+    && request.resource.data.storagePath is string
+    && request.resource.data.storagePath.matches(
+      '^stories/' + request.auth.uid + '/[A-Za-z0-9._-]{1,200}$'
+    )
+
+    && request.resource.data.mediaUrl is string
+    && request.resource.data.mediaUrl.size() <= 2000
+    && request.resource.data.mediaUrl.matches(
+      '^https://ojaqaottdprddruulien\\.supabase\\.co/storage/v1/object/public/Oro-image/stories/[^/]+/.+$'
+    )
+
+    // Story type
+    && request.resource.data.type in ["image", "video"]
+    && request.resource.data.mediaType == request.resource.data.type
+
+    // Caption
+    && request.resource.data.caption is string
+    && request.resource.data.caption.size() <= 500
+
+    // Active status
+    && request.resource.data.status == "active"
+
+    // Expiration
+    && request.resource.data.createdAt is timestamp
+    && request.resource.data.expiresAt is timestamp
+    && request.resource.data.expiresAt > request.resource.data.createdAt
+    && request.resource.data.expiresAt <=
+       request.resource.data.createdAt + duration.value(24, "h");
+
+  // Update own Story caption only
   allow update: if signed()
+    && resource.data.userId == request.auth.uid
+    && request.resource.data.userId == resource.data.userId
+    && request.resource.data.diff(resource.data).affectedKeys()
+       .hasOnly(["caption", "updatedAt"])
+    && request.resource.data.caption is string
+    && request.resource.data.caption.size() <= 500
     && (
-      (
-        resource.data.userId == request.auth.uid
-        && request.resource.data.userId == resource.data.userId
-        && request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(["caption", "updatedAt"])
-      )
-      ||
-      (
-        request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(["likes", "likesCount"])
-        && request.resource.data.likes is list
-        && request.resource.data.likes.size() <= 100000
-        && request.resource.data.likesCount
-          == request.resource.data.likes.size()
-        && (
-          (
-            !(request.auth.uid in resource.data.likes)
-            && request.auth.uid in request.resource.data.likes
-            && request.resource.data.likes.size()
-              == resource.data.likes.size() + 1
-          )
-          ||
-          (
-            request.auth.uid in resource.data.likes
-            && !(request.auth.uid in request.resource.data.likes)
-            && request.resource.data.likes.size()
-              == resource.data.likes.size() - 1
-          )
-        )
-      )
-      ||
-      (
-        request.resource.data.diff(resource.data)
-          .affectedKeys().hasOnly(["sharesCount"])
-        && request.resource.data.sharesCount
-          == resource.data.sharesCount + 1
-      )
+      !request.resource.data.diff(resource.data)
+        .affectedKeys().hasAny(["updatedAt"])
+      || request.resource.data.updatedAt is timestamp
     );
 
+  // Delete own Story
   allow delete: if signed()
     && resource.data.userId == request.auth.uid;
 }
-    /* =====================================================
-       16. CALLS
-    ===================================================== */
+
+    match /videos/{id} {
+      allow read: if signed();
+      allow create: if signed()
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.mediaURL is string
+        && request.resource.data.mediaURL.size() <= 2000
+        && request.resource.data.duration is number
+        && request.resource.data.duration > 0
+        && request.resource.data.duration <= 600
+        && request.resource.data.fileSize is number
+        && request.resource.data.fileSize > 0
+        && request.resource.data.fileSize <= 104857600
+        && request.resource.data.category == "long"
+        && request.resource.data.createdAt is timestamp;
+      allow update: if signed() && (
+        (resource.data.userId == request.auth.uid
+          && request.resource.data.userId == resource.data.userId
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["caption", "updatedAt"]))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["likes", "likesCount"])
+          && request.resource.data.likes is list
+          && request.resource.data.likes.size() <= 100000
+          && request.resource.data.likesCount == request.resource.data.likes.size()
+          && ((!(request.auth.uid in resource.data.likes)
+              && request.auth.uid in request.resource.data.likes
+              && request.resource.data.likes.size() == resource.data.likes.size() + 1)
+            || (request.auth.uid in resource.data.likes
+              && !(request.auth.uid in request.resource.data.likes)
+              && request.resource.data.likes.size() == resource.data.likes.size() - 1)))
+        || (request.resource.data.diff(resource.data).affectedKeys().hasOnly(["sharesCount"])
+          && request.resource.data.sharesCount == resource.data.sharesCount + 1));
+      allow delete: if signed() && resource.data.userId == request.auth.uid;
+    }
 
     match /calls/{callId} {
-
-      allow get: if isCallParticipant(resource.data)
-        && validCall(resource.data, callId);
-
-      allow list: if signed()
-        && validCall(resource.data, callId)
-        && request.auth.uid in resource.data.participantIDs;
-
-      allow create: if signed()
-
-        && validCall(request.resource.data, callId)
-
-        && request.resource.data.callerID == request.auth.uid
-
-        && request.resource.data.status == "calling";
-
+      allow get: if isCallParticipant(resource.data) && validCall(resource.data, callId);
+      allow list: if signed() && validCall(resource.data, callId) && request.auth.uid in resource.data.participantIDs;
+      allow create: if signed() && validCall(request.resource.data, callId) && request.resource.data.callerID == request.auth.uid && request.resource.data.status == "calling";
       allow update: if isCallParticipant(resource.data)
-
         && validCall(resource.data, callId)
         && validCall(request.resource.data, callId)
-
         && request.resource.data.callerID == resource.data.callerID
         && request.resource.data.receiverID == resource.data.receiverID
         && request.resource.data.roomID == resource.data.roomID
-
-        && request.resource.data.participantIDs
-          == resource.data.participantIDs
-
+        && request.resource.data.participantIDs == resource.data.participantIDs
         && request.resource.data.type == resource.data.type
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly([
-            "status",
-            "updatedAt",
-            "acceptedAt",
-            "endedAt",
-            "rejectedAt",
-            "callerName",
-            "receiverName"
-          ])
-
-        && (
-          request.resource.data.status == resource.data.status
-
-          || validCallTransition(
-            resource.data.status,
-            request.resource.data.status,
-            resource.data.callerID,
-            resource.data.receiverID
-          )
-        );
-
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt", "acceptedAt", "endedAt", "rejectedAt", "callerName", "receiverName"])
+        && (request.resource.data.status == resource.data.status
+          || validCallTransition(resource.data.status, request.resource.data.status, resource.data.callerID, resource.data.receiverID));
       allow delete: if false;
     }
-
-
-    /* =====================================================
-       17. CALL LOGS
-    ===================================================== */
 
     match /callLogs/{roomID} {
-
-      allow get: if validLog(resource.data, roomID)
-        && isLogParticipant(resource.data);
-
-      allow list: if validLog(resource.data, roomID)
-        && isLogParticipant(resource.data);
-
+      allow get: if validLog(resource.data, roomID) && isLogParticipant(resource.data);
+      allow list: if validLog(resource.data, roomID) && isLogParticipant(resource.data);
       allow create: if validLog(request.resource.data, roomID)
-
         && isLogParticipant(request.resource.data)
-
         && matchesCall(request.resource.data, roomID)
-
         && request.resource.data.updatedAt == request.time;
-
       allow update: if signed()
-
         && validLog(resource.data, roomID)
         && isLogParticipant(resource.data)
-
         && matchesCall(resource.data, roomID)
-
         && validLog(request.resource.data, roomID)
-
         && request.resource.data.roomID == resource.data.roomID
         && request.resource.data.callerID == resource.data.callerID
         && request.resource.data.receiverID == resource.data.receiverID
-
-        && request.resource.data.participantIDs
-          == resource.data.participantIDs
-
+        && request.resource.data.participantIDs == resource.data.participantIDs
         && request.resource.data.type == resource.data.type
         && request.resource.data.createdAt == resource.data.createdAt
-
-        && (
-          (
-            request.resource.data.diff(resource.data)
-              .affectedKeys()
-              .hasOnly([
-                "status",
-                "updatedAt",
-                "callerName",
-                "receiverName"
-              ])
-
+        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt", "callerName", "receiverName"])
             && validLogStatusUpdate()
-
-            && request.resource.data.updatedAt == request.time
-          )
-
-          ||
-
-          validHideUpdate()
-        );
-
+            && request.resource.data.updatedAt == request.time)
+          || validHideUpdate());
       allow delete: if false;
     }
 
-
-    /* =====================================================
-       18. REPORTS
-    ===================================================== */
-
     match /reports/{reportId} {
-
       allow create: if signed()
-
         && request.resource.data.reporterId == request.auth.uid
-
         && validText(request.resource.data.postId, 200)
-
         && request.resource.data.postOwnerId is string
         && request.resource.data.postOwnerId != request.auth.uid
-
         && validText(request.resource.data.reason, 1000)
         && request.resource.data.reason.size() >= 3
-
         && request.resource.data.timestamp is timestamp
-
         && request.resource.data.status == "pending"
         && request.resource.data.severity == "normal"
         && request.resource.data.reviewed == false
         && request.resource.data.source == "post"
         && request.resource.data.schemaVersion == 1
-
-        && request.resource.data.keys().hasOnly([
-          "postId",
-          "reporterId",
-          "postOwnerId",
-          "reason",
-          "timestamp",
-          "status",
-          "severity",
-          "reviewed",
-          "source",
-          "schemaVersion"
-        ]);
-
+        && request.resource.data.keys().hasOnly(["postId", "reporterId", "postOwnerId", "reason", "timestamp", "status", "severity", "reviewed", "source", "schemaVersion"]);
       allow read, update, delete: if false;
     }
-
-
-    /* =====================================================
-       19. ADS
-    ===================================================== */
 
     match /ads/{id} {
       allow read: if true;
       allow write: if false;
     }
 
-
-    /* =====================================================
-       20. SECRETS
-    ===================================================== */
-
     match /secrets/{id} {
       allow read, write: if false;
     }
 
-
-    /* =====================================================
-       21. USERNAME RESERVATION
-    ===================================================== */
-
     match /usernames/{username} {
-
-      allow get: if signed()
-        && (
-          !exists(
-            /databases/$(database)/documents/usernames/$(username)
-          )
-          || resource.data.uid == request.auth.uid
-        );
-
+      allow get: if signed() && (!exists(/databases/$(database)/documents/usernames/$(username)) || resource.data.uid == request.auth.uid);
       allow list: if false;
-
       allow create: if signed()
-
-        && request.resource.data.keys().hasAll([
-          "uid",
-          "username",
-          "updatedAt"
-        ])
-
-        && request.resource.data.keys().hasOnly([
-          "uid",
-          "username",
-          "updatedAt"
-        ])
-
+        && request.resource.data.keys().hasAll(["uid", "username", "updatedAt"])
+        && request.resource.data.keys().hasOnly(["uid", "username", "updatedAt"])
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.username == username
-
         && username.matches('^[a-z0-9_]{3,15}$')
-
         && request.resource.data.updatedAt == request.time;
-
       allow update: if signed()
-
         && resource.data.uid == request.auth.uid
-
         && request.resource.data.uid == request.auth.uid
         && request.resource.data.username == username
-
         && request.resource.data.updatedAt == request.time
-
-        && request.resource.data.keys().hasAll([
-          "uid",
-          "username",
-          "updatedAt"
-        ])
-
-        && request.resource.data.keys().hasOnly([
-          "uid",
-          "username",
-          "updatedAt"
-        ])
-
-        && request.resource.data.diff(resource.data)
-          .affectedKeys()
-          .hasOnly([
-            "uid",
-            "username",
-            "updatedAt"
-          ]);
-
-      allow delete: if signed()
-        && resource.data.uid == request.auth.uid;
+        && request.resource.data.keys().hasAll(["uid", "username", "updatedAt"])
+        && request.resource.data.keys().hasOnly(["uid", "username", "updatedAt"])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["uid", "username", "updatedAt"]);
+      allow delete: if signed() && resource.data.uid == request.auth.uid;
     }
 
-
-    /* =====================================================
-       22. DEFAULT DENY
-    ===================================================== */
+    match /oroSearchIndex/{indexId} {
+      allow get, list: if signed();
+      allow create, update, delete: if false;
+    }
 
     match /{document=**} {
       allow read, write: if false;
     }
-
   }
 }
