@@ -16715,221 +16715,187 @@ window.forwardMessage = async function (sourceChatId, sourceMessageId) {
     }
 };
 
-window.deleteMessage = async function(chatId, messageId) {
-    
-    const user = auth.currentUser;
-    
-    if (
-        !user ||
-        !chatId ||
-        !messageId ||
-        chatId !== window.activeChatId
-    ) {
-        return false;
-    }
-    
-    const messageRef = doc(
-        db,
-        "chats",
-        chatId,
-        "messages",
-        messageId
-    );
-    
-    try {
-        
-        // =====================================
-        // 1. CHECK MESSAGE
-        // =====================================
-        
-        const snap = await getDoc(messageRef);
-        
-        if (!snap.exists()) {
-            alert("Ergaan hin argamne.");
-            return false;
-        }
-        
-        const message = snap.data();
-        
-        if (message.deletedForEveryone === true) {
-            alert("Ergaan kun duraan haqameera.");
-            return false;
-        }
-        
-        const isParticipant =
-            message.senderId === user.uid ||
-            message.receiverId === user.uid;
-        
-        if (!isParticipant) {
-            alert("Ergaa kana haquuf hayyama hin qabdu.");
-            return false;
-        }
-        
-        // =====================================
-        // 2. DELETE CHOICE
-        // =====================================
-        
-        const choice = prompt(
-            "ERGAAN HAQUU\n\n" +
-            "1 = Ana biraa qofa haqi\n" +
-            "2 = Nama hunda biraa haqi\n\n" +
-            "Filannoo kee galchi:"
-        );
-        
-        if (choice === null) return false;
-        
-        const selectedChoice = choice.trim();
-        
-        // =====================================
-        // 3. DELETE FOR ME
-        // =====================================
-        
-        if (selectedChoice === "1") {
-            
-            await runTransaction(db, async transaction => {
-                
-                const freshSnap =
-                    await transaction.get(messageRef);
-                
-                if (!freshSnap.exists()) {
-                    throw new Error("Ergaan hin argamne.");
-                }
-                
-                const fresh = freshSnap.data();
-                
-                if (fresh.deletedForEveryone === true) {
-                    throw new Error(
-                        "Ergaan kun duraan nama hunda irraa haqameera."
-                    );
-                }
-                
-                if (
-                    fresh.senderId !== user.uid &&
-                    fresh.receiverId !== user.uid
-                ) {
-                    throw new Error("Hayyama hin qabdu.");
-                }
-                
-                const deletedFor = Array.isArray(fresh.deletedFor) ?
-                    fresh.deletedFor :
-                    [];
-                
-                if (!deletedFor.includes(user.uid)) {
-                    
-                    transaction.update(messageRef, {
-                        deletedFor: arrayUnion(user.uid)
-                    });
-                    
-                }
-                
-            });
-            
-            window.showToast?.(
-                "Ergaan si biraa qofa haqameera."
-            );
-            
-            return true;
-        }
-        
-        // =====================================
-        // 4. DELETE FOR EVERYONE
-        // =====================================
-        
-        if (selectedChoice === "2") {
-            
-            const confirmed = confirm(
-                "Ergaa kana nama ergee fi fudhate " +
-                "hunda irraa haquu barbaaddaa?\n\n" +
-                "Ergaan kun namoota lamaan biratti " +
-                "akka hin mul'anne ni taasifama."
-            );
-            
-            if (!confirmed) return false;
-            
-            await runTransaction(db, async transaction => {
-                
-                const freshSnap =
-                    await transaction.get(messageRef);
-                
-                if (!freshSnap.exists()) {
-                    throw new Error("Ergaan hin argamne.");
-                }
-                
-                const fresh = freshSnap.data();
-                
-                if (fresh.deletedForEveryone === true) {
-                    throw new Error(
-                        "Ergaan kun duraan haqameera."
-                    );
-                }
-                
-                if (
-                    fresh.senderId !== user.uid &&
-                    fresh.receiverId !== user.uid
-                ) {
-                    throw new Error("Hayyama hin qabdu.");
-                }
-                
-                transaction.update(messageRef, {
-                    
-                    deletedForEveryone: true,
-                    
-                    deletedBy: user.uid,
-                    
-                    deletedAt: serverTimestamp(),
-                    
-                    updatedAt: serverTimestamp(),
-                    
-                    text: "",
-                    mediaUrl: "",
-                    mediaURL: "",
-                    audioUrl: "",
-                    fileUrl: "",
-                    fileURL: ""
-                    
-                });
-                
-            });
-            
-            window.showToast?.(
-                "Ergaan nama hunda biraa haqameera."
-            );
-            
-            return true;
-        }
-        
-        // =====================================
-        // 5. INVALID CHOICE
-        // =====================================
-        
-        alert("Filannoo sirrii galchi: 1 ykn 2.");
-        
-        return false;
-        
-    } catch (error) {
-        
-        console.error(
-            "[ORO-MESSAGE] Delete error:",
-            error
-        );
-        
-        if (error.code === "permission-denied") {
-            
-            alert(
-                "Firestore Rules hayyama hin kennine."
-            );
-            
-        } else {
-            
-            alert(
-                error.message ||
-                "Ergaa haquun hin milkoofne. Irra deebi'i."
-            );
-            
-        }
-        
-        return false;
-    }
+// ================================================
+// ORO-CONNECT — COMPLETE MESSAGE DELETE
+// DELETE FOR ME + DELETE FOR EVERYONE
+// ================================================
+
+window.deleteMessage = async function (chatId, messageId) {
+const user = auth.currentUser;
+
+if (!user || !chatId || !messageId) {
+alert("Maaloo dura account keetti seeni.");
+return false;
+}
+
+if (chatId !== window.activeChatId) {
+alert("Chat sirrii miti.");
+return false;
+}
+
+const messageRef = doc(
+db,
+"chats",
+chatId,
+"messages",
+messageId
+);
+
+try {
+// 1. GET MESSAGE
+const snap = await getDoc(messageRef);
+
+if (!snap.exists()) {
+window.showToast?.("Ergaan kun duraan haqameera.");
+return true;
+}
+
+const message = snap.data() || {};
+
+// 2. CHECK PARTICIPANT
+const isParticipant =
+message.senderId === user.uid ||
+message.receiverId === user.uid;
+
+if (!isParticipant) {
+alert("Ergaa kana haquuf hayyama hin qabdu.");
+return false;
+}
+
+// 3. DELETE OPTIONS
+const choice = prompt(
+"ERGAAN HAQUU\n\n" +
+"1 = Ana biraa qofa haqi\n" +
+"2 = Nama hunda biraa guutummaatti haqi\n\n" +
+"Filannoo kee galchi:"
+);
+
+if (choice === null) return false;
+
+const selected = choice.trim();
+
+// 4. DELETE FOR ME
+if (selected === "1") {
+await runTransaction(db, async transaction => {
+const freshSnap = await transaction.get(messageRef);
+
+if (!freshSnap.exists()) {
+throw new Error("Ergaan kun duraan haqameera.");
+}
+
+const fresh = freshSnap.data() || {};
+
+if (
+fresh.senderId !== user.uid &&
+fresh.receiverId !== user.uid
+) {
+throw new Error("Hayyama hin qabdu.");
+}
+
+if (fresh.deletedForEveryone === true) {
+throw new Error("Ergaan kun duraan haqameera.");
+}
+
+transaction.update(messageRef, {
+deletedFor: arrayUnion(user.uid)
+});
+});
+
+window.showToast?.("Ergaan si bira qofa haqameera.");
+return true;
+}
+
+// 5. DELETE FOR EVERYONE
+if (selected === "2") {
+const confirmed = confirm(
+"Ergaa kana nama ergee fi fudhate hunda irraa " +
+"guutummaatti haquu barbaaddaa?\n\n" +
+"Ergaan kun chat lamaan keessaa ni haqama."
+);
+
+if (!confirmed) return false;
+
+// Verify document again before deletion.
+const freshSnap = await getDoc(messageRef);
+
+if (!freshSnap.exists()) {
+window.showToast?.("Ergaan kun duraan haqameera.");
+return true;
+}
+
+const fresh = freshSnap.data() || {};
+
+if (
+fresh.senderId !== user.uid &&
+fresh.receiverId !== user.uid
+) {
+throw new Error("Hayyama hin qabdu.");
+}
+
+// Remove Firestore document completely.
+await deleteDoc(messageRef);
+
+// Best-effort cleanup of Supabase media.
+if (
+fresh.storageProvider === "supabase" &&
+fresh.storageBucket &&
+fresh.storagePath
+) {
+try {
+await window.ensureSupabaseRole?.();
+
+const client =
+window.supabaseClient ||
+(typeof supabaseClient !== "undefined"
+? supabaseClient
+: null);
+
+if (client?.storage) {
+const { error } = await client.storage
+.from(fresh.storageBucket)
+.remove([fresh.storagePath]);
+
+if (error) {
+console.warn(
+"[ORO-MESSAGE] Media cleanup failed:",
+error
+);
+}
+}
+} catch (storageError) {
+console.warn(
+"[ORO-MESSAGE] Supabase cleanup error:",
+storageError
+);
+}
+}
+
+window.showToast?.(
+"Ergaan nama hunda biraa guutummaatti haqameera."
+);
+
+return true;
+}
+
+alert("Filannoo sirrii galchi: 1 ykn 2.");
+return false;
+
+} catch (error) {
+console.error("[ORO-MESSAGE] Delete failed:", error);
+
+if (error.code === "permission-denied") {
+alert(
+"Firestore Rules ergaa kana haquuf hayyama hin kennine."
+);
+} else {
+alert(
+error.message ||
+"Ergaa haquun hin milkoofne. Irra deebi'i."
+);
+}
+
+return false;
+}
 };
 /* =========================================
    ORO-CONNECT — CLEAR CHAT FOR ME
