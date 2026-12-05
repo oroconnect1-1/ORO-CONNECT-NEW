@@ -568,6 +568,153 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-radius:v
     position:absolute!important;
     overflow:hidden!important;
 }
+/* ORO VOICE CALL — TIKTOK INSPIRED */
+
+/* =========================================
+ORO VOICE CALL
+========================================= */
+
+#video-call-container.oro-voice-call {
+background: linear-gradient(
+180deg,
+#17152b 0%,
+#30234d 50%,
+#111827 100%
+) !important;
+
+color: #fff;
+font-family: Arial, sans-serif;
+}
+
+/* =========================================
+ORO VIDEO CALL — IMO INSPIRED
+========================================= */
+
+#video-call-container.oro-video-call {
+background: #000 !important;
+color: #fff;
+font-family: Arial, sans-serif;
+}
+
+/* =========================================
+FULL SCREEN CALL
+========================================= */
+
+#video-call-container.oro-voice-call,
+#video-call-container.oro-video-call {
+width: 100%;
+height: 100vh;
+height: 100dvh;
+min-height: 100vh;
+
+position: fixed;
+inset: 0;
+
+z-index: 100001;
+overflow: hidden;
+box-sizing: border-box;
+}
+
+/* =========================================
+VIDEO STREAM
+========================================= */
+
+#video-call-container.oro-video-call #video-streams {
+width: 100%;
+height: 100%;
+min-height: 100%;
+background: #000;
+}
+
+/* =========================================
+VOICE CALL STREAM CONTAINER
+========================================= */
+
+#video-call-container.oro-voice-call #video-streams {
+position: absolute;
+inset: 0;
+width: 100%;
+height: 100%;
+background: transparent;
+}
+
+/* =========================================
+ORO VOICE CALL HEADER
+========================================= */
+
+#video-call-container.oro-voice-call
+.oro-voice-call-header {
+position: absolute;
+
+top: 18%;
+left: 0;
+
+width: 100%;
+
+display: flex;
+flex-direction: column;
+align-items: center;
+
+gap: 14px;
+
+z-index: 10005;
+
+color: #fff;
+text-align: center;
+pointer-events: none;
+}
+
+/* =========================================
+PROFILE AVATAR
+========================================= */
+
+#video-call-container.oro-voice-call
+.oro-voice-call-avatar {
+width: 120px;
+height: 120px;
+
+border-radius: 50%;
+
+display: flex;
+align-items: center;
+justify-content: center;
+
+overflow: hidden;
+
+background: rgba(255,255,255,.15);
+border: 3px solid rgba(255,255,255,.5);
+
+font-size: 55px;
+}
+
+#video-call-container.oro-voice-call
+.oro-voice-call-avatar img {
+width: 100%;
+height: 100%;
+object-fit: cover;
+border-radius: 50%;
+}
+
+/* =========================================
+PROFILE NAME
+========================================= */
+
+#video-call-container.oro-voice-call
+.oro-voice-call-name {
+font-size: 23px;
+font-weight: 700;
+overflow-wrap: anywhere;
+}
+
+/* =========================================
+CALL STATUS
+========================================= */
+
+#video-call-container.oro-voice-call
+.oro-voice-call-status {
+font-size: 14px;
+opacity: .85;
+}
 </style>
 </head>
 <body>
@@ -578,7 +725,16 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-radius:v
 <div id="login-page" class="page login-page"><div class="form-container"><h2 data-i18n="login" class="login-title">Gali (Login)</h2><input type="email" id="login-email" data-i18n-placeholder="email_placeholder" placeholder="Email" autocomplete="email"><div class="password-wrapper"><input type="password" id="login-pass" data-i18n-placeholder="password" placeholder="Password" autocomplete="current-password" class="password-input"><span class="toggle-password" onclick="togglePassVisibility('login-pass', this)">👁️</span></div><button onclick="handleLogin()" class="btn-main login-submit-btn" data-i18n="login">Login</button><p data-i18n="or" class="text-divider">Yookiin</p><button onclick="handleGoogleLogin()" class="btn-google"><img src="https://upload.wikimedia.org/wikipedia/commons/c/c1/Google_%22G%22_logo.svg" class="google-icon" alt="Google"><span data-i18n="login_google">Login with Google</span></button><p class="login-footer"><span data-i18n="no_account">Account hin qabduu?</span><a href="javascript:void(0)" onclick="showPage('signup-page')" data-i18n="signup" class="login-signup-link">Sign Up</a></p></div></div>
 <div id="home-page" class="page"><div class="sidebar" id="sidebar"><h2 class="sidebar-brand">ORO-CONNECT</h2><div class="nav-item active" onclick="switchSection('home', event)">🏠 <span data-i18n="home">HOME</span></div><div class="nav-item" onclick="switchSection('explore', event)">🔍 <span data-i18n="explore">EXPLORE</span></div><div class="nav-item" onclick="switchSection('videos', event)">📹 <span data-i18n="videos">VIDEOS</span></div><div class="nav-item" onclick="switchSection('users', event)">👥 <span data-i18n="users">USERS</span></div><div class="nav-item" onclick="switchSection('messages', event)">📧 <span data-i18n="messages">MESSAGING</span></div><div class="nav-item oro-notification-nav" onclick="switchSection('notifications', event)" aria-label="Notifications"><span class="oro-notification-icon">🔔<span id="notification-badge" class="oro-notification-badge" style="display:none;"></span></span><span data-i18n="notifications">ACTIVITY</span></div><div class="nav-item" onclick="switchSection('calls', event)">📞 <span data-i18n="calls">CALLS</span></div><div class="nav-item" onclick="switchSection('profile', event)">👤 <span data-i18n="profile">PROFILE</span></div><div class="nav-item" onclick="switchSection('settings', event)">⚙️ <span data-i18n="settings">SETTINGS</span></div><div class="nav-item logout-nav-item" onclick="handleLogout()">🚪 <span data-i18n="logout">Ba'i</span></div></div><div class="main-content"><div id="home-section" class="page-section active"><div id="pull-refresh-indicator" class="refresh-spinner"><div class="spinner-circle"></div></div><div class="home-feed-container"><div class="feed-left"><div id="story-container" class="story-container"></div><div class="story-uploader-card"><h4 data-i18n="add_story" class="story-heading"><span class="story-heading-icon">✦</span>Story Haaraa Dabali</h4><input type="file" id="story-media-upload" accept="image/*,video/*" class="story-file-input" onchange="if(typeof window.updateSelectedFileLabel === 'function') { window.updateSelectedFileLabel(); }"><button type="button" onclick="document.getElementById('story-media-upload').click()" data-i18n="choose_media" class="story-select-btn">📁 <span data-i18n="choose_image_or_video">Suuraa ykn Viidiyoo Filadhu</span><span id="file-status-label" class="story-file-status"></span></button><input type="text" id="story-caption-text" data-i18n-placeholder="short_caption" placeholder="Yaada gabaabaa..." class="story-caption-input"><div id="story-progress-container" class="story-progress-container"><div id="story-progress-bar" class="story-progress-bar"></div></div><div class="story-actions"><button id="story-submit-btn" onclick="if(typeof window.addStory === 'function') { window.addStory(); }" data-i18n="post" class="story-submit-btn">🚀 Maxxansi</button><button onclick="if(typeof window.cancelStoryUpload === 'function') { window.cancelStoryUpload(); }" data-i18n="cancel" class="story-cancel-btn">Dhiisi</button></div></div><div class="card create-post-card"><h2 data-i18n="new_post" class="create-post-title">Maxxansa Haaraa</h2><textarea id="post-text" data-i18n-placeholder="whats_on_your_mind" placeholder="Maal yaadaa jirtu...?" maxlength="2500" class="post-textarea" oninput="if(typeof updateCount === 'function') { updateCount(); }"></textarea><div class="oro-ai-tools"><button type="button" onclick="window.oroAICorrectPost()" data-i18n="ai_correct">✍️ Qubee Sirreessi</button><select id="oro-ai-translate-to"><option value="om" data-i18n="lang_oromo">Afaan Oromoo</option><option value="en" data-i18n="lang_english">English</option><option value="am" data-i18n="lang_amharic">አማርኛ</option></select><button type="button" onclick="window.oroAITranslatePost()" data-i18n="ai_translate">🌐 Hiiki</button><button type="button" onclick="window.oroAIGenerateCaption()" data-i18n="ai_caption">✨ Caption AI</button><p id="oro-ai-post-status" role="status"></p></div><div id="preview-container" class="media-preview-container"><img id="image-preview" src="#" data-i18n-alt="image_preview" class="image-preview" alt="Preview"><video id="video-preview" controls class="video-preview"></video><span onclick="this.parentElement.style.display='none'; document.getElementById('media-upload').value='';" role="button" tabindex="0" aria-label="Remove media preview" data-i18n-aria-label="remove_media_preview" class="remove-media-preview">×</span></div>
 <!-- UPLOAD PROGRESS --><div id="upload-progress-container" class="upload-progress-container"><div class="upload-progress-header"><small id="progress-percent" class="progress-percent">0%</small><button type="button" id="cancel-upload-btn" data-i18n="cancel_upload" class="cancel-upload-btn">Dhaabi</button></div><div class="upload-progress-track"><div id="upload-progress-bar" class="upload-progress-bar"></div></div></div>
-<!-- POST MEDIA TOOLBAR --><div class="post-media-toolbar"><label for="media-upload" data-i18n-title="add_media" title="Suuraa ykn Viidiyoo dabali" class="add-media-label">🖼️</label><input type="file" id="media-upload" accept="image/*,video/*" class="post-media-input" onchange="if(typeof previewMedia === 'function') { previewMedia(this); }"><button id="post-btn" class="btn-main post-submit-btn" onclick="handlePost()" data-i18n="post">Maxxansi</button></div></div>
+<!-- POST MEDIA TOOLBAR --><div class="post-media-toolbar"><label for="media-upload" data-i18n-title="add_media" title="Suuraa ykn Viidiyoo dabali" class="add-media-label">🖼️</labe<input
+  type="file"
+  id="media-upload"
+  accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm"
+  multiple
+  class="post-media-input"
+  onchange="if(typeof window.previewMedia === 'function') {
+    window.previewMedia(event);
+  }"
+><button id="post-btn" class="btn-main post-submit-btn" onclick="handlePost()" data-i18n="post">Maxxansi</button></div></div>
 <!-- FEED CONTAINER --><div id="feed-container" class="feed-container"></div>
 <!-- POST SKELETON --><div id="post-skeleton" class="post-skeleton"><div class="skeleton skeleton-card"><div class="skeleton-header"><div class="skeleton skeleton-avatar"></div><div class="skeleton skeleton-name"></div></div><div class="skeleton skeleton-img"></div><div class="skeleton skeleton-line"></div><div class="skeleton skeleton-line skeleton-line-short"></div></div></div></div>
 <!-- RIGHT NOTIFICATION SIDEBAR --><div class="notification-sidebar-right"><div class="card notification-card"><h5 class="notification-title"><span data-i18n="new_notifications" class="notification-heading-content">🔔 Beeksisa Haaraa</span></h5><p data-i18n="no_new_notifications" class="notification-description">Beeksifni dabalataa argame hin jiru.</p></div></div></div></div>
@@ -753,7 +909,57 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-radius:v
 </div>
 <div id="notifications-section" class="page-section"><div class="card notifications-card"><h3 class="notifications-heading"><span class="notifications-heading-label"><span class="notifications-heading-icon" aria-hidden="true">🔔</span><span data-i18n="notifications_title">Beeksisa Hunda</span></span><button type="button" id="mark-notifications-seen-btn" data-i18n="notifications_mark_all_seen" onclick="if(typeof window.markNotificationsAsSeen==='function'){window.markNotificationsAsSeen();}">Hunda dubbisi</button></h3><!-- ENABLE PUSH NOTIFICATIONS --><div id="notification-permission-area"><button type="button" id="enable-oro-notifications-btn" onclick="window.enableORONotifications()">🔔 Notification Bani</button></div><!-- NOTIFICATION SETTINGS --><!-- NOTIFICATION SETTINGS HEADER --><div class="oro-notification-settings-header"><h3>Notifications</h3><button type="button" id="notification-settings-toggle" class="notification-settings-toggle" aria-label="Notification Settings" aria-expanded="false" aria-controls="notification-settings-panel">⚙️</button></div><!-- NOTIFICATION SETTINGS PANEL --><div id="notification-settings-panel" class="oro-notification-settings" hidden><h4>⚙️ Notification Settings</h4><label class="switch-label">Likes<input type="checkbox" id="notif-likes" checked></label><label class="switch-label">Comments<input type="checkbox" id="notif-comments" checked></label><label class="switch-label">Messages<input type="checkbox" id="notif-messages" checked></label><label class="switch-label">Calls<input type="checkbox" id="notif-calls" checked></label><label class="switch-label">Mentions<input type="checkbox" id="notif-mentions" checked></label><label class="switch-label">Shares<input type="checkbox" id="notif-shares" checked></label><label class="switch-label">Push Notifications<input type="checkbox" id="notif-push" checked></label><label class="switch-label">Notification Sound<input type="checkbox" id="notif-sound" checked></label><hr><h4>🌙 Do Not Disturb</h4><label class="switch-label">Enable Do Not Disturb<input type="checkbox" id="notif-dnd"></label><label for="notif-dnd-start">Start Time</label><input type="time" id="notif-dnd-start" value="22:00"><label for="notif-dnd-end">End Time</label><input type="time" id="notif-dnd-end" value="07:00"><button type="button" class="btn-main" id="save-notification-settings">💾 Save Notification Settings</button><p id="notification-settings-status" role="status" aria-live="polite"></p></div><!-- NOTIFICATIONS LIST --><div id="notifications-container" aria-live="polite" aria-busy="true"><div data-i18n="notifications_loading">Beeksisa fe'aa jira...</div></div></div></div>
 <div id="calls-section" class="page-section"><div class="oro-call-shell"><header class="oro-call-hero"><div class="oro-call-brand"><span class="oro-call-logo" aria-hidden="true">O</span><span>ORO-CONNECT<small data-i18n="calls_brand_tagline" class="oro-call-tagline">WALQUNNAMTII KALLATTII</small></span></div><h2 data-i18n="calls_heading">Bilbila</h2><p data-i18n="calls_description">Hiriyoota kee waliin bilbila sagalee ykn viidiyoo kallattiin godhi.</p></header><div class="oro-call-actions"><button type="button" class="oro-call-action" onclick="if(typeof window.showNewCallModal==='function')window.showNewCallModal('voice')"><span aria-hidden="true">☎</span><span data-i18n="calls_voice_button">Bilbila Sagalee</span></button><button type="button" class="oro-call-action video" onclick="if(typeof window.showNewCallModal==='function')window.showNewCallModal('video')"><span aria-hidden="true">▣</span><span data-i18n="calls_video_button">Bilbila Viidiyoo</span></button></div><div class="oro-call-info"><span aria-hidden="true" class="oro-call-info-icon">🔒</span><div><b data-i18n="calls_privacy_title">Walqunnamtii dhuunfaa</b><span data-i18n="calls_privacy_description">Bilbila jalqabuuf seenuun barbaachisa. User ID nama bilbiltuu sirrii galchi; hayyama maayikiroofonii fi kaameraa yeroo gaafatamu kenni.</span></div></div><section class="oro-call-history"><div class="oro-call-history-head"><h3 data-i18n="calls_logs_title">🕘 Galmee bilbilaa</h3><button type="button" class="oro-call-new" onclick="if(typeof window.showNewCallModal==='function')window.showNewCallModal('voice')"><span aria-hidden="true">＋</span><span data-i18n="calls_new_button">Bilbila haaraa</span></button></div><div id="call-logs-container" role="log" aria-live="polite" aria-busy="true"><div id="call-loading-placeholder" data-i18n="calls_loading">Galmee bilbilaa fe'aa jira…</div></div></section></div></div>
-<!-- NEW CALL MODAL --><div id="new-call-modal" role="dialog" aria-modal="true" aria-labelledby="new-call-modal-title"><div class="new-call-modal-content"><h3 id="new-call-modal-title" data-i18n="calls_new_title">Bilbila haaraa jalqabi</h3><p id="target-user-id-label" data-i18n="calls_user_id_label">ID nama bilbiltuu galchi:</p><input type="text" id="target-user-id-input" aria-labelledby="target-user-id-label" data-i18n-placeholder="calls_user_id_placeholder" placeholder="Fakkeenyaaf: u1R2x9..." autocomplete="off" autocapitalize="none" spellcheck="false"><div class="new-call-modal-actions"><button type="button" onclick="if(typeof window.closeNewCallModal==='function')window.closeNewCallModal();" data-i18n="calls_cancel">Dhiisi</button><button type="button" id="btn-submit-new-call" data-i18n="calls_submit">Bilbili 📞</button></div></div></div>
+<!-- NEW CALL MODAL --><div
+    id="new-call-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="new-call-modal-title"
+>
+    <div class="new-call-modal-content">
+
+        <h3
+            id="new-call-modal-title"
+            data-i18n="calls_new_title"
+        >
+            Bilbila haaraa jalqabi
+        </h3>
+
+        <label
+            for="call-user-search-input"
+            id="call-user-search-label"
+        >
+            Nama bilbiluu barbaaddu barbaadi:
+        </label>
+
+        <input
+            type="search"
+            id="call-user-search-input"
+            placeholder="Maqaa namaa barreessi..."
+            autocomplete="off"
+            autocapitalize="none"
+            spellcheck="false"
+        >
+
+        <div
+            id="call-user-search-results"
+            aria-live="polite"
+            aria-label="Bu'aa barbaacha fayyadamtootaa"
+        ></div>
+
+        <div class="new-call-modal-actions">
+
+            <button
+                type="button"
+                onclick="if(typeof window.closeNewCallModal==='function')window.closeNewCallModal();"
+                data-i18n="calls_cancel"
+            >
+                Dhiisi
+            </button>
+
+        </div>
+
+    </div>
+</div>
 <!-- INCOMING CALL MODAL --><div id="incoming-call-modal" role="dialog" aria-modal="true" aria-labelledby="caller-name-text"><div class="incoming-call-modal-content"><div class="phone-pulse-icon" aria-hidden="true">📞</div><h3 id="caller-name-text" data-i18n="calls_caller_default">Maqaa nama bilbilaa</h3><p data-i18n="calls_incoming_message">Waamichi dhufeera...</p><div class="incoming-call-actions"><button type="button" id="btn-reject-call" data-i18n="calls_reject">Didi</button><button type="button" id="btn-accept-call" data-i18n="calls_accept">Fudhadhu</button></div></div></div>
 <div id="profile-section" class="page-section"><button type="button" class="oro-call-btn" data-call-uid="" data-call-name="" data-call-type="voice" data-i18n-aria-label="profile_voice_call" data-i18n-title="profile_voice_call" aria-label="Sagalee bilbili" title="Sagalee bilbili">📞</button><div class="card profile-card-full"><div class="profile-cover" aria-hidden="true"></div><div class="profile-main-content"><div class="profile-avatar-wrapper"><img id="user-prof-pic" src="/assets/img/default-avatar.png" data-i18n-alt="profile_picture_alt" alt="Suuraa piroofaayilii" loading="lazy" decoding="async" onerror="if(this.dataset.fallbackApplied!=='1'){this.dataset.fallbackApplied='1';this.src='/assets/img/default-avatar.png';}"></div><h2 id="user-display-name" data-i18n="profile_loading">Sakaalamaa jira...</h2><p id="user-display-email">...</p><div class="profile-stats"><div class="profile-stat-item"><b id="followers-count">0</b><span data-i18n="profile_followers">Hordoftoota</span></div><div class="profile-stats-divider" aria-hidden="true"></div><div class="profile-stat-item"><b id="following-count">0</b><span data-i18n="profile_following">Namoota Hordofu</span></div></div><button type="button" onclick="if(typeof window.switchSection==='function')window.switchSection('settings');" data-i18n="profile_settings_button" class="profile-settings-btn">⚙️ Giddugala Sirreeffamaa</button></div></div></div>
 <div id="settings-section" class="page-section"><h2 data-i18n="settings_title" class="settings-heading">⚙️ Settings</h2><div class="settings-tabs"><button type="button" class="tab-btn active" onclick="showSubSettings('personal-details')" data-i18n="personal_details">👤 Dhuunfaa</button><button type="button" class="tab-btn" onclick="showSubSettings('rules')" data-i18n="privacy">🛡️ Iccitii</button></div><!-- PERSONAL DETAILS --><div id="personal-details" class="settings-content active"><div class="card settings-photo-card"><p data-i18n="profile_photo" class="settings-card-title">Suuraa Profayilii</p><div class="settings-avatar-wrapper"><img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" id="profile-img" alt="Profile photo" data-i18n-alt="profile_photo"><label for="upload-photo" data-i18n-title="change_profile_photo" title="Suuraa jijjiiri" class="change-profile-photo-btn"><span>+</span></label><input type="file" id="upload-photo" accept="image/*" onchange="updateAvatarPreview(event)" hidden></div><p data-i18n="change_profile_photo" class="settings-photo-description">Suuraa jijjiiruuf mallattoo (+) cuqaasi</p><button id="save-profile-btn" type="button" onclick="updateFullProfile()" data-i18n="update" class="settings-save-photo-btn">Update</button></div><div class="card settings-details-card"><p data-i18n="basic_information" class="settings-section-title">Odeeffannoo Bu'uuraa</p><div class="settings-field"><label for="update-name-input" data-i18n="full_name">Maqaa Guutuu:</label><input type="text" id="update-name-input" autocomplete="name"></div><div class="settings-field"><label for="basic-email-input" data-i18n="email">Imeelii:</label><input type="email" id="basic-email-input" autocomplete="email"></div><div class="settings-field"><label for="basic-gender-select" data-i18n="gender">Saala:</label><select id="basic-gender-select"><option value="Dhiira" data-i18n="male">Dhiira</option><option value="Dhalaa" data-i18n="female">Dhalaa</option><option value="Iccitii dha" data-i18n="prefer_not_to_say">Iccitii dha</option></select></div><div class="settings-field"><label for="basic-bio-textarea" data-i18n="bio">Waa'ee Kee (Bio):</label><textarea id="basic-bio-textarea" maxlength="500" data-i18n-placeholder="bio_placeholder" placeholder="Waa'ee kee gabaabbatti asitti barreessi..."></textarea></div><div class="settings-field"><label for="basic-location-input" data-i18n="place_of_birth">Bakka Dhalootaa:</label><input type="text" id="basic-location-input" data-i18n-placeholder="location_placeholder" placeholder="Finfinnee, Itiyoophiyaa" autocomplete="address-level2"></div><div class="settings-field settings-field-large"><label for="basic-birth-input" data-i18n="birth_date">Guyyaa Dhalootaa:</label><input type="date" id="basic-birth-input" autocomplete="bday"></div><p data-i18n="work_education" class="settings-section-title">Odeeffannoo Hojii fi Barnootaa</p><div class="settings-field"><label for="basic-job-input" data-i18n="current_job">Hojii Ammaa:</label><input type="text" id="basic-job-input" data-i18n-placeholder="job_placeholder" placeholder="Software Engineer" autocomplete="organization-title"></div><div class="settings-field"><label for="basic-edu-select" data-i18n="education_level">Sadarkaa Barnootaa:</label><select id="basic-edu-select"><option value="Digrii Jalqabaa (BSc/BA)" data-i18n="degree_bachelor">Digrii Jalqabaa (BSc/BA)</option><option value="Digrii Lammaffaa (MSc/MA)" data-i18n="degree_master">Digrii Lammaffaa (MSc/MA)</option><option value="Doktoreeti (PhD)" data-i18n="degree_phd">Doktoreeti (PhD)</option><option value="Dippiloomaa" data-i18n="degree_diploma">Dippiloomaa</option><option value="Mana Barumsaa Ol-aanaa" data-i18n="education_high_school">Mana Barumsaa Ol-aanaa</option></select></div><div class="settings-field"><label for="basic-uni-input" data-i18n="university">Yuunivarsiitii Eebbifamte:</label><input type="text" id="basic-uni-input" data-i18n-placeholder="university_placeholder" placeholder="Yuunivarsiitii Finfinnee"></div><div class="settings-field"><label for="basic-major-input" data-i18n="major">Ogummaa Ittiin Eebbifamte (Major):</label><input type="text" id="basic-major-input" data-i18n-placeholder="major_placeholder" placeholder="Computer Science"></div><!-- PHONE NUMBER PRIVACY --><div class="settings-phone-section"><label for="basic-phone-input" data-i18n="phone_number">Lakkoofsa Bilbilaa:</label><input type="tel" id="basic-phone-input" data-i18n-placeholder="phone_placeholder" placeholder="+251 911 ..." autocomplete="tel"><!-- PRIVACY OPTION --><div class="phone-privacy-box"><label for="phone-public-toggle"><input type="checkbox" id="phone-public-toggle"><span data-i18n="phone_visibility">Lakkoofsa bilbilaa koo namootaaf mul'isi</span></label><p id="phone-privacy-status" aria-live="polite">🔒 Lakkoofsi bilbilaa kee iccitii dha.</p></div></div><p data-i18n="social_media_links" class="settings-section-title">Miidiyaa Hawaasaa (Links)</p><input type="url" id="basic-fb-input" data-i18n-placeholder="facebook_url" placeholder="Facebook URL" inputmode="url" class="settings-social-input"><input type="text" id="basic-tg-input" data-i18n-placeholder="telegram_username" placeholder="Telegram Username" class="settings-social-input settings-social-input-last"><button type="button" class="btn-main settings-save-all-btn" onclick="saveEverything()" data-i18n="save_all_profile">💾 Waan Hunda Olkaa'i</button></div></div></div>
@@ -764,7 +970,15 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-radius:v
     <option value="om">Afaan Oromoo</option>
     <option value="en">English</option>
     <option value="am">አማርኛ</option>
-</select></div><div class="card privacy-card"><p data-i18n="payment_method" class="settings-card-title">6. Haala Kaffaltii</p><select id="payment-method" class="full-select payment-select"><option value="telebirr">Telebirr</option><option value="cbe">CBE Birr</option><option value="ebirr">e-Birr</option></select><button id="pay-button" type="button" class="btn-main payment-button" data-i18n="make_payment">Kaffaltii Raawwadhu</button></div><div class="card privacy-card"><div class="settings-card-header"><p data-i18n="blocking" class="settings-card-title">7. Namoota Dhorkuu</p><button type="button" onclick="if(typeof toggleBlockedList==='function'){toggleBlockedList();}" class="btn-main blocked-list-button" id="blockBtn" data-i18n="view_blocked_list">Tarree Bani</button></div><div id="blockedListArea" class="blocked-list-area initially-hidden"><div id="blockedUsersContainer"></div></div></div><div class="card security-card privacy-card"><p data-i18n="change_password" class="settings-card-title">8. Jecha Darbii Jijjiiri</p><div id="step-1-old" class="password-step"><input type="password" id="old-pass" data-i18n-placeholder="old_password" placeholder="Jecha Darbii Duraa" autocomplete="current-password"><button type="button" onclick="if(typeof validateAndProceed==='function'){validateAndProceed();}else{alert('Koodiin JavaScript hin feene!');}" class="btn-main password-continue-button" data-i18n="continue">Itti Fufi</button></div><div id="step-2-new" class="password-step initially-hidden"><p data-i18n="old_password_verified" class="password-verified">✓ Jechi darbii duraa mirkanaa'eera. Amma isa haaraa galchi.</p><input type="password" id="new-pass" data-i18n-placeholder="new_password" placeholder="Jecha Darbii Haaraa" autocomplete="new-password"><input type="password" id="renew-pass" data-i18n-placeholder="confirm_new_password" placeholder="Jecha Darbii Haaraa Mirkaneessi" autocomplete="new-password"><div class="password-actions"><button type="button" onclick="if(typeof goBackToOld==='function'){goBackToOld();}" data-i18n="go_back" class="password-back-button">Duubatti</button><button type="button" onclick="if(typeof submitPasswordChange==='function'){submitPasswordChange();}" class="btn-main password-update-button" data-i18n="update_password">Jecha Darbii Haaromsi</button></div></div></div><div class="card privacy-card"><label class="switch-label screenshot-switch"><span data-i18n="screenshot_protection">9. Eegumsa Suuraa Iskiriinii</span><input type="checkbox" id="screenshot-toggle"></label><small data-i18n="screenshot_protection_description" class="settings-description">Meeshaalee fi waltajjiiwwan deeggaraman irratti eegumsa iskiriinii dabalataa yaala. Browser keessatti screenshot hunda dhorkuun hin danda'amu.</small></div><!-- ORO DATA SAVER SETTINGS --><div class="card privacy-card oro-data-saver-card"><label class="switch-label" for="data-saver-toggle"><span>📶 Data Saver Mode</span><input type="checkbox" id="data-saver-toggle" aria-label="Enable Data Saver"></label><small id="data-saver-description" class="settings-description">Data fayyadama hir'isi. Suuraalee fi viidiyoo yeroo barbaachisutti qofa fe'i.</small><small id="data-saver-status" role="status" aria-live="polite">Data Saver: OFF</small></div><!-- END DATA SAVER SETTINGS --><div class="card report-card privacy-card"><p data-i18n="report" class="settings-card-title">10. Gabaasa</p><textarea id="report-text" maxlength="3000" data-i18n-placeholder="report_placeholder" placeholder="Rakkoo argite asitti barreessi..."></textarea><button type="button" onclick="if(typeof submitReport==='function'){submitReport();}" class="btn-main report-submit-button" data-i18n="send_report">Gabaasa Ergi</button></div><div class="card privacy-card"><p data-i18n="privacy_agreement" class="settings-card-title">11. Waliigaltee Iccitii</p><button type="button" onclick="document.getElementById('privacy-modal').style.display='flex';" class="btn-main privacy-policy-button" data-i18n="read_privacy_policy">Imaammata Iccitii Dubbisi</button></div><div class="settings-footer-actions"><button type="button" onclick="if(typeof saveAllSettings==='function'){saveAllSettings();}" class="btn-main save-settings-button" data-i18n="save_all_settings">HUNDA MIRKANEESSI (OLKAA'I)</button><button type="button" onclick="if(typeof handleLogout==='function'){handleLogout();}" class="btn-main logout-settings-button" data-i18n="logout">Ba'i</button><p role="button" tabindex="0" onclick="if(typeof confirmDelete==='function'){confirmDelete();}else{document.getElementById('delete-account-modal').style.display='flex';}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" data-i18n="request_account_deletion" class="delete-account-request">12. Akkaawuntii Kiyya Guutummaatti Haquuf Gaafadhu</p></div></div>
+</select></div><div class="card privacy-card"><p data-i18n="payment_method" class="settings-card-title">6. Haala Kaffaltii</p><select id="payment-method" class="full-select payment-select"><option value="telebirr">Telebirr</option><option value="cbe">CBE Birr</option><option value="ebirr">e-Birr</option></select><button id="pay-button" type="button" class="btn-main payment-button" data-i18n="make_payment">Kaffaltii Raawwadhu</button></div><div class="card privacy-card"><div class="settings-card-header"><p data-i18n="blocking" class="settings-card-title">7. Namoota Dhorkuu</p><button type="button" onclick="if(typeof toggleBlockedList==='function'){toggleBlockedList();}" class="btn-main blocked-list-button" id="blockBtn" data-i18n="view_blocked_list">Tarree Bani</button></div><div id="blockedListArea" class="blocked-list-area initially-hidden"><div id="blockedUsersContainer"></div></div></div><div class="card security-card privacy-card"><p data-i18n="change_password" class="settings-card-title">8. Jecha Darbii Jijjiiri</p><div id="step-1-old" class="password-step"><input type="password" id="old-pass" data-i18n-placeholder="old_password" placeholder="Jecha Darbii Duraa" autocomplete="current-password"><button type="button" onclick="if(typeof validateAndProceed==='function'){validateAndProceed();}else{alert('Koodiin JavaScript hin feene!');}" class="btn-main password-continue-button" data-i18n="continue">Itti Fufi</button></div><div id="step-2-new" class="password-step initially-hidden"><p data-i18n="old_password_verified" class="password-verified">✓ Jechi darbii duraa mirkanaa'eera. Amma isa haaraa galchi.</p><input type="password" id="new-pass" data-i18n-placeholder="new_password" placeholder="Jecha Darbii Haaraa" autocomplete="new-password"><input type="password" id="renew-pass" data-i18n-placeholder="confirm_new_password" placeholder="Jecha Darbii Haaraa Mirkaneessi" autocomplete="new-password"><div class="password-actions"><button type="button" onclick="if(typeof goBackToOld==='function'){goBackToOld();}" data-i18n="go_back" class="password-back-button">Duubatti</button><button type="button" onclick="if(typeof submitPasswordChange==='function'){submitPasswordChange();}" class="btn-main password-update-button" data-i18n="update_password">Jecha Darbii Haaromsi</button></div></div></div><div class="card privacy-card"><label class="switch-label screenshot-switch"><span data-i18n="screenshot_protection">9. Eegumsa Suuraa Iskiriinii</span><input type="checkbox" id="screenshot-toggle"></label><small data-i18n="screenshot_protection_description" class="settings-description">Meeshaalee fi waltajjiiwwan deeggaraman irratti eegumsa iskiriinii dabalataa yaala. Browser keessatti screenshot hunda dhorkuun hin danda'amu.</small></div><!-- ORO DATA SAVER SETTINGS --><div class="card privacy-card oro-data-saver-card"><label class="switch-label" for="data-saver-toggle"><span>📶 Data Saver Mode</span><input type="checkbox" id="data-saver-toggle" aria-label="Enable Data Saver"></label><small id="data-saver-description" class="settings-description">Data fayyadama hir'isi. Suuraalee fi viidiyoo yeroo barbaachisutti qofa fe'i.</small><small id="data-saver-status" role="status" aria-live="polite">Data Saver: OFF</small></div><!-- END DATA SAVER SETTINGS --><div class="card report-card privacy-card"><p data-i18n="report" class="settings-card-title">10. Gabaasa</p><textarea id="report-text" maxlength="3000" data-i18n-placeholder="report_placeholder" placeholder="Rakkoo argite asitti barreessi..."></textarea><button type="button" onclick="if(typeof submitReport==='function'){submitReport();}" class="btn-main report-submit-button" data-i18n="send_report">Gabaasa Ergi</button></div><div class="card privacy-card"><p data-i18n="privacy_agreement" class="settings-card-title">11. Waliigaltee Iccitii</p><button type="button" onclick="document.getElementById('privacy-modal').style.display='flex';" class="btn-main privacy-policy-button" data-i18n="read_privacy_policy">Imaammata Iccitii Dubbisi</button></div><div class="settings-footer-actions"><button
+    type="button"
+    id="save-all-settings-btn"
+    onclick="if(typeof window.saveEverything==='function'){window.saveEverything();}"
+    class="btn-main save-settings-button"
+    data-i18n="save_all_settings"
+>
+    HUNDA MIRKANEESSI (OLKAA'I)
+</button><button type="button" onclick="if(typeof handleLogout==='function'){handleLogout();}" class="btn-main logout-settings-button" data-i18n="logout">Ba'i</button><p role="button" tabindex="0" onclick="if(typeof confirmDelete==='function'){confirmDelete();}else{document.getElementById('delete-account-modal').style.display='flex';}" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();this.click();}" data-i18n="request_account_deletion" class="delete-account-request">12. Akkaawuntii Kiyya Guutummaatti Haquuf Gaafadhu</p></div></div>
 <!-- DELETE ACCOUNT MODAL --><div id="delete-account-modal" class="modal delete-account-modal initially-hidden"><div class="modal-overlay-content"><div class="modal-content delete-confirm-content"><h3 class="delete-confirm-title">Mirkaneessa Nageenyaa</h3><p class="delete-confirm-description">Nageenya account keessaniif, dursa password (iccitii) keessan galchuun mirkaneessaa.</p><input type="password" id="delete-confirm-password" placeholder="Password keessan galchaa" autocomplete="current-password"><div class="delete-confirm-actions"><button type="button" onclick="if(typeof closeDeleteModal==='function'){closeDeleteModal();}else{document.getElementById('delete-account-modal').style.display='none';}" class="delete-cancel-button">Dhiisi</button><button type="button" onclick="if(typeof processAccountDeletion==='function'){processAccountDeletion();}" class="delete-confirm-button">Eeyyee, Haqi</button></div></div></div></div>
 <!-- PROFILE MODAL --><div id="profile-modal" class="profile-modal initially-hidden"><div class="profile-modal-wrapper"><div class="modal-content profile-modal-content"><span class="close-modal profile-close-button" onclick="if(typeof closeProfileModal==='function'){closeProfileModal();}else{document.getElementById('profile-modal').style.display='none';}" onmouseover="this.style.opacity='1'" onmouseout="this.style.opacity='0.6'">&times;</span><div id="profile-more-options" class="profile-more-options initially-hidden" title="Filannoo Dabalataa" onclick="let m = document.getElementById('profile-drop-menu'); m.style.display = m.style.display === 'block' ? 'none' : 'block'; event.stopPropagation();">⚙️</div><div id="profile-drop-menu" class="profile-drop-menu initially-hidden"><div id="block-user-btn" class="profile-menu-item block-user-option" onmouseover="this.style.background='rgba(231,76,60,0.1)'" onmouseout="this.style.background='none'">🚫 Block User</div><div id="report-user-btn" class="profile-menu-item report-user-option" onmouseover="this.style.background='rgba(0,0,0,0.05)'" onmouseout="this.style.background='none'">⚠️ Report</div></div><div class="profile-user-info"><img id="view-user-pic" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="profile-user-image" onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png'"><h2 id="view-user-name" class="profile-user-name">Maqaa Namaa</h2><p id="view-user-username" class="profile-user-username">@username</p><p id="view-user-email" class="profile-user-email"></p><p id="view-user-location" class="profile-user-location"></p><p id="view-user-bio" class="profile-user-bio"></p></div><div class="profile-user-stats"><div class="profile-stat-item"><b id="view-user-posts">0</b><small>Posts</small></div><div class="profile-stat-item"><b id="view-user-followers">0</b><small>Followers</small></div><div class="profile-stat-item"><b id="view-user-following">0</b><small>Following</small></div></div><div id="user-posts-list" class="profile-user-posts-list"></div><div class="profile-action-buttons"><button id="follow-btn" class="btn-main profile-action-button follow-profile-button initially-hidden">Hordofi</button><button id="msg-from-profile" class="btn-main profile-action-button message-profile-button initially-hidden" onmouseover="this.style.opacity='0.9'" onmouseout="this.style.opacity='1'">Ergaa Ergi</button><button id="edit-my-profile-btn" class="btn-main profile-action-button edit-profile-button initially-hidden">⚙️ Profile Sirreessi</button><button id="open-business-account-btn" class="btn-main profile-action-button initially-hidden" type="button" onclick="const modal = document.getElementById('oro-business-modal'); if (modal) { modal.style.display = 'flex'; }">🏢 Business Account</button></div></div></div></div>
 <!-- PRIVACY MODAL --><div id="privacy-modal" class="modal privacy-modal initially-hidden"><div class="privacy-modal-wrapper"><div class="modal-content privacy-modal-content"><button type="button" class="close-modal privacy-close-button" aria-label="Close" data-i18n-aria-label="privacy_close" onclick="if(typeof closePrivacyModal==='function'){closePrivacyModal()}else{document.getElementById('privacy-modal').style.display='none';}">&times;</button><h3 data-i18n="privacy_modal_title" class="privacy-modal-title">📜 Waliigaltee Iccitii &amp; EULA — ORO-CONNECT</h3><div class="privacy-modal-body"><p data-i18n="privacy_policy_heading" class="privacy-policy-heading">Waliigaltee Iccitii ORO-CONNECT</p><p data-i18n="privacy_updated_date" class="privacy-updated-date">Guyyaa haaromsaa: Waxabajjii 14, 2026</p><p data-i18n="privacy_intro_full"></p><h4 data-i18n="privacy_section1_title" class="privacy-section-title"></h4><p data-i18n="privacy_section1_intro" class="privacy-section-text"></p><ul class="privacy-list"><li data-i18n="privacy_account_info"></li><li data-i18n="privacy_user_content"></li><li data-i18n="privacy_device_data"></li></ul><h4 data-i18n="privacy_section2_title" class="privacy-section-title"></h4><p data-i18n="privacy_section2_intro" class="privacy-section-text"></p><ul class="privacy-list"><li data-i18n="privacy_usage_service"></li><li data-i18n="privacy_usage_security"></li><li data-i18n="privacy_usage_notifications"></li></ul><h4 data-i18n="privacy_section3_title" class="privacy-section-title"></h4><p data-i18n="privacy_section3_text" class="privacy-section-text"></p><h4 data-i18n="privacy_section4_title" class="privacy-section-title"></h4><p data-i18n="privacy_section4_text" class="privacy-section-text"></p><h4 data-i18n="privacy_section5_title" class="privacy-section-title"></h4><p data-i18n="privacy_section5_text" class="privacy-section-text"></p><h4 data-i18n="privacy_section6_title" class="privacy-section-title"></h4><p data-i18n="privacy_section6_text" class="privacy-section-text"></p><h4 data-i18n="privacy_section7_title" class="privacy-section-title"></h4><p data-i18n="privacy_section7_intro" class="privacy-section-text"></p><ul class="privacy-list"><li data-i18n="privacy_delete_app"></li><li><span data-i18n="privacy_delete_web_before"></span><a href="https://example.com/delete-account" target="_blank" rel="noopener noreferrer" data-i18n="privacy_delete_web_link" class="privacy-link">Fuula haqinsa akkaawuntii</a><span data-i18n="privacy_delete_web_after"></span></li></ul><h4 data-i18n="privacy_section8_title" class="privacy-section-title"></h4><p class="privacy-section-text"><span data-i18n="privacy_section8_before_link"></span><a href="https://example.com/privacy" target="_blank" rel="noopener noreferrer" data-i18n="privacy_section8_link" class="privacy-link">Imaammata Iccitii</a><span data-i18n="privacy_section8_after_link"></span></p><h4 data-i18n="privacy_section9_title" class="privacy-section-title"></h4><p class="privacy-section-text"><span data-i18n="privacy_contact_before"></span><a href="mailto:oroconnect1@gmail.com" class="privacy-email-link">oroconnect1@gmail.com</a></p><div class="privacy-eula-box"><p data-i18n="privacy_eula_text" class="privacy-eula-text"></p><button type="button" data-i18n="privacy_agree_button" onclick="if(typeof closePrivacyModal==='function'){closePrivacyModal()}else{document.getElementById('privacy-modal').style.display='none';}" class="privacy-agree-button">🤖 Dubbiseera, nan waliigala</button></div><p data-i18n="privacy_thank_you" class="privacy-thank-you">GALATOOMAA!</p></div></div></div></div>
@@ -789,10 +1003,11 @@ input:not([type="checkbox"]):not([type="radio"]),select,textarea{border-radius:v
 <div id="oro-ai-image-preview" class="oro-ai-image-preview"></div>
 <form id="oro-ai-chat-form" class="oro-ai-chat-form"><textarea id="oro-ai-chat-input" maxlength="2000" data-i18n-placeholder="ai_placeholder" placeholder="Ergaa kee barreessi..." required></textarea><button type="submit" data-i18n="ai_send">Ergi ➤</button></form>
 </section>
-
-
-
-<script id="zego-uikit-sdk" src="https://unpkg.com/@zegocloud/zego-uikit-prebuilt/zego-uikit-prebuilt.js"></script>
+<script
+  id="zego-uikit-sdk"
+  src="https://unpkg.com/@zegocloud/zego-uikit-prebuilt@2.15.1/zego-uikit-prebuilt.js"
+  crossorigin="anonymous">
+</script>
 <!-- Zego SDK Verification --><script>(function(){const Z=window.ZegoUIKitPrebuilt;if(Z&&typeof Z.create==="function"){console.log("[ORO-CALL] Zego UIKit successfully loaded.");}else{console.error("[ORO-CALL] Zego UIKit hin fe'amne.");const sdk=document.getElementById("zego-uikit-sdk");if(sdk){sdk.addEventListener("error",function(){console.error("[ORO-CALL] Zego SDK download failed.");});}}})();</script>
 <script type="module">console.log("UI Global Scripts Loaded! ✅");// 1. Dropdown Handler
 window.toggleOptionsMenu=function(postId){console.log("Dropdown tuqameera, ID:",postId);var menu=document.getElementById('options-menu-'+postId);if(!menu){console.warn("Dropdown container 'options-menu-"+postId+"' hin argamne.");return;}var isHidden=menu.style.display==='none'||menu.style.display==='';var dropdowns=document.querySelectorAll('.post-options-dropdown');for(var i=0;i<dropdowns.length;i++){dropdowns[i].style.display='none';}if(isHidden){menu.style.display='block';menu.style.zIndex="2000";}else{menu.style.display='none';}};
@@ -4017,19 +4232,61 @@ const online=us.data()?.status==="online";el.textContent=online?"Online":"Offlin
 },e=>console.error("Chat listener error:",e));
 };
 window.clearAllChatListeners = function() {
-    if (window.userStatusUnsubscribe) {
+    
+    // Chat status listener
+    if (typeof window.userStatusUnsubscribe === "function") {
         window.userStatusUnsubscribe();
         window.userStatusUnsubscribe = null;
     }
-    if (window.chatUnsubscribe) {
+    
+    // Chat document listener
+    if (typeof window.chatUnsubscribe === "function") {
         window.chatUnsubscribe();
         window.chatUnsubscribe = null;
     }
+    
+    // Active messages listener
+    if (typeof activeChatUnsubscribe === "function") {
+        activeChatUnsubscribe();
+        activeChatUnsubscribe = null;
+    }
+    
+    // Typing listener
+    if (typeof typingStatusUnsubscribe === "function") {
+        typingStatusUnsubscribe();
+        typingStatusUnsubscribe = null;
+    }
+    
+    // Chat users listener
+    if (typeof window.chatUsersUnsubscribe === "function") {
+        window.chatUsersUnsubscribe();
+        window.chatUsersUnsubscribe = null;
+    }
+    
+    // Reset chat state
     window.currentlyListeningToUser = null;
-    console.log("Firebase listeners qulqullaa'aniiru!");
+    window.activeChatId = null;
+    window.selectedChatUser = null;
+    
+    const typingDiv = document.getElementById(
+        "typing-indicator-display"
+    );
+    
+    if (typingDiv) {
+        typingDiv.textContent = "";
+        typingDiv.style.visibility = "hidden";
+    }
+    
+    const chatWindow = document.getElementById(
+        "active-chat-window"
+    );
+    
+    if (chatWindow) {
+        chatWindow.style.display = "none";
+    }
+    
+    console.log("[ORO-CHAT] All chat listeners stopped.");
 };
-
-
 const APP_ID = 1972575072;
 const CALL_TIMEOUT = 35000;
 
@@ -5045,6 +5302,89 @@ zp=Z.create(token);if(!zp||typeof zp.joinRoom!=="function"){throw new Error("Zeg
 // 5. PREPARE CALL CONTAINER
 // =========================================
 const outer=getContainer();if(!outer){throw new Error("Call container hin argamne.");}outer.replaceChildren();outer.style.display="block";const box=document.createElement("div");box.id="video-streams";box.style.cssText=`width:100%;height:100%;min-height:250px;position:relative;overflow:hidden;`;outer.appendChild(box);
+
+// ORO VOICE CALL HEADER
+if (call.type === "voice") {
+    
+    const voiceHeader = document.createElement("div");
+    
+    voiceHeader.className = "oro-voice-call-header";
+    
+    const callerName =
+        call.callerID === user.uid ?
+        call.receiverName :
+        call.callerName;
+    
+    const otherUID =
+    call.callerID === user.uid ?
+    call.receiverID :
+    call.callerID;
+
+let profileName = safeName(
+    callerName || "Fayyadamaa"
+);
+
+let profilePic = "";
+
+try {
+    const profileSnap = await getDoc(
+        doc(db, "users", otherUID)
+    );
+    
+    if (profileSnap.exists()) {
+        const profileData = profileSnap.data();
+        
+        profileName = safeName(
+            profileData.userName ||
+            profileData.displayName ||
+            profileData.name ||
+            profileName
+        );
+        
+        profilePic =
+            profileData.userPic ||
+            profileData.photoURL ||
+            "";
+    }
+} catch (profileError) {
+    console.warn(
+        "[ORO-CALL] Profile load failed:",
+        profileError
+    );
+}
+
+const avatar = document.createElement("div");
+avatar.className = "oro-voice-call-avatar";
+
+if (profilePic) {
+    const image = document.createElement("img");
+    image.src = profilePic;
+    image.alt = profileName;
+    
+    image.onerror = () => {
+        image.remove();
+        avatar.textContent = "👤";
+    };
+    
+    avatar.appendChild(image);
+} else {
+    avatar.textContent = "👤";
+}
+
+const nameElement = document.createElement("div");
+nameElement.className = "oro-voice-call-name";
+nameElement.textContent = profileName;
+
+const statusElement = document.createElement("div");
+statusElement.className = "oro-voice-call-status";
+statusElement.textContent = "Bilbilaan wal qunnamuu...";
+
+voiceHeader.appendChild(avatar);
+voiceHeader.appendChild(nameElement);
+voiceHeader.appendChild(statusElement);
+    
+    outer.insertBefore(voiceHeader, box);
+}
 // =========================================
 // 6. ACTIVE CALL LISTENER
 // =========================================
@@ -5054,10 +5394,40 @@ if(TERMINAL.includes(latest.status)){console.log("[ORO-CALL] Call ended:",latest
 // =========================================
 // 7. ZEGO ROOM CONFIGURATION
 // =========================================
-const joinConfig={container:box,scenario:{mode:Z.OneONoneCall},showPreJoinView:false,turnOnCameraWhenJoining:call.type==="video",turnOnMicrophoneWhenJoining:true,showMyCameraToggleButton:call.type==="video",showMyMicrophoneToggleButton:true,showAudioVideoSettingsButton:true, // =====================================
-// ADAPTIVE VIDEO RESOLUTION
-// =====================================
-...(networkConfig&&{videoResolutionDefault:networkConfig.resolution,videoResolutionList:networkConfig.availableResolutions}), // =====================================
+const joinConfig = {
+    container: box,
+    scenario: {
+        mode: Z.OneONoneCall
+    },
+    
+    showPreJoinView: false,
+    
+    turnOnCameraWhenJoining: call.type === "video",
+    turnOnMicrophoneWhenJoining: true,
+    
+    showMyCameraToggleButton: call.type === "video",
+    showMyMicrophoneToggleButton: true,
+    showAudioVideoSettingsButton: true,
+    
+    showTextChat: false,
+    showUserList: false,
+    showBackgroundProcessButton: false,
+    showRotatingScreenButton: false,
+    
+    showRoomTimer: true,
+    showRoomDetailsButton: false,
+    
+    videoScreenConfig: {
+        objectFit: "cover",
+        localMirror: true,
+        pullStreamMirror: false
+    },
+    
+    // ADAPTIVE VIDEO RESOLUTION
+    ...(networkConfig && {
+        videoResolutionDefault: networkConfig.resolution,
+        videoResolutionList: networkConfig.availableResolutions
+    }),// =====================================
 // 8. REMOTE USER JOINS
 // =====================================
 onUserJoin:async()=>{if(!isCurrentSession()||ongoingLogged){return;}ongoingLogged=true;clearCallTimeout();try{const updated=await updateCallStatus(roomID,"ongoing");if(updated&&isCurrentSession()){await writeCallLog(call,"ongoing");}}catch(error){console.error("[ORO-CALL] Ongoing status failed:",error);ongoingLogged=false;}}, // =====================================
@@ -5113,10 +5483,85 @@ async function endCall(){const call=state.activeCall;if(!call){await closeCall(t
 async function closeCall(leaveRoom=true){if(state.closing)return;state.closing=true;try{clearCallTimeout();unsubscribe("activeUnsub");const zp=state.zp;state.zp=null;state.activeCall=null;const container=$("video-call-container");if(container){container.style.display="none";container.replaceChildren();}if(leaveRoom&&zp&&typeof zp.leaveRoom==="function"){try{await zp.leaveRoom();}catch(error){console.warn("Zego leaveRoom failed:",error);}}}finally{state.closing=false;}}
 /* ================= INCOMING CALLS ================= */
 function listenForIncomingCalls(){const user=auth.currentUser;if(!user)return;unsubscribe("incomingUnsub");const uid=user.uid;const incomingQuery=query(collection(db,CALLS_COLLECTION),where("participantIDs","array-contains",uid),where("receiverID","==",uid),where("status","==","calling"));state.incomingUnsub=onSnapshot(incomingQuery,snapshot=>{if(auth.currentUser?.uid!==uid){unsubscribe("incomingUnsub");return;}snapshot.docChanges().forEach(change=>{if(change.type!=="added")return;const raw=change.doc.data();const roomID=raw.roomID||change.doc.id;if(!raw.callerID||raw.callerID===uid||!Array.isArray(raw.participantIDs)||raw.participantIDs.length!==2||!raw.participantIDs.includes(uid)||!raw.participantIDs.includes(raw.callerID)||raw.status!=="calling"||state.handled.has(roomID)||state.activeCall||state.incoming)return;state.handled.add(roomID);showCallModal({...raw,roomID,type:raw.type==="video"?"video":"voice"});});},error=>{console.error("Incoming calls listener failed:",error);});}
-function listenForCallLogs(){const user=auth.currentUser;const element=$("call-logs-container");if(!element)return;unsubscribe("logsUnsub");if(!user){element.textContent="Maaloo dura seeni.";return;}const uid=user.uid;element.textContent="Galmeen bilbilaa fe'amaa jira...";const logsQuery=query(collection(db,"callLogs"),where("participantIDs","array-contains",uid),orderBy("updatedAt","desc"),limit(50));state.logsUnsub=onSnapshot(logsQuery,snapshot=>{if(auth.currentUser?.uid!==uid){return;}element.replaceChildren();if(snapshot.empty){element.textContent="Galmeen bilbilaa hin jiru.";return;}const toMillis=value=>{if(!value)return 0;if(typeof value.toMillis==="function"){return value.toMillis();}if(typeof value.seconds==="number"){return value.seconds*1000;}return 0;};const logs=snapshot.docs.map(item=>({id:item.id,...item.data()})).filter(call=>!Array.isArray(call.hiddenFor)||!call.hiddenFor.includes(uid)).sort((a,b)=>toMillis(b.updatedAt)-toMillis(a.updatedAt)).slice(0,50);logs.forEach(call=>{if(!isParticipant(call,uid)){return;}const outgoing=call.callerID===uid;const otherUID=outgoing?call.receiverID:call.callerID;const otherName=safeName(outgoing?call.receiverName:call.callerName);const type=call.type==="video"?"video":"voice";const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:8px;border-radius:10px;background:var(--card-bg);color:var(--text-main);";const icon=document.createElement("span");icon.textContent=type==="video"?"🎥":"📞";const info=document.createElement("div");info.style.flex="1";const title=document.createElement("strong");title.textContent=otherName;const subtitle=document.createElement("div");subtitle.style.fontSize="12px";subtitle.textContent=(outgoing?"Baase":"Dhufe")+" · "+String(call.status||"unknown");info.append(title,subtitle);const callButton=document.createElement("button");callButton.type="button";callButton.textContent="📞";callButton.addEventListener("click",()=>startCall(otherUID,type,otherName));const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.textContent="🗑️";deleteButton.addEventListener("click",async()=>{if(!auth.currentUser){notify("Maaloo dura seeni.");return;}if(!confirm("Galmee bilbilaa kana tarree kee keessaa dhoksuudhaa?")){return;}try{const ref=doc(db,LOGS_COLLECTION,call.id);await updateDoc(ref,{hiddenFor:arrayUnion(uid)});notify("Galmeen bilbilaa tarree kee keessaa haqameera.");}catch(error){console.error("Call log hide failed:",error);notify("Galmee haquun hin milkoofne: "+error.message);}});row.append(icon,info,callButton,deleteButton);element.appendChild(row);});},error=>{console.error("CALL LOGS CODE:",error.code);console.error("CALL LOGS MESSAGE:",error.message);console.error("CALL LOGS DETAILS:",JSON.stringify({code:error.code,message:error.message,name:error.name}));element.textContent="ERROR: "+(error.message||error.code);});}/* ================= NETWORK HANDLING ================= */
+function listenForCallLogs() {
+    const user = auth.currentUser;
+    const element = $("call-logs-container");
+    
+    if (!element) return;
+    
+    unsubscribe("logsUnsub");
+    
+    if (!user) {
+        element.textContent = "Maaloo dura seeni.";
+        return;
+    }
+    
+    const uid = user.uid;
+    
+    const logsQuery = query(
+        collection(db, "callLogs"),
+        where("participantIDs", "array-contains", uid),
+        orderBy("updatedAt", "desc"),
+        limit(50)
+    );
+state.logsUnsub=onSnapshot(logsQuery,snapshot=>{if(auth.currentUser?.uid!==uid){return;}element.replaceChildren();if(snapshot.empty){element.textContent="Galmeen bilbilaa hin jiru.";return;}const toMillis=value=>{if(!value)return 0;if(typeof value.toMillis==="function"){return value.toMillis();}if(typeof value.seconds==="number"){return value.seconds*1000;}return 0;};const logs=snapshot.docs.map(item=>({id:item.id,...item.data()})).filter(call=>!Array.isArray(call.hiddenFor)||!call.hiddenFor.includes(uid)).sort((a,b)=>toMillis(b.updatedAt)-toMillis(a.updatedAt)).slice(0,50);logs.forEach(call=>{if(!isParticipant(call,uid)){return;}const outgoing=call.callerID===uid;const otherUID=outgoing?call.receiverID:call.callerID;const otherName=safeName(outgoing?call.receiverName:call.callerName);const type=call.type==="video"?"video":"voice";const row=document.createElement("div");row.style.cssText="display:flex;align-items:center;gap:10px;padding:12px;margin-bottom:8px;border-radius:10px;background:var(--card-bg);color:var(--text-main);";const icon=document.createElement("span");icon.textContent=type==="video"?"🎥":"📞";const info=document.createElement("div");info.style.flex="1";const title=document.createElement("strong");title.textContent=otherName;const subtitle=document.createElement("div");subtitle.style.fontSize="12px";subtitle.textContent=(outgoing?"Baase":"Dhufe")+" · "+String(call.status||"unknown");info.append(title,subtitle);const callButton=document.createElement("button");callButton.type="button";callButton.textContent="📞";callButton.addEventListener("click",()=>startCall(otherUID,type,otherName));const deleteButton=document.createElement("button");deleteButton.type="button";deleteButton.textContent="🗑️";deleteButton.addEventListener("click",async()=>{if(!auth.currentUser){notify("Maaloo dura seeni.");return;}if(!confirm("Galmee bilbilaa kana tarree kee keessaa dhoksuudhaa?")){return;}try{const ref=doc(db,LOGS_COLLECTION,call.id);await updateDoc(ref,{hiddenFor:arrayUnion(uid)});notify("Galmeen bilbilaa tarree kee keessaa haqameera.");}catch(error){console.error("Call log hide failed:",error);notify("Galmee haquun hin milkoofne: "+error.message);}});row.append(icon,info,callButton,deleteButton);element.appendChild(row);});},error=>{console.error("CALL LOGS CODE:",error.code);console.error("CALL LOGS MESSAGE:",error.message);console.error("CALL LOGS DETAILS:",JSON.stringify({code:error.code,message:error.message,name:error.name}));element.textContent="ERROR: "+(error.message||error.code);});}/* ================= NETWORK HANDLING ================= */
 window.addEventListener("offline",()=>{notify("Internet connection citeera.");});window.addEventListener("online",()=>{notify("Internet connection deebi'eera.");});
 /* ================= UI BINDING ================= */
-let requestedCallType="voice";function bindUI(){$("btn-accept-call")?.addEventListener("click",acceptCall);$("btn-reject-call")?.addEventListener("click",rejectCall);$("btn-submit-new-call")?.addEventListener("click",async()=>{const input=$("target-user-id-input");const uid=input?.value.trim();if(!uid){notify("User ID galchi.");return;}if(uid===auth.currentUser?.uid){notify("Ofii kee bilbiluu hin dandeessu.");return;}const modal=$("new-call-modal");if(modal){modal.style.display="none";}await startCall(uid,requestedCallType);if(input){input.value="";}});document.addEventListener("click",event=>{const button=event.target.closest("[data-call-uid]");if(!button)return;if(button.dataset.oroCallBound==="1"){return;}const uid=button.dataset.callUid;if(!uid||uid===auth.currentUser?.uid){notify("Fayyadamaa sirrii miti.");return;}startCall(uid,button.dataset.callType==="video"?"video":"voice",button.dataset.callName||"Fayyadamaa");});}
+let requestedCallType = "voice";
+
+function bindUI() {
+    
+    $("btn-accept-call")?.addEventListener(
+        "click",
+        acceptCall
+    );
+    
+    $("btn-reject-call")?.addEventListener(
+        "click",
+        rejectCall
+    );
+    
+    // Modal search input
+    const searchInput = $("call-user-search-input");
+    
+    if (
+        searchInput &&
+        searchInput.dataset.callSearchBound !== "true"
+    ) {
+        searchInput.dataset.callSearchBound = "true";
+        
+        searchInput.addEventListener(
+            "input",
+            window.searchUserToCall
+        );
+    }
+    
+    // Existing profile call buttons
+    document.addEventListener("click", event => {
+        
+        const button = event.target.closest("[data-call-uid]");
+        
+        if (!button) return;
+        
+        if (button.dataset.oroCallBound === "1") {
+            return;
+        }
+        
+        const uid = button.dataset.callUid;
+        
+        if (!uid || uid === auth.currentUser?.uid) {
+            notify("Fayyadamaa sirrii miti.");
+            return;
+        }
+        
+        startCall(
+            uid,
+            button.dataset.callType === "video" ? "video" : "voice",
+            button.dataset.callName || "Fayyadamaa"
+        );
+        
+    });
+}
 /* ================= AUTH ================= */
 function stopCallListeners(){unsubscribe("incomingUnsub");unsubscribe("logsUnsub");unsubscribe("activeUnsub");}
 function initializeCalls(){if(state.initialized)return;state.initialized=true;bindUI();state.authUnsub=onAuthStateChanged(auth,async user=>{const uid=user?.uid||null;if(state.currentUID===uid){return;}state.generation++;stopCallListeners();state.handled.clear();hideCallModal();await closeCall(true);state.currentUID=uid;if(!user){return;}listenForIncomingCalls(); // FCM notification irraa dhufe call banuu.
@@ -5124,7 +5569,55 @@ const params=new URLSearchParams(window.location.search);const pendingCallID=par
 params.delete("oroCall");const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;window.history.replaceState({},"",cleanUrl); // Auth mirkanaa'ee booda call barbaadi.
 window.markAsReadAndNavigate(null,`call:${pendingCallID}`);}});}
 /* ================= PUBLIC API ================= */
-window.startCall=startCall;window.startVoiceCall=(uid,name)=>startCall(uid,"voice",name);window.startVideoCall=(uid,name)=>startCall(uid,"video",name);window.acceptIncomingCall=acceptCall;window.rejectIncomingCall=rejectCall;window.endActiveCall=endCall;window.closeActiveCall=closeCall;window.listenForIncomingCalls=listenForIncomingCalls;window.listenForCallLogs=listenForCallLogs;window.showNewCallModal=(type="voice")=>{requestedCallType=type==="video"?"video":"voice";const title=$("new-call-modal-title");const button=$("btn-submit-new-call");if(title){title.textContent=requestedCallType==="video"?"Bilbila viidiyoo haaraa":"Bilbila sagalee haaraa";}if(button){button.textContent=requestedCallType==="video"?"Viidiyoodhaan bilbili 🎥":"Bilbili ☎";}const modal=$("new-call-modal");if(modal){modal.style.display="flex";}};window.closeNewCallModal=()=>{const modal=$("new-call-modal");if(modal){modal.style.display="none";}};
+window.startCall=startCall;window.startVoiceCall=(uid,name)=>startCall(uid,"voice",name);window.startVideoCall=(uid,name)=>startCall(uid,"video",name);window.acceptIncomingCall=acceptCall;window.rejectIncomingCall=rejectCall;window.endActiveCall=endCall;window.closeActiveCall=closeCall;window.listenForIncomingCalls=listenForIncomingCalls;window.listenForCallLogs=listenForCallLogs;window.showNewCallModal = function() {
+    
+    const modal = $("new-call-modal");
+    
+    if (modal) {
+        modal.style.display = "flex";
+    }
+    
+    const input = $("call-user-search-input");
+    
+    if (input) {
+        input.value = "";
+        
+        setTimeout(() => {
+            input.focus();
+        }, 60);
+    }
+    
+    const results = $("call-user-search-results");
+    
+    if (results) {
+        results.replaceChildren();
+    }
+    
+};
+
+window.closeNewCallModal = function() {
+    
+    const modal = $("new-call-modal");
+    
+    if (modal) {
+        modal.style.display = "none";
+    }
+    
+    const input = $("call-user-search-input");
+    
+    if (input) {
+        input.value = "";
+    }
+    
+    const results = $("call-user-search-results");
+    
+    if (results) {
+        results.replaceChildren();
+    }
+    
+    clearTimeout(window.callUserSearchTimeout);
+    
+};
 /* ================= START ================= */
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",initializeCalls,{once:true});}else{initializeCalls();}
 window.addEventListener("load",function(){if(window.ZegoUIKitPrebuilt&&typeof window.ZegoUIKitPrebuilt.create==="function"){console.log("[ORO-CALL] Zego UIKit successfully loaded.");}else{console.error("[ORO-CALL] Zego UIKit failed to load.");}});
@@ -5242,9 +5735,47 @@ window.userProfileListener=null;let activeAuthUid=null;let initializingAuthUid=n
 // ========================================
 // CLEANUP
 // ========================================
-function cleanupAuthSession(){ // Stop profile listener
-if(typeof window.userProfileListener==="function"){window.userProfileListener();window.userProfileListener=null;}activeAuthUid=null;initializingAuthUid=null;legalModalOpenedForUid=null; // Invalidate pending async operations
-authRunId++;}
+function cleanupAuthSession() {
+    
+    // Stop authentication profile listener
+    if (typeof window.userProfileListener === "function") {
+        window.userProfileListener();
+        window.userProfileListener = null;
+    }
+    
+    // Stop profile section listener
+    if (typeof window.profileUnsubscribe === "function") {
+        window.profileUnsubscribe();
+        window.profileUnsubscribe = null;
+    }
+    
+    // Stop call listeners and search timeout
+    if (typeof window.stopCallFeatures === "function") {
+        window.stopCallFeatures();
+    }
+    
+    // Stop chat listeners
+    if (typeof window.clearAllChatListeners === "function") {
+        window.clearAllChatListeners();
+    }
+    
+    // Stop notification listeners
+    if (typeof window.stopNotificationListeners === "function") {
+        window.stopNotificationListeners();
+    }
+    
+    // Stop feed listener
+    if (typeof window.stopFeedListener === "function") {
+        window.stopFeedListener();
+    }
+    
+    // Invalidate current session
+    activeAuthUid = null;
+    initializingAuthUid = null;
+    legalModalOpenedForUid = null;
+    
+    authRunId++;
+}
 // ========================================
 // AUTH STATE LISTENER
 // ========================================
@@ -5345,8 +5876,8 @@ if (!(blob instanceof Blob) || !blob.size) {
     throw new Error("Faayilli fe'amu sirrii miti.");
 }
 
-if (blob.size > 10 * 1024 * 1024) {
-    throw new Error("Faayilli 10 MB caaluu hin qabu.");
+if (blob.size > 25 * 1024 * 1024) {
+    throw new Error("Faayilli 25 MB caaluu hin qabu.");
 }
 
 const pathParts = filePath.split("/");
@@ -5657,10 +6188,11 @@ if (file) {
         finalType = "image";
 
         const allowedImages = [
-            "image/jpeg",
-            "image/png",
-            "image/webp"
-        ];
+    "image/jpeg",
+    "image/png",
+    "image/webp",
+    "image/gif"
+];
 
         if (!allowedImages.includes(file.type)) {
             throw new Error(
@@ -5884,6 +6416,97 @@ window.loadShortVideos=function(){const container=document.getElementById('short
                     </div>
                 </div>
             `;});container.innerHTML=htmlContent;setTimeout(()=>{window.initVideoAutoPlayObserver();},100);},(err)=>{console.error("Short Videos Snapshot Error:",err);});};
+  window.loadVideos = function () {
+
+    if (typeof window.loadShortVideos !== "function") {
+        console.error("[ORO-VIDEO] loadShortVideos hin argamne.");
+        return false;
+    }
+
+    return window.loadShortVideos();
+
+};
+function createSafeVideoCard(video, videoId) {
+
+    const card = document.createElement("div");
+    card.className = "short-video-card";
+    card.id = `video-card-${videoId}`;
+
+    const videoEl = document.createElement("video");
+
+    let safeVideoURL = "";
+
+    try {
+        const parsed = new URL(video.videoUrl);
+
+        if (parsed.protocol === "https:") {
+            safeVideoURL = parsed.href;
+        }
+    } catch {
+        return null;
+    }
+
+    videoEl.src = safeVideoURL;
+    videoEl.loop = true;
+    videoEl.playsInline = true;
+    videoEl.preload = "metadata";
+
+    const overlay = document.createElement("div");
+    overlay.className = "video-overlay";
+
+    const info = document.createElement("div");
+    info.className = "video-info";
+
+    const username = document.createElement("b");
+    username.textContent =
+        "@" + String(video.userName || "oro_user");
+
+    const caption = document.createElement("p");
+    caption.textContent =
+        String(video.caption || "");
+
+    info.append(username, caption);
+
+    const actions = document.createElement("div");
+    actions.className = "video-actions";
+
+    const likeButton = document.createElement("button");
+
+    likeButton.type = "button";
+    likeButton.textContent =
+        `❤️ ${Number(video.likesCount) || 0}`;
+
+    likeButton.addEventListener("click", () => {
+        window.toggleLikeVideo(videoId);
+    });
+
+    const shareButton = document.createElement("button");
+
+    shareButton.type = "button";
+    shareButton.textContent = "↪️";
+
+    shareButton.addEventListener("click", () => {
+
+        if (typeof window.shareVideo === "function") {
+
+            window.shareVideo(
+                videoId,
+                String(video.caption || ""),
+                safeVideoURL
+            );
+
+        }
+
+    });
+
+    actions.append(likeButton, shareButton);
+
+    overlay.append(info, actions);
+
+    card.append(videoEl, overlay);
+
+    return card;
+}
 // ================================================
 // ORO-CONNECT — PRODUCTION REACTION ENGINE
 // FIRESTORE TRANSACTION + NOTIFICATION
@@ -5928,13 +6551,14 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
         }
 
         // 3. Validate file size
-        const MAX_SIZE = 100 * 1024 * 1024;
-        const MAX_DURATION = 600;
+   const MAX_SIZE = 10 * 1024 * 1024;
 
-        if (file.size === 0 || file.size > MAX_SIZE) {
-            alert("Viidiyoon 100 MB ol ta'uu hin qabu!");
-            return;
-        }
+const MAX_DURATION = 600;
+
+if (file.size === 0 || file.size > MAX_SIZE) {
+alert("Viidiyoon 10 MB ol ta'uu hin qabu!");
+return;
+}
 
         // 4. Read video duration
         const duration = await new Promise((resolve, reject) => {
@@ -6015,8 +6639,8 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
                 : Date.now() + "_" +
                   Math.random().toString(36).slice(2);
 
-        const filePath =
-            `short_videos/${user.uid}/${videoId}_${uniqueName}.${extension}`;
+       const filePath =
+`videos/${user.uid}/${videoId}_${uniqueName}.${extension}`;
 
         uploadClient = client;
 
@@ -6083,6 +6707,8 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
 
             category: "long",
             duration: duration,
+            privacy: "public",
+            status: "active",
             fileSize: file.size,
             mimeType: file.type,
 
@@ -6095,23 +6721,98 @@ window.uploadShortVideo = async function(fileInput, captionInput) {
             createdAt: serverTimestamp()
         };
 
-        // 11. Save video metadata to Firestore
-        await setDoc(videoRef, videoData);
+       // 11. Save video metadata to Firestore
+await setDoc(videoRef, videoData);
 
-        // Upload and Firestore save succeeded
-        uploadedFilePath = null;
 
-        // 12. Reset form
-        if (fileInput) {
-            fileInput.value = "";
+// 12. Create ORO-CONNECT VIDEO SEARCH INDEX
+
+if (
+    videoData.privacy === "public" &&
+    videoData.status === "active"
+) {
+    try {
+
+        const searchText = [
+            videoData.caption || "",
+            videoData.userName || ""
+        ]
+        .join(" ")
+        .normalize("NFKC")
+        .toLocaleLowerCase();
+
+        const words =
+            searchText.match(/[\p{L}\p{N}_]+/gu) || [];
+
+        const tokenSet = new Set();
+
+        for (const word of words) {
+
+            if (word.length < 2) continue;
+
+            tokenSet.add(word);
+
+            const prefix = word.slice(0, 15);
+
+            for (let i = 2; i <= prefix.length; i++) {
+                tokenSet.add(prefix.slice(0, i));
+            }
         }
 
-        if (captionInput) {
-            captionInput.value = "";
+        const tokens = [...tokenSet].slice(0, 250);
+
+        if (tokens.length > 0) {
+
+            const videoIndexRef = doc(
+                db,
+                "oroSearchIndex",
+                `video_${videoId}`
+            );
+
+            await setDoc(videoIndexRef, {
+
+                kind: "video",
+                sourceId: videoId,
+                ownerUid: user.uid,
+
+                title:
+                    (videoData.caption || "Video").slice(0, 200),
+
+                snippet:
+                    (videoData.caption || "").slice(0, 1000),
+
+                tokens,
+
+                visibility: "public",
+                status: "active",
+
+                ...(videoData.videoUrl
+                    ? { mediaUrl: videoData.videoUrl }
+                    : {}),
+
+                createdAt: videoData.createdAt
+
+            });
+
+            console.info(
+                "[ORO-SEARCH] Video index created:",
+                videoId
+            );
         }
 
-        alert("Viidiyoon milkaa'inaan maxxanfameera! 🎬");
+    } catch (indexError) {
 
+        console.error(
+            "[ORO-SEARCH] Video index failed:",
+            indexError
+        );
+
+    }
+}
+
+
+// Upload and Firestore save succeeded
+uploadedFilePath = null;
         // 13. Refresh short video feed
         if (typeof window.loadShortVideos === "function") {
             window.loadShortVideos();
@@ -6196,17 +6897,32 @@ window.loadShortVideos = function() {
                 const data = docSnap.data();
                 const videoId = docSnap.id;
 
-                const videoURL =
-                    data.mediaURL ||
-                    data.videoUrl ||
-                    data.mediaUrl;
+                const rawVideoURL =
+data.mediaURL ||
+data.videoUrl ||
+data.mediaUrl;
 
-                if (!videoURL) return;
+if (typeof rawVideoURL !== "string") return;
 
-                const card = document.createElement("div");
-                card.className = "short-video-card";
+let safeVideoURL;
 
-                const video = document.createElement("video");
+try {
+const parsedURL = new URL(rawVideoURL, window.location.origin);
+
+if (parsedURL.protocol !== "https:") return;
+
+safeVideoURL = parsedURL.href;
+} catch {
+console.warn("[ORO-VIDEO] Video URL invalid:", videoId);
+return;
+}
+
+const video = document.createElement("video");
+video.src = safeVideoURL;
+video.controls = true;
+video.loop = true;
+video.playsInline = true;
+video.preload = "metadata";
                 video.src = videoURL;
                 video.controls = true;
                 video.loop = true;
@@ -6363,76 +7079,202 @@ window.shareVideo = async function(videoId, caption, videoURL) {
 };
 window.validateVideoDuration=(file)=>{return new Promise((resolve,reject)=>{if(!file||!file.type.startsWith('video/')){return reject("Faayilli filatame viidiyoo sirrii miti!");}const video=document.createElement('video');video.preload='metadata';const fileURL=URL.createObjectURL(file);video.onloadedmetadata=()=>{URL.revokeObjectURL(fileURL);const durationInSeconds=video.duration;if(isNaN(durationInSeconds)){return reject("Yeroo viidiyoo kanaa gadi fageenyaan dubbisuun hin danda'amne.");}if(durationInSeconds>90){reject("Viidiyoon sekondii 90 (Daqiiqaa 1 fi Walakkaa) ol ta'uu hin qabu!");}else{console.log(`Viidiyoon mirkanaa'eera. Dheerinni: ${Math.round(durationInSeconds)} sekondii.`);resolve(durationInSeconds);}};video.onerror=()=>{URL.revokeObjectURL(fileURL);reject("Viidiyoon kun manca'eera ykn brawuzarii kanaan hin hojjetu.");};video.src=fileURL;});};
 window.saveToFirestore=async(text,mediaUrl,type,thumbnailUrl="",mediaVariants={})=>{
+
 try{
+
 const user=auth.currentUser;
+
 if(!user)throw new Error("Maaloo dura gara herrega keessanitti seenaa.");
 
-const cleanedText=(text||"").trim();
+const cleanedText=String(text||"").trim();
+
 if(!cleanedText&&!mediaUrl)throw new Error("Barreeffama ykn miidiyaa dabalaa.");
 
-const generateSearchTokens=str=>{
-const words=String(str||"").normalize("NFKC").toLocaleLowerCase().match(/[\p{L}\p{N}_]+/gu)||[];
+const normalizeSearchText=value=>
+String(value||"")
+.normalize("NFKC")
+.toLowerCase();
+
+const generateSearchTokens=(...values)=>{
+
 const tokens=new Set();
-words.forEach(word=>{
-if(word.length<2)return;
+
+for(const value of values){
+
+const words=normalizeSearchText(value)
+.match(/[\p{L}\p{N}_]+/gu)||[];
+
+for(const word of words){
+
+if(word.length<2)continue;
+
 tokens.add(word);
-for(let i=2;i<=Math.min(word.length,15);i++)tokens.add(word.slice(0,i));
-});
-return [...tokens].slice(0,250);
-};
 
-const postData={
-userId:user.uid,
-userName:user.displayName||"Fayyadamaa ORO",
-userPic:user.photoURL||"assets/img/default-profile.png",
-text:cleanedText,
-content:cleanedText,
-searchKeywords:generateSearchTokens(cleanedText),
-mediaUrl:mediaUrl||"",
-mediaUrlLow:mediaVariants.low||"",
-mediaUrlMedium:mediaVariants.medium||"",
-mediaUrlHigh:mediaVariants.high||"",
-mediaType:type||"text",
-thumbnailUrl:thumbnailUrl||"",
-createdAt:serverTimestamp(),
-reactionsCount:{like:0,love:0,haha:0,wow:0,sad:0,angry:0},
-commentsCount:0,
-sharesCount:0,
-privacy:"public",
-visibility:"public",
-isPremium:false,
-status:"active",
-reportCount:0
-};
-
-const docRef=await addDoc(collection(db,"posts"),postData);
-
-try{
-const tokens=generateSearchTokens(cleanedText);
-await addDoc(collection(db,"oroSearchIndex"),{
-kind:"post",
-sourceId:docRef.id,
-ownerUid:user.uid,
-title:cleanedText.slice(0,180)||"Post",
-snippet:cleanedText.slice(0,300),
-tokens,
-visibility:"public",
-status:"active",
-mediaUrl:mediaUrl||"",
-createdAt:serverTimestamp()
-});
-console.info("[ORO-SEARCH] Post index created:",docRef.id);
-}catch(indexError){
-console.error("[ORO-SEARCH] Post index failed:",indexError);
+for(let i=2;i<=Math.min(word.length,15);i++){
+tokens.add(word.slice(0,i));
 }
 
-console.log("[ORO-POST] Post milkaa'inaan kuufame:",docRef.id);
+}
+
+}
+
+return [...tokens].slice(0,250);
+
+};
+
+const userDoc=await getDoc(
+doc(db,"users",user.uid)
+);
+
+const userData=userDoc.exists()
+?userDoc.data()
+:{};
+
+const currentUserName=
+userData.displayName||
+userData.name||
+user.displayName||
+"Fayyadamaa ORO";
+
+const currentUserPic=
+userData.photoURL||
+userData.userPic||
+user.photoURL||
+"assets/img/default-profile.png";
+
+const postData={
+
+userId:user.uid,
+
+userName:currentUserName,
+
+userPic:currentUserPic,
+
+text:cleanedText,
+
+content:cleanedText,
+
+searchKeywords:generateSearchTokens(
+cleanedText,
+type,
+"post"
+),
+
+mediaUrl:mediaUrl||"",
+
+mediaUrlLow:mediaVariants.low||"",
+
+mediaUrlMedium:mediaVariants.medium||"",
+
+mediaUrlHigh:mediaVariants.high||"",
+
+mediaType:type||"text",
+
+thumbnailUrl:thumbnailUrl||"",
+
+createdAt:serverTimestamp(),
+
+reactionsCount:{
+like:0,
+love:0,
+haha:0,
+wow:0,
+sad:0,
+angry:0
+},
+
+commentsCount:0,
+
+sharesCount:0,
+
+privacy:"public",
+
+visibility:"public",
+
+isPremium:false,
+
+status:"active",
+
+reportCount:0
+
+};
+
+const docRef=await addDoc(
+collection(db,"posts"),
+postData
+);
+
+try{
+
+const tokens=generateSearchTokens(
+cleanedText,
+type,
+"post"
+);
+
+if(tokens.length>0){
+
+await setDoc(
+doc(db,"oroSearchIndex",docRef.id),
+{
+
+kind:"post",
+
+sourceId:docRef.id,
+
+ownerUid:user.uid,
+
+title:cleanedText.slice(0,180)||"Post",
+
+snippet:cleanedText.slice(0,300)||"Post",
+
+tokens,
+
+visibility:"public",
+
+status:"active",
+
+mediaUrl:mediaUrl||"",
+
+createdAt:serverTimestamp()
+
+}
+);
+
+console.info(
+"[ORO-SEARCH] Post index created:",
+docRef.id
+);
+
+}
+
+}catch(indexError){
+
+console.error(
+"[ORO-SEARCH] Post index failed:",
+indexError
+);
+
+}
+
+console.log(
+"[ORO-POST] Post milkaa'inaan kuufame:",
+docRef.id
+);
+
 return docRef.id;
 
 }catch(err){
-console.error("[ORO-POST] Firestore Error:",err);
+
+console.error(
+"[ORO-POST] Firestore Error:",
+err
+);
+
 throw err;
+
 }
+
 };
 window.resetUploadUI=()=>{const btn=document.getElementById('post-btn');const previewCont=document.getElementById('preview-container');const postText=document.getElementById('post-text');const mediaInput=document.getElementById('media-upload');const progressBar=document.getElementById('upload-progress-bar');const progressCont=document.getElementById('upload-progress-container');const progressPercent=document.getElementById('progress-percent');const cancelBtn=document.getElementById('cancel-upload-btn');if(btn){btn.disabled=false;btn.innerHTML='<span>Maxxansi</span>';}if(postText)postText.value="";if(mediaInput)mediaInput.value="";if(previewCont){const previewMedia=previewCont.querySelector('img, video');if(previewMedia&&previewMedia.src.startsWith('blob:')){URL.revokeObjectURL(previewMedia.src);}previewCont.style.display='none';previewCont.innerHTML='';}if(progressBar)progressBar.style.width="0%";if(progressPercent)progressPercent.innerText="0% fe'amaa jira...";if(progressCont)progressCont.style.display="none";if(cancelBtn)cancelBtn.style.display="none";currentUploadTask=null;};
 window.cancelMyUpload=()=>{if(currentUploadTask){const confirmCancel=confirm("Fe'insa kana dhiisuu barbaaddu?");if(confirmCancel){try{currentUploadTask.cancel();}catch(e){console.error("Task cancel error:",e);}window.resetUploadUI();}}};
@@ -6645,14 +7487,620 @@ window.formatCallTimestamp=function(timestamp){try{let date=null;if(timestamp&&t
 window.stopCallLogsListener=function(){if(typeof window.callLogsUnsubscribe==="function"){try{window.callLogsUnsubscribe();}catch(error){console.warn("Call logs listener cleanup error:",error);}}window.callLogsUnsubscribe=null;};
 window.loadCallLogs=function(){const container=document.getElementById("call-logs-container");if(!container)return;const currentUser=auth.currentUser;if(!currentUser){window.stopCallLogsListener();container.textContent="Dura seenuu (login) kee mirkaneessi.";container.style.textAlign="center";container.style.padding="20px";return;}window.stopCallLogsListener();const myUid=currentUser.uid;container.innerHTML=`<div style="text-align:center;padding:20px;color:gray;">Galmee bilbilaa fe'aa jira...</div>`;try{const logsQuery=query(collection(db,"callLogs"),where("participantIDs","array-contains",uid),orderBy("updatedAt","desc"),limit(50));window.callLogsUnsubscribe=onSnapshot(logsQuery,function(snapshot){if(!auth.currentUser||auth.currentUser.uid!==myUid){window.stopCallLogsListener();return;}if(snapshot.empty){container.innerHTML=`<div style="color:var(--text-main);opacity:.65;text-align:center;margin:40px auto;padding:16px;font-size:13px;">Bilbilli darbe hin jiru. 📞</div>`;return;}const sortedDocs=[...snapshot.docs].sort((a,b)=>{const dataA=a.data();const dataB=b.data();const timeA=dataA.createdAt||dataA.timestamp||dataA.updatedAt;const timeB=dataB.createdAt||dataB.timestamp||dataB.updatedAt;const dateA=timeA&&typeof timeA.toMillis==="function"?timeA.toMillis():0;const dateB=timeB&&typeof timeB.toMillis==="function"?timeB.toMillis():0;return dateB-dateA;});const fragment=document.createDocumentFragment();sortedDocs.forEach(docSnap=>{const call=docSnap.data()||{};const callerID=typeof call.callerID==="string"?call.callerID:"";const receiverID=typeof call.receiverID==="string"?call.receiverID:"";if(!callerID||!receiverID||(callerID!==myUid&&receiverID!==myUid)){return;}const isOutgoing=callerID===myUid;const targetUserId=isOutgoing?receiverID:callerID;const displayName=isOutgoing?(call.receiverName||`User_${receiverID.slice(0,4)}`):(call.callerName||`User_${callerID.slice(0,4)}`);const displayPic=window.safeCallImage(isOutgoing?call.receiverPic:call.callerPic);const timeStr=window.formatCallTimestamp(call.createdAt||call.timestamp||call.updatedAt);const status=String(call.status||"").toLowerCase();let directionLabel=isOutgoing?"↗️ Ba'e":"↙️ Seenuu";let directionColor=isOutgoing?"#20a957":"#3498db";let nameColor="var(--text-main)";if(status==="timeout"&&!isOutgoing){directionLabel="❌ Bilbila hin deebifamne";directionColor="#e74c3c";nameColor="#e74c3c";}else if(status==="rejected"){directionLabel="🚫 Didame";directionColor="#7f8c8d";}else if(status==="ended"){directionLabel+=" · Xumurame";}else if(status==="ongoing"||status==="accepted"){directionLabel+=" · Deebifame";}const callType=String(call.type||"video").toLowerCase();const isVoiceCall=callType==="voice"||callType==="audio";const card=document.createElement("div");card.className="call-log-item";card.style.cssText=`display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:var(--card-bg);color:var(--text-main);border-radius:12px;border:1px solid rgba(128,128,128,.15);margin-bottom:7px;`;const left=document.createElement("div");left.style.cssText=`display:flex;align-items:center;gap:10px;min-width:0;flex:1;`;const avatar=document.createElement("img");avatar.src=displayPic;avatar.alt="Avatar";avatar.loading="lazy";avatar.style.cssText=`width:42px;height:42px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#eee;`;avatar.onerror=function(){this.onerror=null;this.src="assets/img/default-profile.png";};const details=document.createElement("div");details.style.cssText="min-width:0;";const name=document.createElement("b");name.textContent=String(displayName);name.style.cssText=`display:block;font-size:14px;color:${nameColor};overflow-wrap:anywhere;`;const info=document.createElement("small");info.textContent=`${directionLabel} · ${isVoiceCall?"📞 Sagalee":"📹 Viidiyoo"}`;info.style.cssText=`display:block;margin-top:4px;font-size:11px;color:${directionColor};overflow-wrap:anywhere;`;details.append(name,info);left.append(avatar,details);const right=document.createElement("div");right.style.cssText=`display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0;`;const time=document.createElement("small");time.textContent=timeStr;time.style.cssText="font-size:10px;color:gray;";const callbackButton=document.createElement("button");callbackButton.type="button";callbackButton.textContent="🔄";callbackButton.title="Deebisii bilbili";callbackButton.setAttribute("aria-label",`Deebisii ${String(displayName)} bilbili`);callbackButton.style.cssText=`width:32px;height:32px;border:0;border-radius:50%;background:rgba(32,169,87,.12);cursor:pointer;font-size:16px;`;callbackButton.addEventListener("click",function(){if(!auth.currentUser){alert("Dura seenuu kee mirkaneessi.");return;}if(targetUserId===auth.currentUser.uid){alert("Ofii kee bilbiluu hin dandeessu.");return;}if(typeof window.startVideoCall!=="function"){console.error("window.startVideoCall is not defined.");alert("Sirni bilbilaa ammatti hin qophoofne.");return;}window.startVideoCall(targetUserId);});right.append(time,callbackButton);card.append(left,right);fragment.appendChild(card);});container.replaceChildren(fragment);if(!container.children.length){container.innerHTML=`<div style="text-align:center;padding:30px;color:gray;font-size:13px;">Galmeen bilbilaa sirrii ta'e hin argamne.</div>`;}},function(error){console.error("CALL LOGS ERROR CODE:",error.code);console.error("CALL LOGS ERROR MESSAGE:",error.message);alert("SABABAA: "+error.message);console.error("CALL LOGS FULL ERROR:",error);container.innerHTML=`<div style="padding:15px;color:red;">${String(error.message||error.code)}</div>`;if(error.code==="permission-denied"){container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Galmee bilbilaa argachuuf hayyamni hin jiru.Firestore Rules fi call document fields sakatta'i.</div>`;}else if(error.code==="unavailable"||error.code==="deadline-exceeded"){container.innerHTML=`<div style="text-align:center;padding:20px;color:#e67e22;font-size:13px;">Walqunnamtiin serverii yeroo ammaa hin argamu.Internet kee sakatta'i; booda irra deebi'i.</div>`;}else{container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Galmee bilbilaa fe'uun hin milkoofne.Fuula kana irra deebi'ii bani.</div>`;}});}catch(error){console.error("Call history setup error:",error);container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Sirna galmee bilbilaa jalqabuu irratti dogoggorri uumame.</div>`;}};
 window.goToCalls=function(){if(typeof window.switchSection==="function"){window.switchSection("calls-section");}window.loadCallLogs();};
-window.showNewCallModal=function(type="voice"){requestedCallType=type==="video"?"video":"voice";const title=document.getElementById("new-call-modal-title");const submit=document.getElementById("btn-submit-new-call");if(title)title.textContent=requestedCallType==="video"?"Bilbila viidiyoo haaraa":"Bilbila sagalee haaraa";if(submit)submit.textContent=requestedCallType==="video"?"Viidiyoodhaan bilbili 🎥":"Bilbili ☎";const modal=document.getElementById("new-call-modal");if(modal)modal.style.display="flex";setTimeout(()=>document.getElementById("target-user-id-input")?.focus(),60);};
+window.showNewCallModal=function(){
+
+const modal=$("new-call-modal");
+const input=$("call-user-search-input");
+const results=$("call-user-search-results");
+
+if(!modal){
+console.error("[ORO-CALL] new-call-modal hin argamne.");
+return;
+}
+
+modal.style.display="flex";
+
+if(input){
+input.value="";
+
+setTimeout(()=>{
+input.focus();
+},60);
+}
+
+if(results){
+results.replaceChildren();
+}
+
+};
 window.callUserSearchTimeout=null;
-window.searchUserToCall=function(){const searchInput=document.getElementById("search-input");const resultsContainer=document.getElementById("search-results");if(!searchInput||!resultsContainer)return;const rawQuery=searchInput.value.trim();const queryTextLower=rawQuery.toLowerCase();clearTimeout(window.callUserSearchTimeout);if(!rawQuery){resultsContainer.replaceChildren();return;}if(!auth.currentUser){resultsContainer.textContent="Dura seenuu kee mirkaneessi.";return;}window.callUserSearchTimeout=setTimeout(async function(){const requestedText=searchInput.value.trim();resultsContainer.innerHTML=`<div style="text-align:center;color:gray;padding:15px;font-size:13px;">🔍 Barbaadamaa jira...</div>`;try{let querySnapshot;const usersQuery=query(collection(db,"users"),where("userNameLower",">=",queryTextLower),where("userNameLower","<=",queryTextLower+"\uf8ff"));querySnapshot=await getDocs(usersQuery);if(querySnapshot.empty){const exactQuery=query(collection(db,"users"),where("userName","==",rawQuery));querySnapshot=await getDocs(exactQuery);}if(searchInput.value.trim()!==requestedText)return;const fragment=document.createDocumentFragment();let foundUsers=0;querySnapshot.forEach(docSnap=>{const userData=docSnap.data()||{};const userId=docSnap.id;if(!auth.currentUser||userId===auth.currentUser.uid){return;}const finalName=String(userData.userName||userData.displayName||"Fayyadamaa ORO");const finalPic=window.safeCallImage(userData.userPic||userData.photoURL);const row=document.createElement("div");row.className="user-item";row.style.cssText=`display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:var(--card-bg);color:var(--text-main);border-radius:12px;margin-bottom:8px;border:1px solid rgba(128,128,128,.15);`;const identity=document.createElement("div");identity.style.cssText=`display:flex;align-items:center;gap:10px;min-width:0;flex:1;`;const avatar=document.createElement("img");avatar.src=finalPic;avatar.alt="Avatar";avatar.loading="lazy";avatar.style.cssText=`width:40px;height:40px;border-radius:50%;object-fit:cover;flex-shrink:0;`;avatar.onerror=function(){this.onerror=null;this.src="assets/img/default-profile.png";};const name=document.createElement("b");name.textContent=finalName;name.style.cssText=`font-size:13px;overflow-wrap:anywhere;`;identity.append(avatar,name);const callButton=document.createElement("button");callButton.type="button";callButton.className="btn-call";callButton.textContent="📹 Viidiyoo";callButton.style.cssText=`padding:8px 12px;background:#20a957;color:white;border:0;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;flex-shrink:0;`;callButton.addEventListener("click",function(){if(!auth.currentUser){alert("Dura seenuu kee mirkaneessi.");return;}if(typeof window.startVideoCall!=="function"){console.error("window.startVideoCall is not defined.");alert("Sirni bilbilaa ammatti hin qophoofne.");return;}window.startVideoCall(userId);});row.append(identity,callButton);fragment.appendChild(row);foundUsers++;});if(searchInput.value.trim()!==requestedText)return;resultsContainer.replaceChildren(fragment);if(foundUsers===0){resultsContainer.innerHTML=`<div style="text-align:center;color:gray;padding:15px;font-size:13px;">Namni maqaa kanaan argame hin jiru.</div>`;}}catch(error){console.error("User search for calls failed:",error);resultsContainer.innerHTML=`<div style="text-align:center;color:#e74c3c;padding:15px;font-size:13px;">Barbaaduun hin milkoofne. Internet, Firestore Rules fi userNameLower field sakatta'i.</div>`;}},400);};/* ========================================================= CLOSE CALL MODAL ========================================================= */
-window.closeNewCallModal=function(){const modal=document.getElementById("new-call-modal");const input=document.getElementById("target-user-id-input");if(modal)modal.style.display="none";if(input)input.value="";};
+window.searchUserToCall = function () {
+
+    const searchInput = document.getElementById(
+        "call-user-search-input"
+    );
+
+    const resultsContainer = document.getElementById(
+        "call-user-search-results"
+    );
+
+    if (!searchInput || !resultsContainer) return;
+
+    const rawQuery = searchInput.value.trim();
+    const currentQuery = rawQuery.toLowerCase();
+
+    clearTimeout(window.callUserSearchTimeout);
+
+    // Search request duraanii invalidate godhi.
+    window.callUserSearchRequest =
+        (window.callUserSearchRequest || 0) + 1;
+
+    const requestId = window.callUserSearchRequest;
+
+    if (!rawQuery) {
+        resultsContainer.replaceChildren();
+        return;
+    }
+
+    if (!auth.currentUser) {
+        resultsContainer.textContent =
+            "Dura seenuu kee mirkaneessi.";
+        return;
+    }
+
+    resultsContainer.innerHTML = `
+        <div style="text-align:center;padding:15px;color:gray;">
+            🔍 Barbaadamaa jira...
+        </div>
+    `;
+
+    window.callUserSearchTimeout = setTimeout(async () => {
+
+        try {
+
+            const currentUserId = auth.currentUser?.uid;
+
+            if (!currentUserId) {
+                resultsContainer.textContent =
+                    "Dura seenuu kee mirkaneessi.";
+                return;
+            }
+
+            // Username fi display name prefix search.
+            const searchQueries = [
+
+                query(
+                    collection(db, "users"),
+                    where("userNameLower", ">=", currentQuery),
+                    where(
+                        "userNameLower",
+                        "<=",
+                        currentQuery + "\uf8ff"
+                    ),
+                    limit(20)
+                ),
+
+                query(
+                    collection(db, "users"),
+                    where("displayNameLower", ">=", currentQuery),
+                    where(
+                        "displayNameLower",
+                        "<=",
+                        currentQuery + "\uf8ff"
+                    ),
+                    limit(20)
+                )
+
+            ];
+
+            const snapshots = await Promise.all(
+                searchQueries.map(q => getDocs(q))
+            );
+
+            // Search haaraan yoo jalqabame bu'aa duraanii dhiisi.
+            if (
+                requestId !== window.callUserSearchRequest ||
+                searchInput.value.trim().toLowerCase() !== currentQuery
+            ) {
+                return;
+            }
+
+            const usersMap = new Map();
+
+            snapshots.forEach(snapshot => {
+
+                snapshot.forEach(docSnap => {
+
+                    const userId = docSnap.id;
+
+                    if (userId === currentUserId) return;
+
+                    usersMap.set(userId, {
+                        id: userId,
+                        data: docSnap.data() || {}
+                    });
+
+                });
+
+            });
+
+            const users = Array.from(usersMap.values());
+
+            const fragment = document.createDocumentFragment();
+
+            users.forEach(user => {
+
+                const userId = user.id;
+                const userData = user.data;
+
+                const finalName = String(
+                    userData.displayName ||
+                    userData.userName ||
+                    "Fayyadamaa ORO"
+                );
+
+                const finalUsername = String(
+                    userData.userName || ""
+                );
+
+                const finalPic = window.safeCallImage(
+                    userData.userPic || userData.photoURL
+                );
+
+                const row = document.createElement("div");
+
+                row.className = "user-item";
+
+                row.style.cssText = `
+                    display:flex;
+                    align-items:center;
+                    justify-content:space-between;
+                    gap:10px;
+                    padding:12px;
+                    background:var(--card-bg);
+                    color:var(--text-main);
+                    border-radius:12px;
+                    margin-bottom:8px;
+                    border:1px solid rgba(128,128,128,.15);
+                `;
+
+                const identity = document.createElement("div");
+
+                identity.style.cssText = `
+                    display:flex;
+                    align-items:center;
+                    gap:10px;
+                    min-width:0;
+                    flex:1;
+                `;
+
+                const avatar = document.createElement("img");
+
+                avatar.src = finalPic;
+                avatar.alt = "Avatar";
+                avatar.loading = "lazy";
+
+                avatar.style.cssText = `
+                    width:40px;
+                    height:40px;
+                    border-radius:50%;
+                    object-fit:cover;
+                    flex-shrink:0;
+                `;
+
+                avatar.onerror = function () {
+                    this.onerror = null;
+                    this.src =
+                        "assets/img/default-profile.png";
+                };
+
+                const nameBox = document.createElement("div");
+
+                nameBox.style.cssText = `
+                    min-width:0;
+                    display:flex;
+                    flex-direction:column;
+                    gap:3px;
+                `;
+
+                const name = document.createElement("b");
+
+                name.textContent = finalName;
+
+                name.style.cssText = `
+                    font-size:13px;
+                    overflow-wrap:anywhere;
+                `;
+
+                nameBox.appendChild(name);
+
+                if (finalUsername) {
+
+                    const username = document.createElement("small");
+
+                    username.textContent = "@" + finalUsername;
+
+                    username.style.cssText = `
+                        color:gray;
+                        font-size:11px;
+                    `;
+
+                    nameBox.appendChild(username);
+                }
+
+                identity.append(avatar, nameBox);
+
+                const callActions = document.createElement("div");
+
+                callActions.style.cssText = `
+                    display:flex;
+                    align-items:center;
+                    gap:7px;
+                    flex-shrink:0;
+                `;
+
+                // VOICE CALL
+                const voiceButton = document.createElement("button");
+
+                voiceButton.type = "button";
+                voiceButton.className = "btn-call oro-voice-call-btn";
+                voiceButton.textContent = "☎ Sagalee";
+
+                voiceButton.style.cssText = `
+                    padding:8px 10px;
+                    background:#20a957;
+                    color:white;
+                    border:0;
+                    border-radius:8px;
+                    cursor:pointer;
+                    font-size:12px;
+                    font-weight:700;
+                `;
+
+                voiceButton.addEventListener("click", async () => {
+
+                    if (!auth.currentUser) {
+                        notify("Dura seenuu kee mirkaneessi.");
+                        return;
+                    }
+
+                    if (
+                        typeof window.startVoiceCall !== "function"
+                    ) {
+                        notify(
+                            "Sirni bilbila sagalee hin qophoofne."
+                        );
+                        return;
+                    }
+
+                    voiceButton.disabled = true;
+
+                    try {
+
+                        window.closeNewCallModal();
+
+                        await window.startVoiceCall(
+                            userId,
+                            finalName
+                        );
+
+                    } catch (error) {
+
+                        console.error(
+                            "[ORO-CALL] Voice call failed:",
+                            error
+                        );
+
+                        notify("Bilbilli sagalee hin milkoofne.");
+
+                    } finally {
+                        voiceButton.disabled = false;
+                    }
+
+                });
+
+                // VIDEO CALL
+                const videoButton = document.createElement("button");
+
+                videoButton.type = "button";
+                videoButton.className = "btn-call oro-video-call-btn";
+                videoButton.textContent = "📹 Video";
+
+                videoButton.style.cssText = `
+                    padding:8px 10px;
+                    background:#2878e8;
+                    color:white;
+                    border:0;
+                    border-radius:8px;
+                    cursor:pointer;
+                    font-size:12px;
+                    font-weight:700;
+                `;
+
+                videoButton.addEventListener("click", async () => {
+
+                    if (!auth.currentUser) {
+                        notify("Dura seenuu kee mirkaneessi.");
+                        return;
+                    }
+
+                    if (
+                        typeof window.startVideoCall !== "function"
+                    ) {
+                        notify(
+                            "Sirni bilbila viidiyoo hin qophoofne."
+                        );
+                        return;
+                    }
+
+                    videoButton.disabled = true;
+
+                    try {
+
+                        window.closeNewCallModal();
+
+                        await window.startVideoCall(
+                            userId,
+                            finalName
+                        );
+
+                    } catch (error) {
+
+                        console.error(
+                            "[ORO-CALL] Video call failed:",
+                            error
+                        );
+
+                        notify("Bilbilli viidiyoo hin milkoofne.");
+
+                    } finally {
+                        videoButton.disabled = false;
+                    }
+
+                });
+
+                callActions.append(
+                    voiceButton,
+                    videoButton
+                );
+
+                row.append(
+                    identity,
+                    callActions
+                );
+
+                fragment.appendChild(row);
+
+            });
+
+            if (
+                requestId !== window.callUserSearchRequest
+            ) {
+                return;
+            }
+
+            resultsContainer.replaceChildren(fragment);
+
+            if (users.length === 0) {
+
+                resultsContainer.innerHTML = `
+                    <div style="text-align:center;color:gray;padding:15px;font-size:13px;">
+                        Namni maqaa kanaan argame hin jiru.
+                    </div>
+                `;
+
+            }
+
+        } catch (error) {
+
+            if (
+                requestId !== window.callUserSearchRequest
+            ) {
+                return;
+            }
+
+            console.error(
+                "[ORO-CALL] User search failed:",
+                error
+            );
+
+            resultsContainer.innerHTML = `
+                <div style="text-align:center;color:#e74c3c;padding:15px;font-size:13px;">
+                    Barbaaduun hin milkoofne.
+                    Firestore Rules fi userNameLower /
+                    displayNameLower fields sakatta'i.
+                </div>
+            `;
+
+        }
+
+    }, 400);
+
+};
+document.addEventListener("DOMContentLoaded", () => {
+
+    const searchInput = document.getElementById(
+        "call-user-search-input"
+    );
+
+    if (
+        searchInput &&
+        !searchInput.dataset.callSearchBound
+    ) {
+
+        searchInput.dataset.callSearchBound = "true";
+
+        searchInput.addEventListener(
+            "input",
+            window.searchUserToCall
+        );
+
+    }
+
+});
+/* ========================================================= CLOSE CALL MODAL ========================================================= */
+window.closeNewCallModal = function () {
+const modal = document.getElementById("new-call-modal");
+const input = document.getElementById("call-user-search-input");
+const results = document.getElementById("call-user-search-results");
+
+clearTimeout(window.callUserSearchTimeout);
+
+if (modal) modal.style.display = "none";
+if (input) input.value = "";
+if (results) results.replaceChildren();
+};
 /* ========================================================= CLEANUP ON SIGN OUT ========================================================= */
 window.stopCallFeatures=function(){window.stopCallLogsListener();clearTimeout(window.callUserSearchTimeout);window.callUserSearchTimeout=null;};
-window.loadUserProfile=async function(){const user=auth.currentUser;if(!user)return;if(window.profileUnsubscribe){window.profileUnsubscribe();window.profileUnsubscribe=null;}try{const userDocRef=doc(db,"users",user.uid);window.profileUnsubscribe=onSnapshot(userDocRef,(userDoc)=>{if(userDoc.exists()){const userData=userDoc.data();if(document.getElementById('user-display-name'))document.getElementById('user-display-name').innerText=userData.displayName||userData.userName||"Fayyadamaa ORO";if(document.getElementById('user-display-email'))document.getElementById('user-display-email').innerText=userData.email||user.email;if(document.getElementById('user-display-username'))document.getElementById('user-display-username').innerText=userData.username?`@${userData.username}`:`@user_${user.uid.substring(0,5)}`;if(document.getElementById('user-display-bio'))document.getElementById('user-display-bio').innerText=userData.bio||"Hi! I am using this amazing ORO app. 🌟";if(document.getElementById('user-prof-pic'))document.getElementById('user-prof-pic').src=userData.photoURL||userData.userPic||'assets/img/default-profile.png';if(document.getElementById('user-followers-count'))document.getElementById('user-followers-count').innerText=userData.followersCount||0;if(document.getElementById('user-following-count'))document.getElementById('user-following-count').innerText=userData.followingCount||0;}});}catch(error){console.error(error);}};
-document.addEventListener("DOMContentLoaded",()=>{const btnSubmit=document.getElementById('btn-submit-new-call');if(btnSubmit){btnSubmit.onclick=function(){const targetUserID=document.getElementById('target-user-id-input').value.trim();if(!targetUserID){alert("Maaloo, User ID nama bilbiltuufii galchi!");return;}window.closeNewCallModal();window.startVideoCall(targetUserID);};}});
+window.loadUserProfile = async function () {
+
+const user = auth.currentUser;
+
+if (!user) {
+if (typeof window.profileUnsubscribe === "function") {
+window.profileUnsubscribe();
+window.profileUnsubscribe = null;
+}
+return;
+}
+
+// Listener duraanii dhaabi.
+if (typeof window.profileUnsubscribe === "function") {
+window.profileUnsubscribe();
+window.profileUnsubscribe = null;
+}
+
+// UID yeroo jalqabaatti qabsiisi.
+const uid = user.uid;
+
+try {
+
+const userDocRef = doc(db, "users", uid);
+
+window.profileUnsubscribe = onSnapshot(
+userDocRef,
+
+(userDoc) => {
+
+// User jijjiirame yoo ta'e, odeeffannoo duraanii hin agarsiisin.
+if (
+!auth.currentUser ||
+auth.currentUser.uid !== uid
+) {
+return;
+}
+
+if (!userDoc.exists()) {
+console.warn(
+"[ORO-PROFILE] User profile document hin jiru:",
+uid
+);
+return;
+}
+
+const userData = userDoc.data();
+
+const displayName =
+userData.displayName ||
+userData.userName ||
+"Fayyadamaa ORO";
+
+const email =
+userData.email ||
+user.email ||
+"";
+
+const username =
+userData.username
+? `@${userData.username}`
+: `@user_${uid.substring(0, 5)}`;
+
+const bio =
+userData.bio ||
+"Hi! I am using this amazing ORO app. 🌟";
+
+const photoURL =
+userData.photoURL ||
+userData.userPic ||
+"assets/img/default-profile.png";
+
+const followersCount =
+Number(userData.followersCount) || 0;
+
+const followingCount =
+Number(userData.followingCount) || 0;
+
+const nameElement =
+document.getElementById("user-display-name");
+
+if (nameElement) {
+nameElement.innerText = displayName;
+}
+
+const emailElement =
+document.getElementById("user-display-email");
+
+if (emailElement) {
+emailElement.innerText = email;
+}
+
+const usernameElement =
+document.getElementById("user-display-username");
+
+if (usernameElement) {
+usernameElement.innerText = username;
+}
+
+const bioElement =
+document.getElementById("user-display-bio");
+
+if (bioElement) {
+bioElement.innerText = bio;
+}
+
+const photoElement =
+document.getElementById("user-prof-pic");
+
+if (photoElement) {
+photoElement.src = photoURL;
+}
+
+const followersElement =
+document.getElementById("user-followers-count");
+
+if (followersElement) {
+followersElement.innerText = followersCount;
+}
+
+const followingElement =
+document.getElementById("user-following-count");
+
+if (followingElement) {
+followingElement.innerText = followingCount;
+}
+
+},
+
+(error) => {
+
+console.error(
+"[ORO-PROFILE] Profile listener error:",
+error
+);
+
+}
+);
+
+} catch (error) {
+
+console.error(
+"[ORO-PROFILE] Profile loading error:",
+error
+);
+
+}
+};
+
 /* ORO VOICE — POST INITIALIZATION CHECK */
 console.log("[ORO VOICE] Initialized:",{startRecording:typeof window.startRecording,stopRecording:typeof window.stopRecording,handleSendVoiceMessage:typeof window.handleSendVoiceMessage,cancelRecording:typeof window.cancelRecording,mediaDevices:!!navigator.mediaDevices,getUserMedia:!!navigator.mediaDevices?.getUserMedia,MediaRecorder:typeof window.MediaRecorder,secureContext:window.isSecureContext});
 window.loadUserProfile=loadUserProfile;
@@ -6976,51 +8424,160 @@ window.loadSuggestions=(myFollowing=[],blockedIds=new Set())=>{const suggestionL
                         </div>
                     </div>`;
 count++;}});if(htmlContent.trim()===""){suggestionList.innerHTML="<p style='text-align:center; padding:15px; font-size:12px; color:gray;'>Dhiyeessiin haaraan hin argamne.</p>";}else{suggestionList.innerHTML=htmlContent;}};if(cachedSuggestionsSnap){updateSuggestionsUI(cachedSuggestionsSnap);return;}if(typeof window.suggestionsUnsubscribe==='function'){window.suggestionsUnsubscribe();window.suggestionsUnsubscribe=null;}const qSuggestions=query(collection(db,"users"),limit(40));window.suggestionsUnsubscribe=onSnapshot(qSuggestions,(snap)=>{cachedSuggestionsSnap=snap.docs;updateSuggestionsUI(cachedSuggestionsSnap);},(err)=>{console.error("Suggestions realtime error:",err);});};
-let activeChatUnsubscribe=null;
-let statusUnsubscribe=null;
-window.monitorUserPresence=()=>{const currentUser=auth.currentUser;if(!currentUser)return;const userStatusRef=doc(db,"users",currentUser.uid);updateDoc(userStatusRef,{isOnline:true,lastSeen:serverTimestamp()});document.addEventListener('visibilitychange',()=>{const isVisible=document.visibilityState==='visible';if(isVisible){updateDoc(userStatusRef,{isOnline:true,lastSeen:serverTimestamp()});}else{updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()});}});window.addEventListener('pagehide',()=>{updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()});});window.addEventListener('online',()=>updateDoc(userStatusRef,{isOnline:true}));window.addEventListener('offline',()=>updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()}));};
+window.__ORO_PRESENCE_CLEANUP =
+window.__ORO_PRESENCE_CLEANUP || null;
+
+window.monitorUserPresence = () => {
+
+const currentUser = auth.currentUser;
+
+if (!currentUser) return false;
+
+// Listener duraanii haqi.
+if (typeof window.__ORO_PRESENCE_CLEANUP === "function") {
+window.__ORO_PRESENCE_CLEANUP();
+window.__ORO_PRESENCE_CLEANUP = null;
+}
+
+const uid = currentUser.uid;
+const userStatusRef = doc(db, "users", uid);
+
+const updatePresence = async (isOnline) => {
+
+if (auth.currentUser?.uid !== uid) return;
+
+try {
+await updateDoc(userStatusRef, {
+isOnline,
+lastSeen: serverTimestamp()
+});
+} catch (error) {
+console.error("[ORO-PRESENCE]", error);
+}
+};
+
+const onVisibilityChange = () => {
+updatePresence(
+document.visibilityState === "visible"
+);
+};
+
+const onPageHide = () => updatePresence(false);
+const onOnline = () => updatePresence(true);
+const onOffline = () => updatePresence(false);
+
+document.addEventListener(
+"visibilitychange",
+onVisibilityChange
+);
+
+window.addEventListener("pagehide", onPageHide);
+window.addEventListener("online", onOnline);
+window.addEventListener("offline", onOffline);
+
+window.__ORO_PRESENCE_CLEANUP = () => {
+
+document.removeEventListener(
+"visibilitychange",
+onVisibilityChange
+);
+
+window.removeEventListener("pagehide", onPageHide);
+window.removeEventListener("online", onOnline);
+window.removeEventListener("offline", onOffline);
+};
+
+updatePresence(true);
+
+return true;
+};
 window.ensureChatDocument = async (chatId, receiverUid) => {
-const user = auth.currentUser;
+const chatUser = auth.currentUser;
 
 if (
-!user ||
+!chatUser ||
 typeof receiverUid !== "string" ||
 !receiverUid.trim() ||
-user.uid === receiverUid.trim()
+chatUser.uid === receiverUid.trim()
 ) {
 return false;
 }
 
 receiverUid = receiverUid.trim();
 
-const participants = [user.uid, receiverUid].sort();
+const participants = [chatUser.uid, receiverUid].sort();
 const expectedChatId = participants.join("_");
 
 if (chatId !== expectedChatId) {
-console.error("[ORO CHAT] Chat ID hin sirrii.");
+console.error("[ORO CHAT] Chat ID hin sirrii:", chatId);
 return false;
 }
 
 const chatRef = doc(db, "chats", chatId);
 
+// 1. Chat duraan jiraachuu isaa ilaali.
+let chatSnap;
+
 try {
-await setDoc(chatRef, {
-participants,
-updatedAt: serverTimestamp()
-}, {
-merge: true
-});
-
-console.log("[ORO CHAT] Chat mirkanaa'e:", chatId);
-return true;
-
+chatSnap = await getDoc(chatRef);
 } catch (error) {
-console.error("[ORO CHAT] Ensure chat failed:", {
+console.error("[ORO CHAT] GET FAILED:", {
 code: error.code,
 message: error.message,
 chatId
 });
+return false;
+}
 
+// 2. Chat duraan jira yoo ta'e.
+if (chatSnap.exists()) {
+const existingParticipants = chatSnap.data()?.participants;
+
+if (
+!Array.isArray(existingParticipants) ||
+existingParticipants.length !== 2 ||
+!participants.every(uid =>
+existingParticipants.includes(uid)
+)
+) {
+console.error("[ORO CHAT] Participants wal hin simne.");
+return false;
+}
+
+try {
+await updateDoc(chatRef, {
+updatedAt: serverTimestamp()
+});
+
+return true;
+
+} catch (error) {
+console.error("[ORO CHAT] UPDATE FAILED:", {
+code: error.code,
+message: error.message,
+chatId
+});
+return false;
+}
+}
+
+// 3. Chat hin jiru yoo ta'e haaraa uumi.
+try {
+await setDoc(chatRef, {
+participants,
+updatedAt: serverTimestamp()
+});
+
+console.log("[ORO CHAT] Chat haaraan uumame:", chatId);
+return true;
+
+} catch (error) {
+console.error("[ORO CHAT] CREATE FAILED:", {
+code: error.code,
+message: error.message,
+chatId,
+participants
+});
 return false;
 }
 };
@@ -7506,7 +9063,28 @@ try{if(auth.currentUser?.uid===myUid&&typeof window.sendNotification==="function
 console.log("[ORO VOICE] Voice message sent:",{messageId:messageRef.id,expiresAt,storagePath:uploaded.path});return true;}catch(error){console.error("[ORO VOICE] Send failed:",{code:error?.code,message:error?.message,name:error?.name});// REMOVE UPLOADED VOICE IF FIRESTORE SAVE FAILED
 if(uploadedVoicePath){try{const client=window.supabaseClient||supabaseClient;const {error:deleteError}=await client.storage.from("Oro-private").remove([uploadedVoicePath]);if(deleteError){throw deleteError;}}catch(cleanupError){console.error("[ORO VOICE] Storage cleanup failed:",cleanupError);}}alert("Sagalee erguun hin milkoofne: "+(error?.message||error?.code||"Dogoggorri hin beekamne uumame."));return false;}};function renderMessage(chatId,msgId,msgData){if(!auth.currentUser||!msgData)return"";const myUid=auth.currentUser.uid;const isMine=msgData.senderId===myUid;// HTML escape
 const escapeHTML=(value)=>String(value??"").replace(/[&<>"']/g,char=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#039;"})[char]);// URL validation: only HTTP/HTTPS
-const safeURL=(value)=>{try{const url=new URL(String(value||""),window.location.origin);if(!["http:","https:"].includes(url.protocol)){return"";}return escapeHTML(url.href);}catch{return"";}};// Timestamp
+const safeURL = (value) => {
+try {
+const url = new URL(String(value || ""));
+
+if (url.protocol !== "https:") {
+return "";
+}
+
+const allowedHosts = [
+"ojaqaottdprddruulien.supabase.co"
+];
+
+if (!allowedHosts.includes(url.hostname)) {
+return "";
+}
+
+return escapeHTML(url.href);
+
+} catch {
+return "";
+}
+};// Timestamp
 let time="";try{const timestamp=msgData.timestamp;let date;if(timestamp?.toDate){date=timestamp.toDate();}else if(timestamp?.seconds){date=new Date(timestamp.seconds*1000);}else if(timestamp){date=new Date(timestamp);}else{date=new Date();}time=!isNaN(date.getTime())?date.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"}):"";}catch{time="";}const safeText=escapeHTML(msgData.text||"");const searchText=escapeHTML([msgData.text||"",msgData.fileName||"",msgData.type||"",msgData.mimeType||"",msgData.mediaName||""].join(" ").toLowerCase());const mediaURL=safeURL(msgData.mediaUrl||msgData.audioUrl);const messageType=String(msgData.type||"text").toLowerCase();// Default text content
 let contentHTML=`<p style="margin:0;padding:0;font-size:0.95rem;line-height:1.5;word-break:break-word;white-space:pre-wrap;color:white;">${safeText}</p>`;// Media content
 if(mediaURL){if(messageType==="sticker"){contentHTML=`<img src="${mediaURL}" alt="Animated sticker" loading="lazy" style="display:block;width:auto;max-width:180px;max-height:180px;object-fit:contain;border-radius:12px;">`;}else if(messageType==="image"){contentHTML=`<a href="${mediaURL}" target="_blank" rel="noopener noreferrer"><img src="${mediaURL}" alt="Image" loading="lazy" style="display:block;max-width:100%;max-height:240px;border-radius:12px;margin-bottom:5px;object-fit:cover;"></a>${safeText?`<p style="color:white;margin:5px 0 0;">${safeText}</p>`:""}`;}else if(messageType==="video"){contentHTML=`<video src="${mediaURL}" controls preload="metadata" playsinline style="display:block;max-width:100%;max-height:240px;border-radius:12px;margin-bottom:5px;"></video>${safeText?`<p style="color:white;margin:5px 0 0;">${safeText}</p>`:""}`;}else if(messageType==="voice"||messageType==="audio"){contentHTML=`<audio src="${mediaURL}" controls preload="metadata" style="width:100%;max-width:260px;margin-bottom:5px;"></audio>${safeText&&safeText!=="🎵 Voice message"?`<p style="color:white;margin:5px 0 0;">${safeText}</p>`:""}`;}else if(messageType==="document"||messageType==="file"){contentHTML=`<div style="display:flex;align-items:center;gap:10px;background:rgba(0,0,0,0.2);padding:10px;border-radius:8px;"><span style="font-size:24px;">📄</span><div style="flex:1;min-width:0;"><p style="margin:0;font-size:0.85rem;color:white;overflow-wrap:anywhere;">${safeText||"Faayilii"}</p></div><a href="${mediaURL}" target="_blank" rel="noopener noreferrer" style="color:#64b5f6;text-decoration:none;font-weight:bold;font-size:0.85rem;">Fudi</a></div>`;}}// Message status
@@ -8293,25 +9871,72 @@ window.sendMessageTrigger=async()=>{
         return false;
     }catch(error){console.error("[ORO-MESSAGE] Send trigger error:",error);return false;}finally{oroMessageSending=false;if(sendButton){sendButton.disabled=false;}}
 };
-window.setTypingStatus=async function(chatId,status){
-    const currentUser=auth.currentUser;
-    if(!currentUser||typeof chatId!=="string"){return false;}
-    const safeChatId=chatId.trim();
-    if(!safeChatId)return false;
-    try{
-        const chatRef=doc(db,"chats",safeChatId);
-        // Chat document mirkaneessi
-        const chatSnap=await getDoc(chatRef);
-        if(!chatSnap.exists()){console.warn("[ORO-TYPING] Chat document hin jiru:",safeChatId);return false;}
-        const chatData=chatSnap.data()||{};
-        // User chat participant ta'uu mirkaneessi
-        if(!Array.isArray(chatData.participants)||!chatData.participants.includes(currentUser.uid)){console.warn("[ORO-TYPING] User chat kana keessatti hin hirmaatu.");return false;}
-        // Auth yeroo operation mirkaneessi
-        if(auth.currentUser?.uid!==currentUser.uid){return false;}
-        // Typing status update
-        await updateDoc(chatRef,{[`typingStatus.${currentUser.uid}`]:Boolean(status)});
-        return true;
-    }catch(error){console.error("[ORO-TYPING] Typing status update error:",{code:error?.code,message:error?.message,chatId:safeChatId});return false;}
+window.setTypingStatus = async function(chatId, status) {
+const typingUser = auth.currentUser;
+
+if (!typingUser || typeof chatId !== "string") {
+return false;
+}
+
+const safeChatId = chatId.trim();
+if (!safeChatId) return false;
+
+try {
+const chatRef = doc(db, "chats", safeChatId);
+
+let chatSnap;
+
+try {
+chatSnap = await getDoc(chatRef);
+} catch (error) {
+console.error("[ORO-TYPING] GET FAILED:", {
+code: error?.code,
+message: error?.message,
+chatId: safeChatId
+});
+return false;
+}
+
+if (!chatSnap.exists()) {
+console.warn("[ORO-TYPING] Chat document hin jiru:", safeChatId);
+return false;
+}
+
+const chatData = chatSnap.data() || {};
+
+if (
+!Array.isArray(chatData.participants) ||
+!chatData.participants.includes(typingUser.uid)
+) {
+console.warn("[ORO-TYPING] User chat kana keessatti hin hirmaatu.");
+return false;
+}
+
+if (auth.currentUser?.uid !== typingUser.uid) {
+return false;
+}
+
+try {
+await updateDoc(chatRef, {
+[`typingStatus.${typingUser.uid}`]: Boolean(status)
+});
+
+return true;
+
+} catch (error) {
+console.error("[ORO-TYPING] UPDATE FAILED:", {
+code: error?.code,
+message: error?.message,
+chatId: safeChatId,
+uid: typingUser.uid
+});
+return false;
+}
+
+} catch (error) {
+console.error("[ORO-TYPING] Unexpected error:", error);
+return false;
+}
 };
 window.closeChatWindow=async()=>{
     const chatId=window.activeChatId;
@@ -8469,14 +10094,78 @@ window.openChat=async function(chatIdOrUserId){
     }
 };
 window.switchSection=(id,event)=>{
-    if(event){event.preventDefault();event.stopPropagation();}
-    document.querySelectorAll('.page-section').forEach(section=>{section.classList.remove('active');section.style.display='none';});
-    const targetId=id.includes('-section')?id:id+'-section';
-    const target=document.getElementById(targetId);
-    if(target){target.classList.add('active');target.style.display='block';window.scrollTo({top:0,behavior:'smooth'});}else{console.warn(`Section id='${targetId}' jedhu hin argamne.`);}
-    document.querySelectorAll('.nav-item').forEach(n=>{n.classList.remove('active');const onClickAttr=n.getAttribute('onclick');if(onClickAttr&&onClickAttr.includes(id)){n.classList.add('active');}});
-    if(window.innerWidth<=768){if(typeof window.toggleSidebar==="function"){window.toggleSidebar(true);}}
-    if(id==="notifications"&&typeof window.loadNotifications==="function"){window.loadNotifications(true);}
+
+     if(event){
+         event.preventDefault();
+         event.stopPropagation();
+     }
+
+     document.querySelectorAll('.page-section').forEach(section=>{
+         section.classList.remove('active');
+         section.style.display='none';
+     });
+
+     const targetId=id.includes('-section')?id:id+'-section';
+
+     const target = document.getElementById(targetId);
+
+if (!target) {
+console.warn(
+`[ORO-NAV] Section id='${targetId}' hin argamne.`
+);
+return;
+}
+
+// Parent page yoo jiraate, isa illee bani.
+const parentPage = target.closest(".page");
+
+if (parentPage) {
+parentPage.classList.add("active");
+parentPage.style.display = "block";
+parentPage.setAttribute("aria-hidden", "false");
+}
+
+target.classList.add("active");
+target.style.display = "block";
+target.setAttribute("aria-hidden", "false");
+
+window.scrollTo({
+top: 0,
+behavior: "smooth"
+});
+
+     document.querySelectorAll('.nav-item').forEach(n=>{
+         n.classList.remove('active');
+
+         const onClickAttr=n.getAttribute('onclick');
+
+         if(onClickAttr&&onClickAttr.includes(id)){
+             n.classList.add('active');
+         }
+     });
+
+     if(window.innerWidth<=768){
+         if(typeof window.toggleSidebar==="function"){
+             window.toggleSidebar(true);
+         }
+     }
+
+     // EXPLORE GLOBAL SEARCH
+     if(
+         (id==="explore" || targetId==="explore-section") &&
+         typeof window.initOROExploreSearch==="function"
+     ){
+         window.initOROExploreSearch();
+     }
+
+     // NOTIFICATIONS
+     if(
+         (id==="notifications" || targetId==="notifications-section") &&
+         typeof window.loadNotifications==="function"
+     ){
+         window.loadNotifications(true);
+     }
+
 };
 window.closeProfileModal=()=>{
     const profileModal=document.getElementById('profile-modal');
@@ -10057,14 +11746,16 @@ window.updateFullProfile = async function () {
         }
 
         // 5. Existing profile photo
-        let photoURL = String(
-            oldData.photoURL ||
-            oldData.userPic ||
-            oldData.photo ||
-            oldData.profilePic ||
-            user.photoURL ||
-            ""
-        );
+const previousPhotoURL = String(
+oldData.photoURL ||
+oldData.userPic ||
+oldData.photo ||
+oldData.profilePic ||
+user.photoURL ||
+""
+);
+
+let photoURL = previousPhotoURL;
 
         let photoStoragePath = oldData.photoStoragePath || "";
         let photoStorageBucket = oldData.photoStorageBucket || "";
@@ -10255,48 +11946,121 @@ window.updateFullProfile = async function () {
             }, { merge: true });
         }
 
-        // 10. Update Firebase Auth profile
-        // Auth failure should not undo successful Firestore save.
-        if (Object.keys(authUpdates).length > 0) {
-            try {
-                await updateProfile(user, authUpdates);
-            } catch (authError) {
-                console.warn(
-                    "[ORO PROFILE] Firebase Auth profile update warning:",
-                    authError
-                );
-            }
-        }
+        // // 10. Update Firebase Auth profile
+if (Object.keys(authUpdates).length > 0) {
+try {
+await updateProfile(user, authUpdates);
+await user.reload();
+} catch (authError) {
+console.warn(
+"[ORO PROFILE] Firebase Auth update warning:",
+authError
+);
+}
+}
 
-        // 11. Refresh profile images
-        if (photoURL) {
-            const cacheURL =
-                photoURL +
-                (photoURL.includes("?") ? "&" : "?") +
-                "v=" + Date.now();
+// 11. GLOBAL PROFILE PHOTO SYNCHRONIZATION
+if (photoURL) {
+const oldPhotoURL = String(
+oldData.photoURL ||
+oldData.userPic ||
+oldData.photo ||
+oldData.profilePic ||
+""
+);
 
-            const imageIds = [
-                "profile-img",
-                "user-prof-pic",
-                "my-prof-pic",
-                "view-user-pic"
-            ];
+const cacheURL =
+photoURL +
+(photoURL.includes("?") ? "&" : "?") +
+"v=" + Date.now();
 
-            imageIds.forEach(id => {
-                const img = document.getElementById(id);
+// Keep the latest profile data available globally.
+window.ORO_PROFILE_CACHE =
+window.ORO_PROFILE_CACHE || {};
 
-                if (img) {
-                    img.src = cacheURL;
-                }
-            });
+window.ORO_PROFILE_CACHE[user.uid] = {
+uid: user.uid,
+name: newName,
+displayName: newName,
+photoURL: photoURL,
+userPic: photoURL,
+updatedAt: Date.now()
+};
 
-            document
-                .querySelectorAll("[data-profile-image]")
-                .forEach(img => {
-                    img.src = cacheURL;
-                });
-        }
+// Update all known profile image elements.
+const imageIds = [
+"profile-img",
+"user-prof-pic",
+"my-prof-pic",
+"view-user-pic"
+];
 
+imageIds.forEach(id => {
+const img = document.getElementById(id);
+
+if (img) {
+img.src = cacheURL;
+}
+});
+
+// Update elements explicitly marked as profile images.
+document
+.querySelectorAll("[data-profile-image]")
+.forEach(img => {
+img.src = cacheURL;
+});
+
+// Update images associated with the current user's UID.
+document
+.querySelectorAll("[data-user-id], [data-uid]")
+.forEach(element => {
+const elementUid =
+element.getAttribute("data-user-id") ||
+element.getAttribute("data-uid");
+
+if (elementUid !== user.uid) return;
+
+if (element.tagName === "IMG") {
+element.src = cacheURL;
+}
+
+element
+.querySelectorAll?.("img")
+.forEach(img => {
+img.src = cacheURL;
+});
+});
+
+// Update visible images using the previous profile URL.
+if (oldPhotoURL && oldPhotoURL !== photoURL) {
+document.querySelectorAll("img").forEach(img => {
+const currentSrc = img.src || "";
+
+if (
+currentSrc === oldPhotoURL ||
+currentSrc.startsWith(oldPhotoURL + "?")
+) {
+img.src = cacheURL;
+}
+});
+}
+
+// Notify other ORO-CONNECT components.
+window.dispatchEvent(
+new CustomEvent("oro:profile-photo-updated", {
+detail: {
+uid: user.uid,
+photoURL: photoURL,
+userPic: photoURL,
+cacheURL: cacheURL
+}
+})
+);
+
+console.info(
+"[ORO PROFILE] Global profile photo synchronization completed."
+);
+}
         // 12. Refresh profile names
         [
             "profile-name",
@@ -10588,16 +12352,23 @@ window.loadSuggestions = async function () {
  window.__ORO_EXPLORE_REQUEST = 0;
 window.__ORO_EXPLORE_TIMER = null;
 
+window.__ORO_EXPLORE_REQUEST = window.__ORO_EXPLORE_REQUEST || 0;
+window.__ORO_EXPLORE_TIMER = window.__ORO_EXPLORE_TIMER || null;
+
 window.searchUsers = async function () {
 
     const input = document.getElementById("search-input");
     const results = document.getElementById("search-results");
     const user = auth.currentUser;
 
-    if (!input || !results || !user) return;
+    if (!input || !results) return;
+
+    if (!user) {
+        results.textContent = "Maaloo dura gara herrega keessanitti seenaa.";
+        return;
+    }
 
     const term = input.value.trim();
-
     const requestId = ++window.__ORO_EXPLORE_REQUEST;
 
     results.replaceChildren();
@@ -10607,10 +12378,10 @@ window.searchUsers = async function () {
         return;
     }
 
-    if (term.length < 2) {
-        results.textContent = "Qubee lama ol barreessi.";
-        return;
-    }
+   if (term.length < 1) {
+    results.textContent = "Maaloo maqaa ykn jecha barbaaddu galchi.";
+    return;
+}
 
     results.textContent = "Appii guutuu keessatti barbaadaa jira...";
 
@@ -10618,24 +12389,24 @@ window.searchUsers = async function () {
 
         const token = await user.getIdToken();
 
-       const response = await fetch(
-"https://oro-connect-ai.oroconnect1.workers.dev/",
-{
-method: "POST",
-headers: {
-"Content-Type": "application/json",
-"Authorization": "Bearer " + token
-},
-body: JSON.stringify({
-task: "search",
-query: term
-})
-}
-);
+        const response = await fetch(
+            "https://oro-connect-ai.oroconnect1.workers.dev/",
+            {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": "Bearer " + token
+                },
+                body: JSON.stringify({
+                    task: "search",
+                    query: term
+                })
+            }
+        );
 
         const payload = await response.json();
 
-        if (!response.ok || payload.error) {
+        if (!response.ok || payload.error || payload.success === false) {
             throw new Error(
                 payload.error?.message ||
                 payload.message ||
@@ -10652,7 +12423,11 @@ query: term
 
         const items = Array.isArray(data)
             ? data
-            : data.results || data.items || [];
+            : Array.isArray(data.results)
+                ? data.results
+                : Array.isArray(data.items)
+                    ? data.items
+                    : [];
 
         results.replaceChildren();
 
@@ -10662,123 +12437,146 @@ query: term
         }
 
         const SEARCH_GROUPS = {
-user: "👥 Fayyadamtoota",
-post: "📝 Posts",
-video: "🎬 Videos",
-story: "⭕ Stories",
-group: "👥 Groups",
-page: "📄 Pages",
-business: "🏢 Businesses",
-product: "🛍️ Products",
-event: "📅 Events",
-comment: "💬 Comments",
-hashtag: "#️⃣ Hashtags"
-};
+            user: "👥 Fayyadamtoota",
+            post: "📝 Posts",
+            video: "🎬 Videos",
+            story: "⭕ Stories",
+            group: "👥 Groups",
+            page: "📄 Pages",
+            business: "🏢 Businesses",
+            product: "🛍️ Products",
+            event: "📅 Events",
+            comment: "💬 Comments",
+            hashtag: "#️⃣ Hashtags"
+        };
 
-const groupedResults = new Map();
+        const groupedResults = new Map();
 
-for (const item of items) {
+        for (const item of items) {
 
-const kind = String(
-item.kind || item.type || "other"
-).toLowerCase().replace(/s$/, "");
+            const kind = String(
+                item.kind || item.type || "other"
+            ).toLowerCase();
 
-if (!groupedResults.has(kind)) {
-groupedResults.set(kind, []);
-}
+            if (!groupedResults.has(kind)) {
+                groupedResults.set(kind, []);
+            }
 
-groupedResults.get(kind).push(item);
-}
+            groupedResults.get(kind).push(item);
+        }
 
-for (const [kind, matching] of groupedResults) {
+        for (const [kind, matching] of groupedResults) {
 
-const section = document.createElement("section");
-section.className = "oro-search-group";
+            const section = document.createElement("section");
+            section.className = "oro-search-group";
 
-const heading = document.createElement("h3");
+            const heading = document.createElement("h3");
+            heading.textContent =
+                SEARCH_GROUPS[kind] || "🔎 Qabiyyee biroo";
 
-heading.textContent =
-SEARCH_GROUPS[kind] || "🔎 Qabiyyee biroo";
+            section.appendChild(heading);
 
-section.appendChild(heading);
+            matching.forEach(item => {
 
-matching.forEach(item => {
+                const card = document.createElement("article");
+                card.className = "oro-search-result";
 
-const card = document.createElement("article");
-card.className = "oro-search-result";
+                const title = document.createElement("strong");
+                title.textContent = String(
+                    item.title || "ORO-CONNECT"
+                );
 
-const title = document.createElement("strong");
-title.textContent = String(item.title || "ORO-CONNECT");
+                const snippet = document.createElement("p");
+                snippet.textContent = String(item.snippet || "");
 
-const snippet = document.createElement("p");
-snippet.textContent = String(item.snippet || "");
+                card.append(title, snippet);
 
-card.append(title, snippet);
+                if (item.mediaUrl) {
 
-if (item.mediaUrl) {
+                    try {
 
-try {
-const media = new URL(item.mediaUrl);
+                        const media = new URL(item.mediaUrl);
 
-if (media.protocol === "https:") {
+                        if (media.protocol === "https:") {
 
-if (
-media.pathname.match(/\.(mp4|webm|mov)$/i) ||
-kind === "video"
-) {
-const video = document.createElement("video");
-video.src = media.href;
-video.controls = true;
-video.playsInline = true;
-video.preload = "metadata";
-card.appendChild(video);
+                            if (
+                                /\.(mp4|webm|mov)$/i.test(media.pathname) ||
+                                kind === "video"
+                            ) {
 
-} else {
-const image = document.createElement("img");
-image.src = media.href;
-image.loading = "lazy";
-image.alt = "ORO-CONNECT content";
-card.appendChild(image);
-}
-}
-} catch (_) {}
-}
+                                const video = document.createElement("video");
+                                video.src = media.href;
+                                video.controls = true;
+                                video.playsInline = true;
+                                video.preload = "metadata";
 
-if (item.ownerUid || item.sourceId) {
+                                card.appendChild(video);
 
-const button = document.createElement("button");
-button.type = "button";
-button.textContent = "Ilaali";
+                            } else {
 
-button.addEventListener("click", () => {
+                                const image = document.createElement("img");
+                                image.src = media.href;
+                                image.loading = "lazy";
+                                image.alt = "ORO-CONNECT content";
 
-const uid = item.ownerUid || item.sourceId;
+                                card.appendChild(image);
+                            }
+                        }
 
-if (
-kind === "user" &&
-typeof window.viewUserProfile === "function"
-) {
-window.viewUserProfile(uid);
-return;
-}
+                    } catch (_) {}
+                }
 
-if (typeof item.openUrl === "string") {
-const url = new URL(item.openUrl, location.origin);
+                if (
+                    kind === "user" &&
+                    (item.ownerUid || item.id || item.sourceId) &&
+                    typeof window.viewUserProfile === "function"
+                ) {
 
-if (url.origin === location.origin) {
-location.href = url.href;
-}
-}
-});
+                    const button = document.createElement("button");
+                    button.type = "button";
+                    button.textContent = "Profile Ilaali";
 
-card.appendChild(button);
-}
+                    button.addEventListener("click", () => {
 
-section.appendChild(card);
-});
+                        const uid =
+                            item.ownerUid || item.id || item.sourceId;
 
-results.appendChild(section);
-}
+                        window.viewUserProfile(uid);
+                    });
+
+                    card.appendChild(button);
+                }
+
+                if (typeof item.openUrl === "string") {
+
+                    try {
+
+                        const url = new URL(
+                            item.openUrl,
+                            location.origin
+                        );
+
+                        if (url.origin === location.origin) {
+
+                            const button = document.createElement("button");
+                            button.type = "button";
+                            button.textContent = "Ilaali";
+
+                            button.addEventListener("click", () => {
+                                location.href = url.href;
+                            });
+
+                            card.appendChild(button);
+                        }
+
+                    } catch (_) {}
+                }
+
+                section.appendChild(card);
+            });
+
+            results.appendChild(section);
+        }
 
     } catch (error) {
 
@@ -10790,53 +12588,81 @@ results.appendChild(section);
             "Barbaaduun hin milkoofne. " + error.message;
     }
 };
+window.loadExplore = async function () {
 
+const input =
+document.getElementById("search-input");
 
+const results =
+document.getElementById("search-results");
+
+if (!input || !results) return false;
+
+const term = input.value.trim();
+
+if (!term) {
+results.replaceChildren();
+return true;
+}
+
+if (typeof window.searchAllContent !== "function") {
+
+console.error(
+"[ORO-EXPLORE] Global search service hin argamne."
+);
+
+return false;
+}
+
+await window.searchAllContent(term, results);
+
+return true;
+};
 // Search yeroo fayyadamaan barreessu.
 window.initOROExploreSearch = function () {
 
-    const input = document.getElementById("search-input");
+const input = document.getElementById("search-input");
 
-    if (!input || input.dataset.oroSearchReady === "true") return;
+if (!input || input.dataset.oroSearchReady === "true") return;
 
-    input.dataset.oroSearchReady = "true";
+input.dataset.oroSearchReady = "true";
 
-    input.addEventListener("input", () => {
+input.addEventListener("input", () => {
 
-        clearTimeout(window.__ORO_EXPLORE_TIMER);
+clearTimeout(window.__ORO_EXPLORE_TIMER);
 
-        if (!input.value.trim()) {
+if (!input.value.trim()) {
 
-            window.__ORO_EXPLORE_REQUEST++;
+window.__ORO_EXPLORE_REQUEST++;
 
-            document.getElementById("search-results")?.replaceChildren();
+document.getElementById("search-results")?.replaceChildren();
 
-            const results = document.getElementById("search-results");
+const results = document.getElementById("search-results");
 
-            if (results) {
-                results.textContent = "Waan barbaaddan barreessaa.";
-            }
+if (results) {
+results.textContent = "Waan barbaaddan barreessaa.";
+}
 
-            return;
-        }
+return;
+}
 
-        window.__ORO_EXPLORE_TIMER = setTimeout(
-            () => window.searchUsers(),
-            450
-        );
+window.__ORO_EXPLORE_TIMER = setTimeout(
+() => window.searchUsers(),
+450
+);
 
-    });
+});
 
 };
 
 if (document.readyState === "loading") {
-    document.addEventListener(
-        "DOMContentLoaded",
-        window.initOROExploreSearch,
-        { once: true }
-    );
+document.addEventListener(
+"DOMContentLoaded",
+window.initOROExploreSearch,
+{ once: true }
+);
 } else {
-    window.initOROExploreSearch();
+window.initOROExploreSearch();
 }
 window.viewUserProfile = async function(userId) {
     const authUser = auth.currentUser;
@@ -11167,16 +12993,39 @@ window.followingUnsubscribe = onSnapshot(
 };
 
 window.handleLogout = async () => {
-    try {
-        await signOut(auth);
-        console.log("[ORO-AUTH] Logout successful.");
-        window.showPage("login-page");
-    } catch (error) {
-        console.error("[ORO-AUTH] Logout failed:", error);
-        alert("Logout gochuun hin danda'amne. Maaloo irra deebi'ii yaali.");
-    }
-};
+try {
 
+// Presence listeners dhaabi.
+if (typeof window.__ORO_PRESENCE_CLEANUP === "function") {
+window.__ORO_PRESENCE_CLEANUP();
+window.__ORO_PRESENCE_CLEANUP = null;
+}
+
+// Listener cleanup waliigalaa.
+if (typeof window.cleanupAllListeners === "function") {
+window.cleanupAllListeners();
+}
+
+// Short video listener dhaabi.
+if (typeof window.shortVideosUnsubscribe === "function") {
+window.shortVideosUnsubscribe();
+window.shortVideosUnsubscribe = null;
+}
+
+await signOut(auth);
+
+console.log("[ORO-AUTH] Logout successful.");
+
+window.showPage("login-page");
+
+} catch (error) {
+console.error("[ORO-AUTH] Logout failed:", error);
+
+alert(
+"Logout gochuun hin danda'amne. Maaloo irra deebi'ii yaali."
+);
+}
+};
 window.togglePassVisibility = (inputId, iconEl) => {
     const passInput = document.getElementById(inputId);
     
@@ -11925,23 +13774,39 @@ window.renderMixedFeed = async function(newPosts, cont, isAppend = false) {
         String(value ?? "").replace(/[^a-zA-Z0-9_-]/g, "");
 
     const safeMediaURL = value => {
-        if (typeof value !== "string" || !value.trim()) {
-            return "";
-        }
+if (typeof value !== "string" || !value.trim()) {
+return "";
+}
 
-        try {
-            const url = new URL(value.trim(), window.location.href);
+try {
+const url = new URL(value.trim(), window.location.href);
 
-            if (!["https:", "http:", "blob:"].includes(url.protocol)) {
-                return "";
-            }
+if (url.protocol === "blob:") {
+return url.origin === window.location.origin
+? url.href
+: "";
+}
 
-            return url.href;
-        } catch (_) {
-            return "";
-        }
-    };
+if (url.protocol !== "https:") {
+return "";
+}
 
+const allowedHosts = [
+"ojaqaottdprddruulien.supabase.co"
+];
+
+if (
+url.hostname !== window.location.hostname &&
+!allowedHosts.includes(url.hostname)
+) {
+return "";
+}
+
+return url.href;
+} catch (_) {
+return "";
+}
+};
     // Support different media field names.
     const getMediaData = post => {
         const mediaObject =
@@ -12135,7 +14000,25 @@ window.renderMixedFeed = async function(newPosts, cont, isAppend = false) {
                     p.mediaUrl || p.imageUrl || p.imageURL || ""
                 );
 
-                const adLink = safeMediaURL(p.link || "");
+                const safeAdLink = value => {
+if (typeof value !== "string" || !value.trim()) {
+return "";
+}
+
+try {
+const url = new URL(value.trim());
+
+if (url.protocol !== "https:") {
+return "";
+}
+
+return url.href;
+} catch (_) {
+return "";
+}
+};
+
+const adLink = safeAdLink(p.link || "");
 
                 postWrapper.innerHTML = `
                     <div class="post-card ad-card"
@@ -12897,9 +14780,18 @@ function renderPost(postId, postData) {
         try {
             const url = new URL(value.trim(), location.href);
 
-            return ["https:", "http:"].includes(url.protocol)
-                ? url.href
-                : "";
+            if (url.protocol !== "https:") {
+return "";
+}
+
+const allowedHosts = [
+location.hostname,
+"ojaqaottdprddruulien.supabase.co"
+];
+
+return allowedHosts.includes(url.hostname)
+? url.href
+: "";
         } catch (_) {
             return "";
         }
@@ -14472,16 +16364,25 @@ window.sharePost = async (postId) => {
         }
         
     } else {
-        try {
-            await navigator.clipboard.writeText(shareUrl);
-            
-            alert("Linkii postii kooppii gooteetta!");
-            
-            await triggerShareNotification();
-            
-        } catch (error) {
-            console.error("[ORO-SHARE] Clipboard error:", error);
-        }
+try {
+if (
+navigator.clipboard &&
+typeof navigator.clipboard.writeText === "function"
+) {
+await navigator.clipboard.writeText(shareUrl);
+
+alert("Linkii postii kooppii gooteetta!");
+
+await triggerShareNotification();
+
+} else {
+window.prompt("Linkii postii kana kooppii godhi:", shareUrl);
+}
+
+} catch (error) {
+console.error("[ORO-SHARE] Clipboard error:", error);
+window.prompt("Linkii postii kana kooppii godhi:", shareUrl);
+}
     }
     
 };
@@ -16493,6 +18394,7 @@ document.addEventListener("DOMContentLoaded", () => {
 });
 
 function setupRealtimeProfile(uid){if(!uid)return;const ref=doc(db,"users",uid);if(typeof window.userProfileListener==="function")window.userProfileListener();window.userProfileListener=onSnapshot(ref,snap=>{if(!snap.exists())return;const d=snap.data(),s=d.settings||{},name=d.userName||d.displayName||"Fayyadamaa ORO",pic=d.userPic||d.photoURL;const set=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined&&v!==null)el.value=v;},text=(id,v)=>{const el=document.getElementById(id);if(el&&v!==undefined&&v!==null)el.innerText=v;},src=(id,v)=>{const el=document.getElementById(id);if(el&&v)el.src=v;};text("user-display-name",name);text("user-display-email",d.email||"...");src("user-prof-pic",pic);src("profile-img",pic);text("followers-count",d.followersCount??d.followers?.length??0);text("following-count",d.followingCount??d.following?.length??0);for(const[id,v]of Object.entries({"update-name-input":name,"basic-email-input":d.email,"basic-gender-select":d.gender,"basic-bio-textarea":d.bio,"basic-location-input":d.location,"basic-birth-input":d.birthDate,"basic-job-input":d.job,"basic-edu-select":d.education,"basic-uni-input":d.university,"basic-major-input":d.major,"basic-phone-input":d.phone,"basic-fb-input":d.facebook,"basic-tg-input":d.telegram,"post-privacy-select":s.postPrivacy||d.postPrivacy||"public","comment-privacy-select":s.commentPrivacy||d.commentPrivacy||"public","privacy-download":s.downloadPrivacy||d.downloadPrivacy||"allow","lang-select":s.appLang||d.appLang||"om","payment-method":s.paymentMethod||d.paymentMethod||"telebirr"}))set(id,v);for(const[id,key,def]of [["notify-email","notifyEmail",true],["notify-sound","notifySound",true],["screenshot-toggle","screenshotProtection",false]]){const el=document.getElementById(id);if(el)el.checked=s[key]??d[key]??def;}const ss=document.getElementById("screenshot-toggle");if(ss)document.body.style.userSelect=ss.checked?"none":"auto";},e=>console.error("Realtime fetch error:",e));}
+window.saveAllSettings = window.saveEverything;
 window.saveEverything = async () => {
 
     const user = auth.currentUser;
@@ -16639,52 +18541,102 @@ window.saveEverything = async () => {
         const batch = writeBatch(db);
 
         // Public profile.
-        batch.update(profileRef, {
+    const publicData = { ...data };
+delete publicData.settings;
 
-            ...data,
+batch.update(profileRef, {
+...publicData,
 
-            // Lakkoofsa duraan public document keessatti
-            // kuufame haqi.
-            phone: deleteField(),
-            phoneNumber: deleteField()
-        });
+"settings.postPrivacy":
+data.settings.postPrivacy,
+
+"settings.commentPrivacy":
+data.settings.commentPrivacy,
+
+"settings.downloadPrivacy":
+data.settings.downloadPrivacy,
+
+"settings.notifyEmail":
+data.settings.notifyEmail,
+
+"settings.notifySound":
+data.settings.notifySound,
+
+"settings.appLang":
+data.settings.appLang,
+
+"settings.paymentMethod":
+data.settings.paymentMethod,
+
+"settings.screenshotProtection":
+data.settings.screenshotProtection,
+
+phone: deleteField(),
+phoneNumber: deleteField()
+});
 
         // Private contact document.
-        batch.set(
-            privateContactRef,
-            {
-                phoneNumber: phoneNumber,
-                updatedAt: serverTimestamp()
-            },
-            { merge: true }
-        );
+       batch.set(
+privateContactRef,
+{
+phoneNumber: phoneNumber || deleteField(),
+updatedAt: serverTimestamp()
+},
+{ merge: true }
+);
 
         // Public fi private data atomically save godhi.
         await batch.commit();
 
-        // 3. Maqaa fuula irratti mul'atu haaromsi.
-        [
-            "user-display-name",
-            "profile-title"
-        ].forEach(id => {
+// 3. Firebase Authentication maqaa haaromsi.
+try {
 
-            const node = el(id);
+if (user.displayName !== newName) {
 
-            if (node) {
-                node.textContent = newName;
-            }
-        });
+await updateProfile(user, {
+displayName: newName
+});
 
-        // 4. Filannoo privacy UI haaromsi.
-        if (typeof window.setPhonePrivacy === "function") {
-            window.setPhonePrivacy(phonePublic);
-        }
+}
 
-        alert(
-            phonePublic
-                ? "Profile kee milkaa'inaan haaromfame. Lakkoofsi bilbilaa kee mul'ata. ✅"
-                : "Profile kee milkaa'inaan haaromfame. Lakkoofsi bilbilaa kee iccitii dha. 🔒"
-        );
+} catch (authProfileError) {
+
+console.error(
+"[ORO-AUTH] Display name sync failed:",
+authProfileError
+);
+
+alert(
+"FireStore keessatti odeeffannoon olkaa'ameera. Garuu maqaa Authentication haaromsuun hin milkoofne."
+);
+
+return;
+}
+
+// 4. Maqaa fuula irratti mul'atu haaromsi.
+[
+"user-display-name",
+"profile-title"
+].forEach(id => {
+
+const node = el(id);
+
+if (node) {
+node.textContent = newName;
+}
+
+});
+
+// 5. Filannoo privacy UI haaromsi.
+if (typeof window.setPhonePrivacy === "function") {
+window.setPhonePrivacy(phonePublic);
+}
+
+alert(
+phonePublic
+? "Profile kee milkaa'inaan haaromfame. Lakkoofsi bilbilaa kee mul'ata. ✅"
+: "Profile kee milkaa'inaan haaromfame. Lakkoofsi bilbilaa kee iccitii dha. 🔒"
+);
 
     } catch (e) {
 
@@ -16829,7 +18781,15 @@ if(window.Capacitor?.Plugins?.PrivacyScreen)window.Capacitor.Plugins.PrivacyScre
 window.addEventListener("online",()=>{alert("Interneetii deebi'eera! ✅");document.body.style.filter="none";document.getElementById("offline-notice")?.remove();});
 window.addEventListener("offline",()=>{if(document.getElementById("offline-notice"))return;const el=document.createElement("div");el.id="offline-notice";el.style.cssText="position:fixed;top:0;width:100%;background:#ff4757;color:white;text-align:center;z-index:10000;padding:10px;font-weight:bold;font-size:.9rem;box-shadow:0 2px 5px rgba(0,0,0,.2)";el.textContent="⚠️ Interneetii hin qabdu. Hojiin kee hin kuufamu!";document.body.prepend(el);});
 
-window.onscroll=()=>{if(innerHeight+scrollY>=document.body.offsetHeight-500&&typeof loadMorePosts==="function")loadMorePosts();};
+window.addEventListener("scroll", () => {
+if (
+window.innerHeight + window.scrollY >=
+document.documentElement.scrollHeight - 500 &&
+typeof window.loadMorePosts === "function"
+) {
+window.loadMorePosts();
+}
+}, { passive: true });
 
 window.submitNewAd = async () => {
     const text = document
@@ -17167,7 +19127,7 @@ bar.style.width =
 }
 );
 
-uploadedFilePath = uploaded.path;
+uploadedFilePath = uploaded?.path || filePath;
 currentStoryTask = null;
 
 if (storyUploadCancelled) {
@@ -17182,16 +19142,42 @@ if (auth.currentUser?.uid !== user.uid) {
 throw new Error("Session jijjiirame.");
 }
 
+const storyUserSnap = await getDoc(
+doc(db, "users", user.uid)
+);
+
+const storyUserData = storyUserSnap.exists()
+? storyUserSnap.data()
+: {};
+
+const currentStoryUserName =
+storyUserData.displayName ||
+storyUserData.name ||
+user.displayName ||
+"Fayyadamaa ORO";
+
+const currentStoryUserPic =
+storyUserData.photoURL ||
+storyUserData.userPic ||
+user.photoURL ||
+"https://cdn-icons-png.flaticon.com/512/149/149071.png";
+
+if (auth.currentUser?.uid !== user.uid) {
+throw new Error("Session jijjiirame.");
+}
+
+if (storyUploadCancelled) {
+throw new Error("Story upload dhaabbate.");
+}
+
 const storyCreatedAt = Timestamp.now();
 
 await addDoc(collection(db, "stories"), {
 userId: user.uid,
 uid: user.uid,
 
-userName: user.displayName || "Fayyadamaa ORO",
-
-userPic: user.photoURL ||
-"https://cdn-icons-png.flaticon.com/512/149/149071.png",
+userName: currentStoryUserName,
+userPic: currentStoryUserPic,
 
 mediaUrl: uploaded.url,
 
@@ -17205,12 +19191,14 @@ type,
 mediaType: type,
 
 createdAt: storyCreatedAt,
+
 expiresAt: Timestamp.fromMillis(
 storyCreatedAt.toMillis() + 24 * 60 * 60 * 1000
 ),
 
 status: "active"
 });
+
 uploadedFilePath = null;
 
 alert("Story'n keessan milkaa'inaan maxxanfameera! 🚀");
@@ -17390,10 +19378,15 @@ const expiryTime = expiryValue != null
                 container.appendChild(card);
             });
         },
-        error => {
-            console.error("[ORO STORIES] Snapshot Error:", error);
-        }
-    );
+error => {
+
+console.error("[ORO-STORY] Feed error:", error);
+
+container.textContent =
+"Story fe'uu hin dandeenye. Internet fi Firestore Rules sakatta'i.";
+
+}
+);
 };
 window.viewStory=(url,type)=>{document.getElementById("full-story-viewer")?.remove();const viewer=document.createElement("div");viewer.id="full-story-viewer";viewer.style.cssText="position:fixed;inset:0;background:black;z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column";viewer.innerHTML=`<div style="position:absolute;top:10px;left:5%;width:90%;height:3px;background:#444;border-radius:2px;overflow:hidden"><div id="story-progress" style="width:0;height:100%;background:white;transition:width linear"></div></div><span id="close-story" style="position:absolute;top:20px;right:20px;color:white;font-size:35px;cursor:pointer;z-index:10001">&times;</span><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">${type==="image"?`<img src="${esc(url)}" id="story-content" style="max-width:100%;max-height:100%;object-fit:contain">`:`<video src="${esc(url)}" id="story-content" autoplay playsinline style="max-width:100%;max-height:100%"></video>`}</div>`;document.body.appendChild(viewer);const progress=viewer.querySelector("#story-progress"),content=viewer.querySelector("#story-content"),close=()=>viewer.remove();viewer.querySelector("#close-story").onclick=close;if(type==="image"){setTimeout(()=>{progress.style.transitionDuration="5000ms";progress.style.width="100%";},50);setTimeout(close,5100);}else{content.onloadedmetadata=()=>{progress.style.transitionDuration=`${content.duration*1000}ms`;progress.style.width="100%";};content.onended=close;}};
 
@@ -17506,11 +19499,24 @@ border-left:4px solid ${unread ? "var(--red,#da291c)" : "transparent"};
 
 const img = document.createElement("img");
 
-img.src =
-typeof notif.fromUserPic === "string" &&
-notif.fromUserPic.trim()
-? notif.fromUserPic
-: NOTIF_DEFAULT_AVATAR;
+const rawPhoto = notif.fromUserPic;
+
+let safePhoto = NOTIF_DEFAULT_AVATAR;
+
+try {
+const photoURL = new URL(rawPhoto);
+
+if (
+photoURL.protocol === "https:" &&
+photoURL.hostname === "ojaqaottdprddruulien.supabase.co"
+) {
+safePhoto = photoURL.href;
+}
+} catch {
+// Default avatar fayyadami.
+}
+
+img.src = safePhoto;
 
 img.alt = "";
 img.loading = "lazy";
@@ -19996,7 +22002,16 @@ window.setUserOfflineManually=async userId=>{if(!userId)return;try{await set(
 );await updateDoc(doc(db,"users",userId),{isOnline:false,lastSeen:serverTimestamp()});console.log("User offline successfully.");}catch(err){console.error("Manual offline error:",err);}};
 let userStatusUnsubscribe=null;
 window.listenToUserStatus=userId=>{if(!userId)return;if(typeof userStatusUnsubscribe==="function"){userStatusUnsubscribe();userStatusUnsubscribe=null;}userStatusUnsubscribe=onSnapshot(doc(db,"users",userId),snap=>{if(!snap.exists())return;const u=snap.data(),dot=document.getElementById("header-status-dot"),status=document.getElementById("chat-status");if(u.isOnline===true){if(dot){dot.style.backgroundColor="#00b894";dot.style.boxShadow="0 0 8px #00b894";}if(status){status.innerText="Online";status.style.color="#00b894";status.style.opacity="1";}}else{if(dot){dot.style.backgroundColor="#a4b0be";dot.style.boxShadow="none";}if(status){let lastSeenText="Offline";if(u.lastSeen){const d=typeof u.lastSeen.toDate==="function"?u.lastSeen.toDate():new Date(u.lastSeen);if(!isNaN(d.getTime()))lastSeenText="Offline ("+d.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"})+")";}status.innerText=lastSeenText;status.style.color="#b0b3b8";status.style.opacity=".7";}}},err=>console.error("User status hordofuu irratti rakkoon uumame:",err));};
-export async function fetchVideoFeed(){const feed=document.getElementById("video-feed-wrapper");if(!feed)return;feed.innerHTML="<div style='color:white;text-align:center;padding-top:20px;'><i class='fa fa-spinner fa-spin'></i> Viidiyoonni fe'amaa jiru...</div>";try{const snap=await getDocs(query(collection(db,"videos"),orderBy("createdAt","desc")));feed.innerHTML="";if(snap.empty){feed.innerHTML="<p style='color:white;text-align:center;padding-top:20px;'>Viidiyoon post godhame hin jiru.</p>";return;}const fragment=document.createDocumentFragment();snap.forEach(docSnap=>{const d=docSnap.data(),id=docSnap.id,username=d.username||"oro_user",caption=d.caption||"",likes=d.likes||0,userId=d.userId||"",card=document.createElement("div");card.className="video-card";const video=document.createElement("video");video.src=d.videoUrl;video.loop=true;video.playsInline=true;video.muted=true;video.style.cssText="width:100%;height:100%;object-fit:cover;";card.appendChild(video);const overlay=document.createElement("div");overlay.className="video-details-overlay";const h3=document.createElement("h3"),link=document.createElement("a");link.href="#";link.textContent="@"+username;link.style.cssText="color:white;text-decoration:none;font-weight:700;";link.onclick=e=>{e.preventDefault();viewUserProfile(userId);};h3.appendChild(link);const p=document.createElement("p");p.textContent=caption;overlay.append(h3,p);card.appendChild(overlay);const sidebar=document.createElement("div");sidebar.className="video-sidebar-actions";const btn=document.createElement("button");btn.className=`side-icon-btn id-like-${id}`;btn.innerHTML=`<i class='fa fa-heart'></i> <span>${likes}</span>`;btn.addEventListener("click",e=>{e.stopPropagation();if(typeof window.likeVideo==="function")window.likeVideo(id,btn);});sidebar.appendChild(btn);card.appendChild(sidebar);card.addEventListener("click",()=>{if(video.paused)video.play().catch(e=>console.log("Autoplay error:",e));else video.pause();});fragment.appendChild(card);});feed.appendChild(fragment);if(typeof window.initAutoPlayObserver==="function")window.initAutoPlayObserver();}catch(error){console.error("Error fetching video feed: ",error);feed.innerHTML="<p style='color:#ff4757;text-align:center;padding-top:20px;'>Dogoggorri uumameera: "+error.message+"</p>";}}
+export async function fetchVideoFeed(){const feed =
+document.getElementById("short-videos-container");
+
+if (!feed) {
+console.error(
+"[ORO-VIDEO] short-videos-container hin argamne."
+);
+return;
+};
+feed.innerHTML="<div style='color:white;text-align:center;padding-top:20px;'><i class='fa fa-spinner fa-spin'></i> Viidiyoonni fe'amaa jiru...</div>";try{const snap=await getDocs(query(collection(db,"videos"),orderBy("createdAt","desc")));feed.innerHTML="";if(snap.empty){feed.innerHTML="<p style='color:white;text-align:center;padding-top:20px;'>Viidiyoon post godhame hin jiru.</p>";return;}const fragment=document.createDocumentFragment();snap.forEach(docSnap=>{const d=docSnap.data(),id=docSnap.id,username=d.username||"oro_user",caption=d.caption||"",likes=d.likes||0,userId=d.userId||"",card=document.createElement("div");card.className="video-card";const video=document.createElement("video");video.src=d.videoUrl;video.loop=true;video.playsInline=true;video.muted=true;video.style.cssText="width:100%;height:100%;object-fit:cover;";card.appendChild(video);const overlay=document.createElement("div");overlay.className="video-details-overlay";const h3=document.createElement("h3"),link=document.createElement("a");link.href="#";link.textContent="@"+username;link.style.cssText="color:white;text-decoration:none;font-weight:700;";link.onclick=e=>{e.preventDefault();viewUserProfile(userId);};h3.appendChild(link);const p=document.createElement("p");p.textContent=caption;overlay.append(h3,p);card.appendChild(overlay);const sidebar=document.createElement("div");sidebar.className="video-sidebar-actions";const btn=document.createElement("button");btn.className=`side-icon-btn id-like-${id}`;btn.innerHTML=`<i class='fa fa-heart'></i> <span>${likes}</span>`;btn.addEventListener("click",e=>{e.stopPropagation();if(typeof window.likeVideo==="function")window.likeVideo(id,btn);});sidebar.appendChild(btn);card.appendChild(sidebar);card.addEventListener("click",()=>{if(video.paused)video.play().catch(e=>console.log("Autoplay error:",e));else video.pause();});fragment.appendChild(card);});feed.appendChild(fragment);if(typeof window.initAutoPlayObserver==="function")window.initAutoPlayObserver();}catch(error){console.error("Error fetching video feed: ",error);feed.innerHTML="<p style='color:#ff4757;text-align:center;padding-top:20px;'>Dogoggorri uumameera: "+error.message+"</p>";}}
 </script>
 </body>
 </html>
