@@ -8072,6 +8072,7 @@ let activeChatUnsubscribe=null;
 let statusUnsubscribe=null;
 window.monitorUserPresence=()=>{const currentUser=auth.currentUser;if(!currentUser)return;const userStatusRef=doc(db,"users",currentUser.uid);updateDoc(userStatusRef,{isOnline:true,lastSeen:serverTimestamp()});document.addEventListener('visibilitychange',()=>{const isVisible=document.visibilityState==='visible';if(isVisible){updateDoc(userStatusRef,{isOnline:true,lastSeen:serverTimestamp()});}else{updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()});}});window.addEventListener('pagehide',()=>{updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()});});window.addEventListener('online',()=>updateDoc(userStatusRef,{isOnline:true}));window.addEventListener('offline',()=>updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()}));};
 window.ensureChatDocument = async (chatId, receiverUid) => {
+window.ensureChatDocument = async (chatId, receiverUid) => {
 const chatUser = auth.currentUser;
 
 if (
