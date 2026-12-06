@@ -13701,23 +13701,108 @@ function toggleSignupButtons() {
         console.warn("Checkbox ykn Button-ni 'signup-btn' hin argamne.");
     }
 }
-function resetUploadUI() {
-    const btn = document.getElementById('post-btn');
-    const loader = document.getElementById('btn-loader');
-    const progressCont = document.getElementById('upload-progress-container');
-    const progressBar = document.getElementById('upload-progress-bar');
+window.resetUploadUI = function() {
 
-    if (btn) {
-        btn.disabled = false;
-        btn.innerText = "Maxxansi";
-    }
-    if (loader) loader.style.display = "none";
-    if (progressCont) progressCont.style.display = "none";
-    if (progressBar) progressBar.style.width = "0%";
-    
-    document.getElementById('post-text').value = "";
-    document.getElementById('media-upload').value = "";
+const btn = document.getElementById('post-btn');
+
+const loader = document.getElementById('btn-loader');
+
+const progressCont = document.getElementById('upload-progress-container');
+
+const progressBar = document.getElementById('upload-progress-bar');
+
+const postText = document.getElementById('post-text');
+
+const mediaInput = document.getElementById('media-upload');
+
+const previewCont = document.getElementById('preview-container');
+
+const imagePreview = document.getElementById('image-preview');
+
+const videoPreview = document.getElementById('video-preview');
+
+
+// BUTTON RESET
+
+if (btn) {
+
+btn.disabled = false;
+
+btn.innerText = "Maxxansi";
+
 }
+
+
+// LOADER RESET
+
+if (loader) {
+
+loader.style.display = "none";
+
+}
+
+
+// PROGRESS RESET
+
+if (progressCont) {
+
+progressCont.style.display = "none";
+
+}
+
+if (progressBar) {
+
+progressBar.style.width = "0%";
+
+}
+
+
+// TEXT RESET
+
+if (postText) {
+
+postText.value = "";
+
+}
+
+
+// MEDIA INPUT RESET
+
+if (mediaInput) {
+
+mediaInput.value = "";
+
+}
+
+
+// PREVIEW RESET
+
+if (previewCont) {
+
+previewCont.style.display = "none";
+
+}
+
+if (imagePreview) {
+
+imagePreview.removeAttribute("src");
+
+}
+
+if (videoPreview) {
+
+videoPreview.pause();
+
+videoPreview.removeAttribute("src");
+
+videoPreview.load();
+
+}
+
+
+console.info("[ORO-POST] Upload UI reset completed.");
+
+};
 window.renderMixedFeed = async function(newPosts, cont, isAppend = false) {
     if (!cont || typeof cont.appendChild !== "function") {
         console.error("[ORO-FEED] Feed container hin argamne.");
