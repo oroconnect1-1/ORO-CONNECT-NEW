@@ -8281,205 +8281,766 @@ throw err;
 };
 window.resetUploadUI=()=>{const btn=document.getElementById('post-btn');const previewCont=document.getElementById('preview-container');const postText=document.getElementById('post-text');const mediaInput=document.getElementById('media-upload');const progressBar=document.getElementById('upload-progress-bar');const progressCont=document.getElementById('upload-progress-container');const progressPercent=document.getElementById('progress-percent');const cancelBtn=document.getElementById('cancel-upload-btn');if(btn){btn.disabled=false;btn.innerHTML='<span>Maxxansi</span>';}if(postText)postText.value="";if(mediaInput)mediaInput.value="";if(previewCont){const previewMedia=previewCont.querySelector('img, video');if(previewMedia&&previewMedia.src.startsWith('blob:')){URL.revokeObjectURL(previewMedia.src);}previewCont.style.display='none';previewCont.innerHTML='';}if(progressBar)progressBar.style.width="0%";if(progressPercent)progressPercent.innerText="0% fe'amaa jira...";if(progressCont)progressCont.style.display="none";if(cancelBtn)cancelBtn.style.display="none";currentUploadTask=null;};
 window.cancelMyUpload=()=>{if(currentUploadTask){const confirmCancel=confirm("Fe'insa kana dhiisuu barbaaddu?");if(confirmCancel){try{currentUploadTask.cancel();}catch(e){console.error("Task cancel error:",e);}window.resetUploadUI();}}};
-/* =========================================
-   ORO-CONNECT — SECTION-SPECIFIC REFRESH
-========================================= */
 
-let startY = 0;
-let isPulling = false;
-let isRefreshing = false;
+(() => {
+    "use strict";
 
-const refreshThreshold = window.refreshThreshold || 70;
+    /* =========================================
+       PREVENT DUPLICATE INITIALIZATION
+    ========================================= */
 
-const ORO_REFRESH_HANDLERS = {
-    home: async () => {
-        if (typeof window.loadFeed === "function") {
-            await window.loadFeed(true);
-        }
-    },
-
-    explore: async () => {
-        if (typeof window.loadExplore === "function") {
-            await window.loadExplore(true);
-        } else if (typeof window.searchUsers === "function") {
-            await window.searchUsers();
-        }
-    },
-
-    videos: async () => {
-        if (typeof window.loadVideos === "function") {
-            await window.loadVideos(true);
-        }
-    },
-
-    users: async () => {
-        if (typeof window.loadUsers === "function") {
-            await window.loadUsers();
-        }
-        if (typeof window.loadPeopleYouMayKnow === "function") {
-            await window.loadPeopleYouMayKnow();
-        }
-    },
-
-    messages: async () => {
-        if (typeof window.loadUsersForChat === "function") {
-            await window.loadUsersForChat();
-        }
-        if (typeof window.loadMessages === "function") {
-            await window.loadMessages(true);
-        }
-        if (typeof window.markAsSeen === "function") {
-            window.markAsSeen();
-        }
-    },
-
-    notifications: async () => {
-        if (typeof window.loadNotifications === "function") {
-            await window.loadNotifications(true);
-        }
-    },
-
-    calls: async () => {
-        if (typeof window.loadCallLogs === "function") {
-            await window.loadCallLogs();
-        }
-    },
-
-    profile: async () => {
-        if (typeof window.loadUserProfile === "function") {
-            await window.loadUserProfile();
-        }
-    },
-
-    settings: async () => {
-        const savedLang = localStorage.getItem("appLanguage") || "om";
-
-        if (window.AppLanguageManager) {
-            window.AppLanguageManager.apply(savedLang);
-        }
-
-        if (typeof window.loadSettings === "function") {
-            await window.loadSettings();
-        }
-    }
-};
-
-function getActiveOROSection() {
-    const active = document.querySelector(
-        ".page-section.active, .page-section[style*='display: block']"
-    );
-
-    if (active) {
-        const id = active.id.replace("-section", "");
-
-        if (ORO_REFRESH_HANDLERS[id]) return id;
-
-        if (id === "messaging") return "messages";
-        if (id === "activity") return "notifications";
-    }
-
-    const activeNav = document.querySelector(".nav-item.active");
-
-    if (activeNav) {
-        const match = activeNav.getAttribute("onclick")?.match(
-            /switchSection\(['"]([^'"]+)['"]/
-        );
-
-        if (match && ORO_REFRESH_HANDLERS[match[1]]) {
-            return match[1];
-        }
-    }
-
-    return localStorage.getItem("oroActiveSection") || "home";
-}
-
-window.addEventListener("touchstart", e => {
-    if (window.scrollY === 0 && !isRefreshing) {
-        startY = e.touches[0].pageY;
-        isPulling = true;
-    } else {
-        isPulling = false;
-    }
-}, { passive: true });
-
-window.addEventListener("touchmove", e => {
-    if (!isPulling || isRefreshing) return;
-
-    const diff = e.touches[0].pageY - startY;
-
-    if (window.scrollY !== 0 || diff <= 0) return;
-
-    const indicator = document.getElementById("pull-refresh-container");
-    if (!indicator) return;
-
-    indicator.style.display = "flex";
-    indicator.style.height =
-        Math.min(diff * 0.4, refreshThreshold + 20) + "px";
-
-    indicator.classList.toggle(
-        "ready-to-refresh",
-        diff * 0.4 > refreshThreshold
-    );
-}, { passive: true });
-
-window.addEventListener("touchend", async e => {
-    if (!isPulling || isRefreshing) return;
-
-    isPulling = false;
-
-    const diff = e.changedTouches[0].pageY - startY;
-    const indicator = document.getElementById("pull-refresh-container");
-
-    if (window.scrollY !== 0 || diff * 0.4 <= refreshThreshold) {
-        if (indicator) {
-            indicator.style.height = "0px";
-            indicator.classList.remove("ready-to-refresh");
-            setTimeout(() => indicator.style.display = "none", 300);
-        }
+    if (window.__ORO_PAGE_REFRESH_INITIALIZED__) {
+        console.info("[ORO-REFRESH] Already initialized.");
         return;
     }
 
-    isRefreshing = true;
+    window.__ORO_PAGE_REFRESH_INITIALIZED__ = true;
 
-    if (indicator) {
-        indicator.style.display = "flex";
-        indicator.style.height = refreshThreshold + "px";
-        indicator.classList.add("refreshing");
+
+    /* =========================================
+       PRIVATE STATE
+    ========================================= */
+
+    let startX = 0;
+    let startY = 0;
+    let pullDistance = 0;
+
+    let isPulling = false;
+    let isRefreshing = false;
+
+    let activeSection = null;
+    let scrollRoot = null;
+
+    const REFRESH_THRESHOLD = 75;
+    const MAX_INDICATOR_HEIGHT = 95;
+    const RESISTANCE = 0.4;
+
+    const SELECTOR = ".page-section.active";
+
+
+    /* =========================================
+       PAGE REFRESH HANDLERS
+    ========================================= */
+
+    const REFRESH_HANDLERS = {
+
+        home: async () => {
+
+            if (typeof window.loadFeed === "function") {
+                await window.loadFeed(true);
+            }
+
+        },
+
+        explore: async () => {
+
+            if (typeof window.loadExplore === "function") {
+                await window.loadExplore(true);
+
+            } else if (typeof window.searchUsers === "function") {
+                await window.searchUsers();
+            }
+
+        },
+
+        videos: async () => {
+
+            if (typeof window.loadVideos === "function") {
+                await window.loadVideos(true);
+            }
+
+        },
+
+        users: async () => {
+
+            if (typeof window.loadUsers === "function") {
+                await window.loadUsers();
+            }
+
+            if (typeof window.loadPeopleYouMayKnow === "function") {
+                await window.loadPeopleYouMayKnow();
+            }
+
+        },
+
+        messages: async () => {
+
+            if (typeof window.loadMessages === "function") {
+                await window.loadMessages(true);
+            }
+
+        },
+
+        notifications: async () => {
+
+            if (typeof window.loadNotifications === "function") {
+                await window.loadNotifications(true);
+            }
+
+        },
+
+        calls: async () => {
+
+            if (typeof window.loadCallLogs === "function") {
+                await window.loadCallLogs();
+            }
+
+        },
+
+        profile: async () => {
+
+            if (typeof window.loadUserProfile === "function") {
+                await window.loadUserProfile();
+            }
+
+        },
+
+        settings: async () => {
+
+            if (typeof window.loadSettings === "function") {
+                await window.loadSettings();
+            }
+
+        }
+
+    };
+
+
+    /* =========================================
+       SECTION NAME NORMALIZATION
+    ========================================= */
+
+    function normalizeSection(id) {
+
+        if (!id) return null;
+
+        id = id
+            .replace(/-section$/, "")
+            .toLowerCase()
+            .trim();
+
+        const aliases = {
+            messaging: "messages",
+            chats: "messages",
+            chat: "messages",
+            activity: "notifications",
+            notification: "notifications",
+            video: "videos",
+            community: "users",
+            people: "users"
+        };
+
+        id = aliases[id] || id;
+
+        return Object.prototype.hasOwnProperty.call(
+            REFRESH_HANDLERS,
+            id
+        ) ? id : null;
+
     }
 
-    const section = getActiveOROSection();
 
-    console.info("[ORO-REFRESH] Kutaa haaromsamaa jiru:", section);
+    /* =========================================
+       GET ACTIVE SECTION
+    ========================================= */
 
-    try {
-        const refreshHandler = ORO_REFRESH_HANDLERS[section];
+    function getActiveSection() {
 
-        if (refreshHandler) {
-            await refreshHandler();
-        } else {
-            console.warn("[ORO-REFRESH] Handler hin argamne:", section);
+        const active = document.querySelector(SELECTOR);
+
+        if (active && active.id) {
+
+            const section = normalizeSection(active.id);
+
+            if (section) return section;
+
         }
-    } catch (error) {
-        console.error("[ORO-REFRESH] Refresh error:", section, error);
-    } finally {
-        setTimeout(() => {
-            if (indicator) {
+
+        const visibleSections = Array.from(
+            document.querySelectorAll(".page-section")
+        );
+
+        for (const sectionElement of visibleSections) {
+
+            if (!sectionElement.id) continue;
+
+            const style = getComputedStyle(sectionElement);
+
+            if (
+                style.display !== "none" &&
+                style.visibility !== "hidden"
+            ) {
+
+                const section = normalizeSection(sectionElement.id);
+
+                if (section) return section;
+
+            }
+
+        }
+
+        const savedSection = normalizeSection(
+            localStorage.getItem("oroActiveSection")
+        );
+
+        if (savedSection) return savedSection;
+
+        return null;
+
+    }
+
+
+    /* =========================================
+       GET ACTIVE SECTION ELEMENT
+    ========================================= */
+
+    function getActiveSectionElement() {
+
+        return document.querySelector(SELECTOR) ||
+            document.querySelector(
+                '.page-section[style*="display: block"]'
+            );
+
+    }
+
+
+    /* =========================================
+       REFRESH INDICATOR
+    ========================================= */
+
+    function getIndicator() {
+
+        let indicator = document.getElementById(
+            "oro-pull-refresh-indicator"
+        );
+
+        if (indicator) return indicator;
+
+        indicator = document.createElement("div");
+
+        indicator.id = "oro-pull-refresh-indicator";
+
+        indicator.setAttribute("role", "status");
+        indicator.setAttribute("aria-live", "polite");
+
+        indicator.innerHTML = `
+            <div class="oro-refresh-content">
+
+                <div class="oro-refresh-spinner"></div>
+
+                <span class="oro-refresh-text">
+                    ORO-CONNECT haaromsaa jira...
+                </span>
+
+            </div>
+        `;
+
+        const style = document.createElement("style");
+
+        style.id = "oro-refresh-styles";
+
+        style.textContent = `
+
+            #oro-pull-refresh-indicator {
+                position: fixed;
+                top: env(safe-area-inset-top, 0px);
+                left: 0;
+                width: 100%;
+                height: 0;
+                z-index: 999999;
+                display: none;
+                align-items: center;
+                justify-content: center;
+                overflow: hidden;
+                background: var(--bg-surface, #ffffff);
+                color: var(--text-main, #222222);
+                box-shadow: 0 3px 12px rgba(0,0,0,.08);
+                transition: height .2s ease;
+                pointer-events: none;
+                box-sizing: border-box;
+            }
+
+            #oro-pull-refresh-indicator .oro-refresh-content {
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                gap: 10px;
+                font-size: 12px;
+                font-weight: 700;
+                white-space: nowrap;
+                padding: 8px;
+            }
+
+            #oro-pull-refresh-indicator .oro-refresh-spinner {
+                width: 19px;
+                height: 19px;
+                border: 2px solid rgba(0,184,148,.2);
+                border-top-color: #00b894;
+                border-radius: 50%;
+                animation: oroRefreshSpin .7s linear infinite;
+                flex-shrink: 0;
+            }
+
+            #oro-pull-refresh-indicator.ready-to-refresh
+            .oro-refresh-spinner {
+                border-top-color: #00b894;
+            }
+
+            #oro-pull-refresh-indicator.refreshing
+            .oro-refresh-spinner {
+                animation: oroRefreshSpin .6s linear infinite;
+            }
+
+            @keyframes oroRefreshSpin {
+                to {
+                    transform: rotate(360deg);
+                }
+            }
+
+            @media (prefers-reduced-motion: reduce) {
+                #oro-pull-refresh-indicator,
+                #oro-pull-refresh-indicator .oro-refresh-spinner {
+                    transition: none;
+                    animation-duration: 1.5s;
+                }
+            }
+
+        `;
+
+        document.head.appendChild(style);
+        document.body.appendChild(indicator);
+
+        return indicator;
+
+    }
+
+
+    /* =========================================
+       FIND SCROLL ROOT
+    ========================================= */
+
+    function getScrollRoot(target, section) {
+
+        let element = target;
+
+        while (
+            element &&
+            element !== section &&
+            element !== document.body
+        ) {
+
+            if (element instanceof HTMLElement) {
+
+                const style = getComputedStyle(element);
+
+                const overflowY = style.overflowY;
+
+                const canScroll =
+                    overflowY === "auto" ||
+                    overflowY === "scroll" ||
+                    overflowY === "overlay";
+
+                if (
+                    canScroll &&
+                    element.scrollHeight > element.clientHeight + 2
+                ) {
+
+                    return element;
+
+                }
+
+            }
+
+            element = element.parentElement;
+
+        }
+
+        return null;
+
+    }
+
+
+    /* =========================================
+       CHECK WHETHER SCROLL IS AT TOP
+    ========================================= */
+
+    function isAtTop() {
+
+        if (scrollRoot) {
+            return scrollRoot.scrollTop <= 2;
+        }
+
+        return window.scrollY <= 2;
+
+    }
+
+
+    /* =========================================
+       RESET TOUCH STATE
+    ========================================= */
+
+    function resetTouchState() {
+
+        isPulling = false;
+
+        startX = 0;
+        startY = 0;
+        pullDistance = 0;
+
+        activeSection = null;
+        scrollRoot = null;
+
+    }
+
+
+    /* =========================================
+       HIDE INDICATOR
+    ========================================= */
+
+    function hideIndicator() {
+
+        const indicator = document.getElementById(
+            "oro-pull-refresh-indicator"
+        );
+
+        if (!indicator) return;
+
+        indicator.style.height = "0px";
+
+        indicator.classList.remove(
+            "ready-to-refresh",
+            "refreshing"
+        );
+
+        window.setTimeout(() => {
+
+            if (
+                !isRefreshing &&
+                indicator.style.height === "0px"
+            ) {
+                indicator.style.display = "none";
+            }
+
+        }, 250);
+
+    }
+
+
+    /* =========================================
+       TOUCH START
+    ========================================= */
+
+    document.addEventListener("touchstart", event => {
+
+        if (
+            isRefreshing ||
+            event.touches.length !== 1
+        ) {
+
+            resetTouchState();
+            return;
+
+        }
+
+        const section = getActiveSectionElement();
+
+        if (!section || !section.contains(event.target)) {
+
+            resetTouchState();
+            return;
+
+        }
+
+        const sectionName = getActiveSection();
+
+        if (
+            !sectionName ||
+            !REFRESH_HANDLERS[sectionName]
+        ) {
+
+            resetTouchState();
+            return;
+
+        }
+
+        scrollRoot = getScrollRoot(
+            event.target,
+            section
+        );
+
+        if (!isAtTop()) {
+
+            resetTouchState();
+            return;
+
+        }
+
+        startX = event.touches[0].clientX;
+        startY = event.touches[0].clientY;
+
+        activeSection = sectionName;
+
+        pullDistance = 0;
+        isPulling = true;
+
+    }, { passive: true });
+
+
+    /* =========================================
+       TOUCH MOVE
+    ========================================= */
+
+    document.addEventListener("touchmove", event => {
+
+        if (!isPulling || isRefreshing) return;
+
+        if (event.touches.length !== 1) {
+
+            resetTouchState();
+            hideIndicator();
+
+            return;
+
+        }
+
+        const currentX = event.touches[0].clientX;
+        const currentY = event.touches[0].clientY;
+
+        const diffX = currentX - startX;
+        const diffY = currentY - startY;
+
+        // Ignore horizontal swipes.
+        if (Math.abs(diffX) > Math.abs(diffY)) {
+
+            resetTouchState();
+            hideIndicator();
+
+            return;
+
+        }
+
+        // Only pull down.
+        if (diffY <= 0) {
+
+            resetTouchState();
+            hideIndicator();
+
+            return;
+
+        }
+
+        // Do not refresh if page has scrolled.
+        if (!isAtTop()) {
+
+            resetTouchState();
+            hideIndicator();
+
+            return;
+
+        }
+
+        // Cancel if user changed page.
+        if (getActiveSection() !== activeSection) {
+
+            resetTouchState();
+            hideIndicator();
+
+            return;
+
+        }
+
+        pullDistance = diffY;
+
+        const height = Math.min(
+            diffY * RESISTANCE,
+            MAX_INDICATOR_HEIGHT
+        );
+
+        const indicator = getIndicator();
+
+        indicator.style.display = "flex";
+        indicator.style.height = height + "px";
+
+        indicator.classList.toggle(
+            "ready-to-refresh",
+            height >= REFRESH_THRESHOLD
+        );
+
+    }, { passive: true });
+
+
+    /* =========================================
+       TOUCH END
+    ========================================= */
+
+    document.addEventListener("touchend", async () => {
+
+        if (!isPulling || isRefreshing) return;
+
+        const section = activeSection;
+
+        const shouldRefresh =
+            pullDistance * RESISTANCE >= REFRESH_THRESHOLD &&
+            section &&
+            section === getActiveSection() &&
+            isAtTop();
+
+        isPulling = false;
+
+        if (!shouldRefresh) {
+
+            hideIndicator();
+            resetTouchState();
+
+            return;
+
+        }
+
+        isRefreshing = true;
+
+        const indicator = getIndicator();
+
+        indicator.style.display = "flex";
+        indicator.style.height = REFRESH_THRESHOLD + "px";
+
+        indicator.classList.add("refreshing");
+
+        const text = indicator.querySelector(
+            ".oro-refresh-text"
+        );
+
+        if (text) {
+            text.textContent = "ORO-CONNECT haaromsaa jira...";
+        }
+
+        console.info(
+            "[ORO-REFRESH] Refresh started:",
+            section
+        );
+
+        try {
+
+            const handler = REFRESH_HANDLERS[section];
+
+            if (typeof handler !== "function") {
+
+                throw new Error(
+                    "Refresh handler hin jiru: " + section
+                );
+
+            }
+
+            // Refresh ONLY the active section.
+            await handler();
+
+            console.info(
+                "[ORO-REFRESH] Refresh successful:",
+                section
+            );
+
+            if (text) {
+                text.textContent = "Haaromsi milkaa'eera.";
+            }
+
+        } catch (error) {
+
+            console.error(
+                "[ORO-REFRESH] Refresh failed:",
+                section,
+                error
+            );
+
+            if (text) {
+                text.textContent = "Haaromsi hin milkoofne.";
+            }
+
+            if (typeof window.showToast === "function") {
+
+                window.showToast(
+                    "Refresh gochuun hin milkoofne. Irra deebi'i yaali."
+                );
+
+            }
+
+        } finally {
+
+            window.setTimeout(() => {
+
                 indicator.style.height = "0px";
+
                 indicator.classList.remove(
                     "refreshing",
                     "ready-to-refresh"
                 );
 
-                setTimeout(() => {
+                window.setTimeout(() => {
+
                     indicator.style.display = "none";
+
+                    if (text) {
+                        text.textContent =
+                            "ORO-CONNECT haaromsaa jira...";
+                    }
+
                     isRefreshing = false;
-                }, 300);
-            } else {
-                isRefreshing = false;
-            }
-        }, 500);
-    }
-});
+
+                    resetTouchState();
+
+                }, 250);
+
+            }, 350);
+
+        }
+
+    }, { passive: true });
+
+
+    /* =========================================
+       TOUCH CANCEL
+    ========================================= */
+
+    document.addEventListener("touchcancel", () => {
+
+        if (!isRefreshing) {
+
+            hideIndicator();
+            resetTouchState();
+
+        }
+
+    }, { passive: true });
+
+
+    /* =========================================
+       SECTION CHANGE CLEANUP
+    ========================================= */
+
+    document.addEventListener("click", event => {
+
+        const navigation = event.target.closest(
+            ".nav-item, [onclick*='switchSection']"
+        );
+
+        if (!navigation || isRefreshing) return;
+
+        hideIndicator();
+        resetTouchState();
+
+    }, true);
+
+
+    /* =========================================
+       INITIALIZE
+    ========================================= */
+
+    getIndicator();
+
+    console.info(
+        "[ORO-REFRESH] Production page-specific refresh initialized."
+    );
+
+})();
+
 let feedUnsubscribe=null;let feedRequestId=0;let cachedAds=null;let feedResolve=null;
 window.loadFeed=function(isRefreshing=false){const currentRequestId = ++feedRequestId;if(typeof feedUnsubscribe==="function"){feedUnsubscribe();feedUnsubscribe=null;}if(typeof feedResolve==="function"){feedResolve();feedResolve=null;}return new Promise((resolve)=>{let completed=false;const finish=()=>{if(completed)return;completed=true;if(feedResolve===finish){feedResolve=null;}resolve();};feedResolve=finish;try{const cont=document.getElementById("feed-container");const homeSection=document.getElementById("home-section");if(!isRefreshing&&homeSection){document.querySelectorAll(".page-section").forEach(section=>{section.style.display="none";section.classList.remove("active");});homeSection.style.display="block";homeSection.classList.add("active");}if(!cont){finish();return;}if(currentRequestId!==feedRequestId){finish();return;}cont.innerHTML=`<div class="post-card"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-img"></div></div><div class="post-card"><div class="skeleton skeleton-text"></div><div class="skeleton skeleton-img"></div></div>`;const setupRealTimeFeed=(staticAds=[])=>{if(currentRequestId!==feedRequestId){finish();return;}try{const newestQ=query(collection(db,"posts"),where("privacy","==","public"),orderBy("createdAt","desc"),limit(20));const unsubscribe=onSnapshot(newestQ,(querySnapshot)=>{if(currentRequestId!==feedRequestId){return;}try{const posts=querySnapshot.docs.map(d=>({id:d.id,...d.data(),isAd:false}));if(posts.length===0&&staticAds.length===0){cont.textContent="Postiin tokkollee hin jiru.";finish();return;}const mixedFeed=[];const adPool=[...staticAds];posts.forEach((post,index)=>{mixedFeed.push(post);if((index+1)%4===0&&adPool.length>0){mixedFeed.push(adPool.shift());}});if(typeof window.renderMixedFeed==="function"){window.renderMixedFeed(mixedFeed,cont);}else{console.error("[ORO-FEED] renderMixedFeed hin argamne.");cont.textContent="Feed agarsiisuu hin dandeenye.";}finish();}catch(renderError){console.error("[ORO-FEED] Render error:",renderError);cont.textContent="Feed agarsiisuu irratti dogoggorri uumame.";finish();}},(error)=>{if(currentRequestId!==feedRequestId){return;}console.error("[ORO-FEED] Snapshot error:",error);cont.textContent="Feed fe'uu hin dandeenye. Internetii kee mirkaneessi.";finish();});if(currentRequestId===feedRequestId){feedUnsubscribe=unsubscribe;}else{unsubscribe();}}catch(error){console.error("[ORO-FEED] Listener setup error:",error);cont.textContent="Feed jalqabsiisuu irratti dogoggorri uumame.";finish();}};if(cachedAds&&!isRefreshing){setupRealTimeFeed(cachedAds);}else{const adsQuery=query(collection(db,"ads"),where("status","==","approved"),limit(3));getDocs(adsQuery).then((adsSnap)=>{if(currentRequestId!==feedRequestId){finish();return;}cachedAds=adsSnap.docs.map(d=>({id:d.id,...d.data(),isAd:true}));setupRealTimeFeed(cachedAds);}).catch((error)=>{if(currentRequestId!==feedRequestId){finish();return;}console.error("[ORO-FEED] Ads fetch error:",error);setupRealTimeFeed([]);});}}catch(error){console.error("[ORO-FEED] LoadFeed error:",error);const cont=document.getElementById("feed-container");if(cont&&currentRequestId===feedRequestId){cont.textContent="Feed fe'uu irratti dogoggorri uumame.";}finish();}});};
 window.stopFeedListener=function(){feedRequestId++;if(typeof feedUnsubscribe==="function"){feedUnsubscribe();feedUnsubscribe=null;}if(typeof feedResolve==="function"){feedResolve();feedResolve=null;}console.info("[ORO-FEED] Feed listener stopped.");};
@@ -11523,79 +12084,126 @@ window.openChat=async function(chatIdOrUserId){
     }
 };
 window.switchSection=(id,event)=>{
+if(event){event.preventDefault();event.stopPropagation();}
+document.querySelectorAll('.page-section').forEach(section=>{
+section.classList.remove('active');
+section.style.display='none';
+});
+const targetId=id.includes('-section')?id:id+'-section';
+const target=document.getElementById(targetId);
+if(!target){console.warn(`[ORO-NAV] Section id='${targetId}' hin argamne.`);return;}
+const parentPage=target.closest(".page");
+if(parentPage){parentPage.classList.add("active");parentPage.style.display="block";parentPage.setAttribute("aria-hidden","false");}
+target.classList.add("active");
+target.style.display="block";
+target.setAttribute("aria-hidden","false");
+window.scrollTo({top:0,behavior:"smooth"});
+document.querySelectorAll('.nav-item').forEach(n=>{
+n.classList.remove('active');
+const onClickAttr=n.getAttribute('onclick');
+if(onClickAttr&&onClickAttr.includes(id))n.classList.add('active');
+});
+if(window.innerWidth<=768&&typeof window.toggleSidebar==="function")window.toggleSidebar(true);
+if((id==="explore"||targetId==="explore-section")&&typeof window.initOROExploreSearch==="function")window.initOROExploreSearch();
+if((id==="notifications"||targetId==="notifications-section")&&typeof window.loadNotifications==="function")window.loadNotifications(true);
+};
 
-     if(event){
-         event.preventDefault();
-         event.stopPropagation();
-     }
-
-     document.querySelectorAll('.page-section').forEach(section=>{
-         section.classList.remove('active');
-         section.style.display='none';
-     });
-
-     const targetId=id.includes('-section')?id:id+'-section';
-
-     const target = document.getElementById(targetId);
-
-if (!target) {
-console.warn(
-`[ORO-NAV] Section id='${targetId}' hin argamne.`
-);
+/* ORO-CONNECT — PRODUCTION BACK NAVIGATION */
+(()=>{
+"use strict";
+if(window.__ORO_BACK_NAV_INITIALIZED__)return;
+window.__ORO_BACK_NAV_INITIALIZED__=true;
+const HISTORY_LIMIT=30;
+let navigationHistory=[];
+let isGoingBack=false;
+const SECTION_ALIASES={home:"home-section",explore:"explore-section",videos:"videos-section",users:"users-section",messages:"messages-section",messaging:"messaging-section",notifications:"notifications-section",calls:"calls-section",profile:"profile-section",settings:"settings-section"};
+const FALLBACK_BACK={explore:"home",videos:"explore",users:"videos",messages:"users",messaging:"users",notifications:"messages",calls:"notifications",profile:"calls",settings:"profile"};
+function normalizeSection(id){
+if(!id)return null;
+id=id.replace("-section","").toLowerCase();
+if(id==="messaging")id="messages";
+if(id==="activity")id="notifications";
+return id;
+}
+function getCurrentSection(){
+const active=document.querySelector(".page-section.active");
+return active?normalizeSection(active.id):null;
+}
+function getSectionElement(id){
+const normalized=normalizeSection(id);
+if(!normalized)return null;
+const candidates=[SECTION_ALIASES[normalized],normalized+"-section",normalized==="messages"?"messaging-section":null].filter(Boolean);
+for(const candidate of candidates){
+const element=document.getElementById(candidate);
+if(element)return element;
+}
+return null;
+}
+function createBackButton(section){
+if(!section||section.id==="home-section")return;
+if(section.querySelector(":scope > .oro-section-back"))return;
+const button=document.createElement("button");
+button.type="button";
+button.className="oro-section-back";
+button.setAttribute("aria-label","Gara fuula duraanii deebi'i");
+button.innerHTML=`<span class="oro-back-arrow" aria-hidden="true"><i class="fas fa-arrow-left"></i></span><span class="oro-back-label">Back</span>`;
+button.addEventListener("click",event=>{
+event.preventDefault();
+event.stopPropagation();
+window.oroGoBack();
+});
+section.insertBefore(button,section.firstChild);
+}
+function initializeBackButtons(){
+document.querySelectorAll(".page-section").forEach(section=>createBackButton(section));
+}
+function navigateTo(id){
+if(typeof window.switchSection!=="function"){console.error("[ORO-BACK] switchSection hin jiru.");return false;}
+const element=getSectionElement(id);
+if(!element){console.error("[ORO-BACK] Fuulli hin argamne:",id);return false;}
+window.switchSection(normalizeSection(id));
+return true;
+}
+const originalSwitchSection=window.switchSection;
+if(typeof originalSwitchSection!=="function"){
+console.error("[ORO-BACK] switchSection hin argamne. Script order sakatta'i.");
 return;
 }
-
-// Parent page yoo jiraate, isa illee bani.
-const parentPage = target.closest(".page");
-
-if (parentPage) {
-parentPage.classList.add("active");
-parentPage.style.display = "block";
-parentPage.setAttribute("aria-hidden", "false");
+window.switchSection=function(id,event){
+const previous=getCurrentSection();
+const next=normalizeSection(id);
+if(previous&&next&&previous!==next&&!isGoingBack){
+navigationHistory.push(previous);
+if(navigationHistory.length>HISTORY_LIMIT)navigationHistory.shift();
 }
-
-target.classList.add("active");
-target.style.display = "block";
-target.setAttribute("aria-hidden", "false");
-
-window.scrollTo({
-top: 0,
-behavior: "smooth"
-});
-
-     document.querySelectorAll('.nav-item').forEach(n=>{
-         n.classList.remove('active');
-
-         const onClickAttr=n.getAttribute('onclick');
-
-         if(onClickAttr&&onClickAttr.includes(id)){
-             n.classList.add('active');
-         }
-     });
-
-     if(window.innerWidth<=768){
-         if(typeof window.toggleSidebar==="function"){
-             window.toggleSidebar(true);
-         }
-     }
-
-     // EXPLORE GLOBAL SEARCH
-     if(
-         (id==="explore" || targetId==="explore-section") &&
-         typeof window.initOROExploreSearch==="function"
-     ){
-         window.initOROExploreSearch();
-     }
-
-     // NOTIFICATIONS
-     if(
-         (id==="notifications" || targetId==="notifications-section") &&
-         typeof window.loadNotifications==="function"
-     ){
-         window.loadNotifications(true);
-     }
-
+return originalSwitchSection.apply(this,arguments);
 };
+window.oroGoBack=function(){
+const current=getCurrentSection();
+if(!current||current==="home")return false;
+const BACK_ROUTES={explore:"home",videos:"explore",users:"videos",messages:"users",notifications:"messages",calls:"notifications",profile:"calls",settings:"profile"};
+const destination=BACK_ROUTES[current]||"home";
+if(!getSectionElement(destination)){console.error("[ORO-BACK] Fuulli itti deebi'amu hin argamne:",destination);return false;}
+isGoingBack=true;
+try{return navigateTo(destination);}
+finally{isGoingBack=false;}
+};
+const style=document.createElement("style");
+style.id="oro-back-navigation-style";
+style.textContent=`
+.oro-section-back{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-width:94px;min-height:42px;margin:8px 0 16px 10px;padding:7px 16px;color:var(--text-main);background:var(--bg-surface);border:1px solid var(--border-color);border-radius:30px;box-shadow:0 3px 12px rgba(0,0,0,.07);font-family:inherit;font-size:13px;font-weight:700;cursor:pointer;transition:background .2s ease,color .2s ease,transform .2s ease,box-shadow .2s ease;-webkit-tap-highlight-color:transparent;}
+.oro-section-back:hover{color:#ffffff;background:var(--o-green);border-color:var(--o-green);box-shadow:0 5px 15px rgba(218,41,28,.22);transform:translateX(-2px);}
+.oro-section-back:active{transform:scale(.96);}
+.oro-back-arrow{display:inline-flex;align-items:center;justify-content:center;width:27px;height:27px;color:#ffffff;background:var(--o-green);border-radius:50%;font-size:12px;}
+.oro-section-back:hover .oro-back-arrow{color:var(--o-green);background:#ffffff;}
+.oro-back-label{letter-spacing:.3px;}
+@media(max-width:768px){.oro-section-back{min-height:40px;margin:7px 0 13px 8px;padding:6px 13px;font-size:12px;}}
+@media(prefers-reduced-motion:reduce){.oro-section-back{transition:none;}}
+`;
+document.head.appendChild(style);
+initializeBackButtons();
+console.info("[ORO-BACK] Production back navigation initialized.");
+})();
 window.closeProfileModal=()=>{
     const profileModal=document.getElementById('profile-modal');
     if(profileModal){profileModal.style.display='none';}
