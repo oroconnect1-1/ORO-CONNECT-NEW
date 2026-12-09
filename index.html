@@ -1393,11 +1393,23 @@ opacity: .85;
 <script type="module">console.log("UI Global Scripts Loaded! ✅");// 1. Dropdown Handler
 window.toggleOptionsMenu=function(postId){console.log("Dropdown tuqameera, ID:",postId);var menu=document.getElementById('options-menu-'+postId);if(!menu){console.warn("Dropdown container 'options-menu-"+postId+"' hin argamne.");return;}var isHidden=menu.style.display==='none'||menu.style.display==='';var dropdowns=document.querySelectorAll('.post-options-dropdown');for(var i=0;i<dropdowns.length;i++){dropdowns[i].style.display='none';}if(isHidden){menu.style.display='block';menu.style.zIndex="2000";}else{menu.style.display='none';}};
 // 2. Firebase Imports
-import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";import { initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,setDoc,collection,runTransaction,addDoc,serverTimestamp,deleteField,query,orderBy,deleteDoc,doc,updateDoc,increment,where,startAfter,getDocs,getCountFromServer,onSnapshot,arrayUnion,arrayRemove,limit,getDoc,writeBatch,or,enableNetwork,disableNetwork } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";import { getAuth,signInWithCredential,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,EmailAuthProvider,reauthenticateWithCredential,onAuthStateChanged,signOut,updateProfile,updatePassword,sendPasswordResetEmail,sendEmailVerification,signInWithPopup,signInWithRedirect,getRedirectResult,deleteUser } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";import { getStorage,ref,uploadBytesResumable,getDownloadURL,uploadBytes,deleteObject } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";// Firebase Realtime Database
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";import { getMessaging, getToken, onMessage, isSupported } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-messaging.js";import { initializeFirestore,getFirestore,persistentLocalCache,persistentMultipleTabManager,setDoc,collection,runTransaction,addDoc,serverTimestamp,deleteField,query,orderBy,deleteDoc,doc,updateDoc,increment,where,startAfter,getDocs,getCountFromServer,onSnapshot,arrayUnion,arrayRemove,limit,getDoc,writeBatch,or,enableNetwork,disableNetwork,documentId,Timestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";import { getAuth,signInWithCredential,createUserWithEmailAndPassword,signInWithEmailAndPassword,GoogleAuthProvider,EmailAuthProvider,reauthenticateWithCredential,onAuthStateChanged,signOut,updateProfile,updatePassword,sendPasswordResetEmail,sendEmailVerification,signInWithPopup,signInWithRedirect,getRedirectResult,deleteUser } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";import{getFunctions,httpsCallable}from"https://www.gstatic.com/firebasejs/10.8.0/firebase-functions.js";import { getStorage,ref,uploadBytesResumable,getDownloadURL,uploadBytes,deleteObject } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";// Firebase Realtime Database
 import { getDatabase,ref as databaseRef,onValue,onDisconnect,get,set,update,remove } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+import { initializeAppCheck, ReCaptchaV3Provider } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app-check.js";
 // 3. Firebase Config & Initialization
 const firebaseConfig={apiKey:"AIzaSyDoL_0OP9FdvAo8NrD2YeAp-jnj1nOs85g",authDomain:"oro-connect-1f468.firebaseapp.com",databaseURL:"https://oro-connect-1f468-default-rtdb.firebaseio.com/",projectId:"oro-connect-1f468",storageBucket:"oro-connect-1f468.firebasestorage.app",messagingSenderId:"1085900037613",appId:"1:1085900037613:web:5798235383672dd7da9be4"};
-const app=initializeApp(firebaseConfig);const db=getFirestore(app);const auth=getAuth(app);const storage=getStorage(app);const provider=new GoogleAuthProvider();const database=getDatabase(app);const rtdb=database;console.info("[ORO-FIREBASE] Firestore initialized.");console.info("[ORO-RTDB] Realtime Database initialized.");console.info("[ORO-AUTH] Firebase Authentication initialized.");
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+const auth = getAuth(app);
+const storage = getStorage(app);
+const provider = new GoogleAuthProvider();
+const database = getDatabase(app);
+const rtdb = database;
+
+console.info("[ORO-FIREBASE] Firestore initialized.");
+console.info("[ORO-RTDB] Realtime Database initialized.");
+console.info("[ORO-AUTH] Firebase Authentication initialized.");
+console.info("[ORO-APP-CHECK] Initialized.");
 const supabaseUrl='https://ojaqaottdprddruulien.supabase.co';// Supabase Publishable Key
 const supabaseKey='sb_publishable_R5gWnXmU8qgUUoCOMBav-w_bwJNSlXO';
 // Initialize Supabase Client
@@ -4230,51 +4242,76 @@ window.i18n_data = i18n_data;
             element.setAttribute(htmlAttribute, translate(key, language));
         });
     }
-function callText(key) {
-
-    const language =
-        window.AppLanguageManager?.getLanguage?.() ||
-        localStorage.getItem("appLanguage") ||
-        "om";
-
-    const lang = CALL_I18N[language]
-        ? language
-        : "om";
-
-    return CALL_I18N[lang][key] ||
-        CALL_I18N.om[key] ||
-        key;
-} 
-window.addEventListener(
-    "languageChanged",
-    () => {
-
-        if (state.incoming) {
-            showCallModal(state.incoming);
+    const CALL_I18N = Object.freeze({
+        om: {
+            newVideo: "Bilbila viidiyoo haaraa",
+            newVoice: "Bilbila sagalee haaraa",
+            videoCall: "Bilbila viidiyoo",
+            voiceCall: "Bilbila sagalee",
+            incomingVideo: "Bilbila viidiyoo dhufaa jira",
+            incomingVoice: "Bilbila sagalee dhufaa jira"
+        },
+        en: {
+            newVideo: "New video call",
+            newVoice: "New voice call",
+            videoCall: "Video call",
+            voiceCall: "Voice call",
+            incomingVideo: "Incoming video call",
+            incomingVoice: "Incoming voice call"
+        },
+        am: {
+            newVideo: "አዲስ የቪዲዮ ጥሪ",
+            newVoice: "አዲስ የድምፅ ጥሪ",
+            videoCall: "የቪዲዮ ጥሪ",
+            voiceCall: "የድምፅ ጥሪ",
+            incomingVideo: "የሚመጣ የቪዲዮ ጥሪ",
+            incomingVoice: "የሚመጣ የድምፅ ጥሪ"
         }
-
-        const title = $("new-call-modal-title");
-        const button = $("btn-submit-new-call");
-
-        if (title && $("new-call-modal")?.style.display === "flex") {
-            title.textContent =
-                requestedCallType === "video"
-                    ? callText("newVideo")
-                    : callText("newVoice");
-        }
-
-        if (button && $("new-call-modal")?.style.display === "flex") {
-            button.textContent =
-                requestedCallType === "video"
-                    ? callText("videoCall")
-                    : callText("voiceCall");
-        }
-
-        if ($("call-logs-container")) {
-            listenForCallLogs();
-        }
+    });
+    
+    function callText(key) {
+        const language = getLanguage();
+        
+        const lang = CALL_I18N[language] ?
+            language :
+            "om";
+        
+        return CALL_I18N[lang][key] ||
+            CALL_I18N.om[key] ||
+            key;
     }
-);
+    
+    window.callText = callText;
+    
+    window.addEventListener(
+        "languageChanged",
+        () => {
+            if (state.incoming) {
+                showCallModal(state.incoming);
+            }
+            
+            const title = $("new-call-modal-title");
+            const button = $("btn-submit-new-call");
+            
+            if (title && $("new-call-modal")?.style.display === "flex") {
+                title.textContent =
+                    requestedCallType === "video" ?
+                    callText("newVideo") :
+                    callText("newVoice");
+            }
+            
+            if (button && $("new-call-modal")?.style.display === "flex") {
+                button.textContent =
+                    requestedCallType === "video" ?
+                    callText("videoCall") :
+                    callText("voiceCall");
+            }
+            
+            if ($("call-logs-container")) {
+                listenForCallLogs();
+            }
+        }
+    );
     function apply(language) {
         if (!LANGUAGES.includes(language)) language = "om";
         
@@ -4511,20 +4548,22 @@ window.onCreateUserAccount = async function(user) {
                 "Fayyadamaa ORO"
             ).trim().slice(0, 100);
             
+            const displayNameValue = String(
+                user.displayName || old.displayName || name
+            ).slice(0, 100);
+            
             const base = {
-        uid,
-        
-        userName: name,
-        userNameLower: name.toLowerCase(),
-        
-        name: String(old.name || name).trim().slice(0, 100),
-        nameLower: String(old.name || name).trim().toLowerCase(),
-        
-        displayName,
-        displayNameLower: displayName.toLowerCase(),
-                displayName: String(
-                    user.displayName || old.displayName || name
-                ).slice(0, 100),
+                uid,
+                
+                userName: name,
+                userNameLower: name.toLowerCase(),
+                
+                name: String(old.name || name).trim().slice(0, 100),
+                nameLower: String(old.name || name).trim().toLowerCase(),
+                
+                displayName: displayNameValue,
+                displayNameLower: displayNameValue.toLowerCase(),
+                
                 email: String(
                     user.email || old.email || ""
                 ).slice(0, 320),
@@ -5671,7 +5710,7 @@ async function writeCallLog(call, status) {
     await setDoc(ref, logData, { merge: true });
 }
 /* ================= CALL MODAL ================= */
-function showCallModal(call){if(!call||state.activeCall||state.incoming){return;}state.incoming=call;const modal=$("incoming-call-modal");if($("caller-name-text")){$("caller-name-text").textContent=safeName(call.callerName);}const description=modal?.querySelector("p");if(description){description.textContent=call.type==="video"?callText("incomingVideo"):callText("incomingVoice");}if(modal){modal.style.display="flex";}}
+function showCallModal(call){if(!call||state.activeCall||state.incoming){return;}state.incoming=call;const modal=$("incoming-call-modal");if($("caller-name-text")){$("caller-name-text").textContent=safeName(call.callerName);}const description=modal?.querySelector("p");if(description){description.textContent=call.type==="video"?window.callText("incomingVideo"):window.callText("incomingVoice");}if(modal){modal.style.display="flex";}}
 function hideCallModal(){const modal=$("incoming-call-modal");if(modal){modal.style.display="none";}state.incoming=null;}
 /* ================= JOIN ZEGO ================= */
 async function joinCallRoom(call){const user=auth.currentUser;const Z=getZego();
@@ -6388,55 +6427,45 @@ const params=new URLSearchParams(window.location.search);const pendingCallID=par
 params.delete("oroCall");const cleanUrl=window.location.pathname+(params.toString()?"?"+params.toString():"")+window.location.hash;window.history.replaceState({},"",cleanUrl); // Auth mirkanaa'ee booda call barbaadi.
 window.markAsReadAndNavigate(null,`call:${pendingCallID}`);}});}
 /* ================= PUBLIC API ================= */
-window.startCall=startCall;window.startVoiceCall=(uid,name)=>startCall(uid,"voice",name);window.startVideoCall=(uid,name)=>startCall(uid,"video",name);window.acceptIncomingCall=acceptCall;window.rejectIncomingCall=rejectCall;window.endActiveCall=endCall;window.closeActiveCall=closeCall;window.listenForIncomingCalls=listenForIncomingCalls;window.listenForCallLogs=listenForCallLogs;window.showNewCallModal = function() {
-    
-    const modal = $("new-call-modal");
-    
-    if (modal) {
-        modal.style.display = "flex";
-    }
-    
-    const input = $("call-user-search-input");
-    
-    if (input) {
-        input.value = "";
-        
-        setTimeout(() => {
-            input.focus();
-        }, 60);
-    }
-    
-    const results = $("call-user-search-results");
-    
-    if (results) {
-        results.replaceChildren();
-    }
-    
+window.startCall=startCall;window.startVoiceCall=(uid,name)=>startCall(uid,"voice",name);window.startVideoCall=(uid,name)=>startCall(uid,"video",name);window.acceptIncomingCall=acceptCall;window.rejectIncomingCall=rejectCall;window.endActiveCall=endCall;window.closeActiveCall=closeCall;window.listenForIncomingCalls=listenForIncomingCalls;window.listenForCallLogs=listenForCallLogs;
+window.showNewCallModal=function(){
+
+const modal=$("new-call-modal");
+
+const input=$("call-user-search-input");
+
+const results=$("call-user-search-results");
+
+if(!modal){
+
+console.error("[ORO-CALL] new-call-modal hin argamne.");
+
+return;
+
+}
+
+modal.style.display="flex";
+
+if(input){
+
+input.value="";
+
+setTimeout(()=>{
+
+input.focus();
+
+},60);
+
+}
+
+if(results){
+
+results.replaceChildren();
+
+}
+
 };
 
-window.closeNewCallModal = function() {
-    
-    const modal = $("new-call-modal");
-    
-    if (modal) {
-        modal.style.display = "none";
-    }
-    
-    const input = $("call-user-search-input");
-    
-    if (input) {
-        input.value = "";
-    }
-    
-    const results = $("call-user-search-results");
-    
-    if (results) {
-        results.replaceChildren();
-    }
-    
-    clearTimeout(window.callUserSearchTimeout);
-    
-};
 /* ================= START ================= */
 if(document.readyState==="loading"){document.addEventListener("DOMContentLoaded",initializeCalls,{once:true});}else{initializeCalls();}
 window.addEventListener("load",function(){if(window.ZegoUIKitPrebuilt&&typeof window.ZegoUIKitPrebuilt.create==="function"){console.log("[ORO-CALL] Zego UIKit successfully loaded.");}else{console.error("[ORO-CALL] Zego UIKit failed to load.");}});
@@ -6710,7 +6739,7 @@ window.createPost = async (text, imageUrl = null) => {
 if (!window.renderedPostIds) {
     window.renderedPostIds = new Set();
 }
-window.loadMorePosts=async function(){const feedContainer=document.getElementById("feed-container");if(!feedContainer){console.error("[ORO-FEED] Feed container hin jiru.");return;}if(isFetching||!window.feedHasMore)return;if(typeof renderMixedFeed!=="function"){console.error("[ORO-FEED] renderMixedFeed function hin jiru.");return;}if(!(window.renderedPostIds instanceof Set)){window.renderedPostIds=new Set();}isFetching=true;const loader=document.createElement("div");loader.id="feed-loader";loader.style.cssText="text-align:center;padding:12px;color:gray;";loader.textContent="Dabalataa fidaa jira... ⏳";feedContainer.appendChild(loader);try{const blockedUsers=Array.isArray(window.currentUserData?.blockedUsers)?window.currentUserData.blockedUsers:[];const reportedPosts=Array.isArray(window.currentUserData?.reportedPosts)?window.currentUserData.reportedPosts:[];let newPosts=[];const MAX_BATCHES=5;for(let batch=0;batch<MAX_BATCHES&&window.feedHasMore;batch++){let constraints=[collection(db,"posts"),orderBy("createdAt","desc")];if(lastVisible){constraints.push(startAfter(lastVisible));}constraints.push(limit(FEED_PAGE_SIZE));const q=query(...constraints);const snap=await getDocs(q);if(snap.empty){window.feedHasMore=false;lastVisible=null;break;}lastVisible=snap.docs[snap.docs.length-1];if(snap.size<FEED_PAGE_SIZE){window.feedHasMore=false;}snap.forEach(d=>{const postId=d.id;const postData=d.data();const postAuthorId=postData.userId;if(window.renderedPostIds.has(postId))return;if(!postAuthorId)return;if(reportedPosts.includes(postId))return;if(blockedUsers.includes(postAuthorId))return;newPosts.push({id:postId,...postData,isAd:false});});if(newPosts.length>0)break;}if(newPosts.length>0){renderMixedFeed(newPosts,feedContainer,true);newPosts.forEach(post=>{window.renderedPostIds.add(post.id);});document.getElementById("end-msg")?.remove();document.getElementById("feed-retry-btn")?.remove();}else if(!window.feedHasMore){if(!document.getElementById("end-msg")){const endMsg=document.createElement("p");endMsg.id="end-msg";endMsg.style.cssText="text-align:center;color:gray;padding:20px;font-weight:bold;";endMsg.textContent="Maxxansaaleen jiran kanuma. ✅";feedContainer.appendChild(endMsg);}}else{if(!document.getElementById("feed-retry-btn")){const retryBtn=document.createElement("button");retryBtn.id="feed-retry-btn";retryBtn.type="button";retryBtn.textContent="Maxxansaalee dabalataa agarsiisi";retryBtn.style.cssText="display:block;margin:15px auto;padding:10px 18px;cursor:pointer;";retryBtn.addEventListener("click",()=>{retryBtn.remove();window.loadMorePosts();});feedContainer.appendChild(retryBtn);}}}catch(err){console.error("[ORO-FEED] Pagination Error:",err);const errorMsg=document.createElement("p");errorMsg.textContent="Maxxansaalee fiduun hin milkoofne. Maaloo irra deebi'i.";errorMsg.style.cssText="text-align:center;color:#d00;padding:12px;";feedContainer.appendChild(errorMsg);}finally{document.getElementById("feed-loader")?.remove();isFetching=false;}};
+window.loadMorePosts=async function(){const feedContainer=document.getElementById("feed-container");if(!feedContainer){console.error("[ORO-FEED] Feed container hin jiru.");return;}if(isFetching||!window.feedHasMore)return;if(typeof renderMixedFeed!=="function"){console.error("[ORO-FEED] renderMixedFeed function hin jiru.");return;}if(!(window.renderedPostIds instanceof Set)){window.renderedPostIds=new Set();}isFetching=true;const loader=document.createElement("div");loader.id="feed-loader";loader.style.cssText="text-align:center;padding:12px;color:gray;";loader.textContent="Dabalataa fidaa jira... ⏳";feedContainer.appendChild(loader);try{const blockedUsers=Array.isArray(window.currentUserData?.blockedUsers)?window.currentUserData.blockedUsers:[];const reportedPosts=Array.isArray(window.currentUserData?.reportedPosts)?window.currentUserData.reportedPosts:[];let newPosts=[];const MAX_BATCHES=5;for(let batch=0;batch<MAX_BATCHES&&window.feedHasMore;batch++){let constraints=[collection(db,"posts"),orderBy("createdAt","desc")];if(lastVisible){constraints.push(startAfter(lastVisible));}const FEED_PAGE_SIZE=10;const q=query(...constraints);const snap=await getDocs(q);if(snap.empty){window.feedHasMore=false;lastVisible=null;break;}lastVisible=snap.docs[snap.docs.length-1];if(snap.size<FEED_PAGE_SIZE){window.feedHasMore=false;}snap.forEach(d=>{const postId=d.id;const postData=d.data();const postAuthorId=postData.userId;if(window.renderedPostIds.has(postId))return;if(!postAuthorId)return;if(reportedPosts.includes(postId))return;if(blockedUsers.includes(postAuthorId))return;newPosts.push({id:postId,...postData,isAd:false});});if(newPosts.length>0)break;}if(newPosts.length>0){renderMixedFeed(newPosts,feedContainer,true);newPosts.forEach(post=>{window.renderedPostIds.add(post.id);});document.getElementById("end-msg")?.remove();document.getElementById("feed-retry-btn")?.remove();}else if(!window.feedHasMore){if(!document.getElementById("end-msg")){const endMsg=document.createElement("p");endMsg.id="end-msg";endMsg.style.cssText="text-align:center;color:gray;padding:20px;font-weight:bold;";endMsg.textContent="Maxxansaaleen jiran kanuma. ✅";feedContainer.appendChild(endMsg);}}else{if(!document.getElementById("feed-retry-btn")){const retryBtn=document.createElement("button");retryBtn.id="feed-retry-btn";retryBtn.type="button";retryBtn.textContent="Maxxansaalee dabalataa agarsiisi";retryBtn.style.cssText="display:block;margin:15px auto;padding:10px 18px;cursor:pointer;";retryBtn.addEventListener("click",()=>{retryBtn.remove();window.loadMorePosts();});feedContainer.appendChild(retryBtn);}}}catch(err){console.error("[ORO-FEED] Pagination Error:",err);const errorMsg=document.createElement("p");errorMsg.textContent="Maxxansaalee fiduun hin milkoofne. Maaloo irra deebi'i.";errorMsg.style.cssText="text-align:center;color:#d00;padding:12px;";feedContainer.appendChild(errorMsg);}finally{document.getElementById("feed-loader")?.remove();isFetching=false;}};
 let currentUploadTask=null;
 window.handlePost=async()=>{const user=auth.currentUser;if(!user){return alert("Maaloo dura seeni!");}if(typeof supabaseClient==="undefined"||!supabaseClient){return alert("Supabase connection hin argamne!");}if(typeof supabaseUrl==="undefined"||!supabaseUrl||typeof supabaseKey==="undefined"||!supabaseKey){return alert("Supabase URL ykn publishable key hin argamne!");}const textEl=document.getElementById("post-text");const fileInput=document.getElementById("media-upload");let file=fileInput?.files?.[0]||null;const btn=document.getElementById("post-btn");const loader=document.getElementById("btn-loader");const progressCont=document.getElementById("upload-progress-container");const progressBar=document.getElementById("upload-progress-bar");const progressText=document.getElementById("progress-percent");const cancelBtn=document.getElementById("cancel-upload-btn");const BUCKET="Oro-image";let mediaUrl="";let thumbnailUrl="";let finalType="text";let mediaVariants={low:"",medium:"",high:""};let activeUpload=null;let uploadCancelled=false;const originalButtonText=btn?.innerText||"Post";const createUniqueName=()=>{return typeof crypto!=="undefined"&&typeof crypto.randomUUID==="function"?crypto.randomUUID():Date.now()+"_"+Math.random().toString(36).slice(2);};const getExtension=(mime)=>{const extensions={"image/jpeg":"jpg","image/png":"png","image/webp":"webp","video/mp4":"mp4","video/webm":"webm","video/quicktime":"mov"};return extensions[mime]||mime.split("/")[1]||"bin";};const uploadToSupabase = async (blob, filePath, contentType) => {
 const currentUser = auth.currentUser;
@@ -7242,34 +7271,549 @@ if (progressCont) {
 };
 let videoObserver=null;
 window.initVideoAutoPlayObserver=function(){if(videoObserver){videoObserver.disconnect();}const options={root:null,rootMargin:'0px',threshold:0.65};videoObserver=new IntersectionObserver((entries)=>{entries.forEach((entry)=>{const video=entry.target;if(entry.isIntersecting){const playPromise=video.play();if(playPromise!==undefined){playPromise.catch((error)=>{console.log("Autoplay blocked by browser. Muting video...",error);video.muted=true;video.play().catch(e=>console.error("Play error:",e));});}}else{if(!video.paused){video.pause();}}});},options);const videos=document.querySelectorAll('#short-videos-container video');videos.forEach((video)=>{videoObserver.observe(video);});};
-window.loadShortVideos=function(){const container=document.getElementById('short-videos-container');if(!container)return;if(window.shortVideosUnsubscribe){window.shortVideosUnsubscribe();window.shortVideosUnsubscribe=null;}const q=query(collection(db,"videos"),orderBy("createdAt","desc"),limit(20));window.shortVideosUnsubscribe=onSnapshot(q,(snapshot)=>{if(snapshot.empty){container.innerHTML=`<div style="text-align:center; padding:40px; color:gray;">Viidiyoon gabaabaan tokkollee hin jiru. 🎥</div>`;return;}let htmlContent="";const myUid=auth.currentUser?auth.currentUser.uid:null;snapshot.docs.forEach((docSnap)=>{const video=docSnap.data();const isLiked=myUid&&Array.isArray(video.likes)&&video.likes.includes(myUid);const likeIcon=isLiked?'❤️':'🤍';htmlContent+=`
-                <div class="short-video-card" id="video-card-${video.id}" style="position: relative; margin-bottom: 20px; border-radius: 16px; overflow: hidden; background: #000;">
-                    <video src="${video.videoUrl}"
-                           loop
-                           playsinline
-                           preload="metadata"
-                           onclick="this.paused ? this.play() : this.pause()"
-                           style="width: 100%; max-height: 80vh; object-fit: cover; display: block;">
-                    </video>
-                    <div class="video-overlay" style="position: absolute; bottom: 0; left: 0; right: 0; padding: 15px; background: linear-gradient(transparent, rgba(0,0,0,0.8)); color: #fff; display: flex; justify-content: space-between; align-items: flex-end;">
-                        <div class="video-info" style="max-width: 75%;">
-                            <div style="display: flex; align-items: center; gap: 8px; margin-bottom: 6px;">
-                                <img src="${video.userPic}" onerror="this.src='assets/img/default-profile.png'" style="width: 36px; height: 36px; border-radius: 50%; object-fit: cover; border: 2px solid #fff;">
-                                <b style="font-size: 14px;">@${video.userName}</b>
-                            </div>
-                            <p style="margin: 0; font-size: 13px;">${video.caption||""}</p>
-                        </div>
-                        <div class="video-actions" style="display: flex; flex-direction: column; gap: 12px; align-items: center;">
-                            <button onclick="window.toggleLikeVideo('${video.id}')" style="background: rgba(255,255,255,0.2); border: none; color: #fff; border-radius: 50%; width: 44px; height: 44px; cursor: pointer;">
-                                ${likeIcon} <span style="font-size: 10px; display:block;">${video.likesCount||0}</span>
-                            </button>
-                            <button onclick="window.shareVideo('${video.id}', '${video.caption.replace(/'/g,"\\'")}', '${video.videoUrl}')" style="background: rgba(255,255,255,0.2); border: none; color: #fff; border-radius: 50%; width: 44px; height: 44px; cursor: pointer;">
-                                ↪️ <span style="font-size: 10px; display:block;">${video.sharesCount||0}</span>
-                            </button>
-                        </div>
-                    </div>
-                </div>
-            `;});container.innerHTML=htmlContent;setTimeout(()=>{window.initVideoAutoPlayObserver();},100);},(err)=>{console.error("Short Videos Snapshot Error:",err);});};
+window.loadShortVideos = function() {
+
+    const container = document.getElementById(
+
+        "short-videos-container"
+
+    );
+
+    if (!container) return;
+
+    // Remove previous realtime listener
+
+    if (window.shortVideosUnsubscribe) {
+
+        window.shortVideosUnsubscribe();
+
+        window.shortVideosUnsubscribe = null;
+
+    }
+
+    container.textContent =
+
+        "Viidiyoonni fe'amaa jiru...";
+
+    // Secure video URL validation
+
+    function getSafeVideoURL(value) {
+
+        if (
+
+            typeof value !== "string" ||
+
+            !value.trim()
+
+        ) {
+
+            return null;
+
+        }
+
+        try {
+
+            const url = new URL(value.trim());
+
+            if (url.protocol !== "https:") {
+
+                return null;
+
+            }
+
+            return url.href;
+
+        } catch {
+
+            return null;
+
+        }
+
+    }
+
+    // Safe numeric values
+
+    function getCount(value) {
+
+        const number = Number(value);
+
+        return Number.isFinite(number) && number >= 0
+
+            ? Math.floor(number)
+
+            : 0;
+
+    }
+
+    const q = query(
+
+collection(db, "videos"),
+
+where("privacy", "==", "public"),
+
+orderBy("createdAt", "desc"),
+
+limit(30)
+
+);
+
+    window.shortVideosUnsubscribe = onSnapshot(
+
+        q,
+
+        snapshot => {
+
+            container.replaceChildren();
+
+            if (snapshot.empty) {
+
+                container.textContent =
+
+                    "Viidiyoon maxxanfame hin jiru.";
+
+                return;
+
+            }
+
+            const fragment =
+
+                document.createDocumentFragment();
+
+            const myUid = auth.currentUser?.uid || null;
+
+            let renderedCount = 0;
+
+            snapshot.forEach(docSnap => {
+
+                const data = docSnap.data() || {};
+
+                const videoId = docSnap.id;
+
+                // Skip unavailable videos
+
+                if (
+
+                    data.status &&
+
+                    data.status !== "active"
+
+                ) {
+
+                    return;
+
+                }
+
+                // Do not show private videos in public feed
+
+                if (
+
+                    data.privacy &&
+
+                    data.privacy !== "public"
+
+                ) {
+
+                    return;
+
+                }
+
+                const videoURL = getSafeVideoURL(
+
+                    data.mediaURL ||
+
+                    data.videoUrl ||
+
+                    data.mediaUrl
+
+                );
+
+                if (!videoURL) return;
+
+                const card =
+
+                    document.createElement("div");
+
+                card.className = "short-video-card";
+
+                card.dataset.videoId = videoId;
+
+                // VIDEO
+
+                const video =
+
+                    document.createElement("video");
+
+                video.src = videoURL;
+
+                video.controls = true;
+
+                video.loop = true;
+
+                video.playsInline = true;
+
+                video.preload = "metadata";
+
+                video.style.width = "100%";
+
+                video.addEventListener(
+
+                    "error",
+
+                    () => {
+
+                        video.removeAttribute("src");
+
+                        video.load();
+
+                        video.setAttribute(
+
+                            "aria-label",
+
+                            "Video kana ammaaf hin banamne."
+
+                        );
+
+                    },
+
+                    { once: true }
+
+                );
+
+                // OVERLAY
+
+                const overlay =
+
+                    document.createElement("div");
+
+                overlay.className = "video-overlay";
+
+                // VIDEO INFORMATION
+
+                const info =
+
+                    document.createElement("div");
+
+                info.className = "video-info";
+
+                const username =
+
+                    document.createElement("b");
+
+                username.textContent =
+
+                    typeof data.userName === "string"
+
+                        ? data.userName
+
+                        : "ORO User";
+
+                const caption =
+
+                    document.createElement("p");
+
+                caption.className = "video-caption";
+
+                caption.textContent =
+
+                    typeof data.caption === "string"
+
+                        ? data.caption
+
+                        : "";
+
+                info.append(
+
+                    username,
+
+                    caption
+
+                );
+
+                // ACTIONS
+
+                const actions =
+
+                    document.createElement("div");
+
+                actions.className = "video-actions";
+
+                // LIKE BUTTON
+
+                const likeButton =
+
+                    document.createElement("button");
+
+                likeButton.type = "button";
+
+                likeButton.className =
+
+                    "video-action-btn";
+
+                const likes = Array.isArray(data.likes)
+
+                    ? data.likes
+
+                    : [];
+
+                const liked =
+
+                    !!myUid && likes.includes(myUid);
+
+                const likesCount = getCount(
+
+                    data.likesCount
+
+                );
+
+                likeButton.textContent =
+
+                    `${liked ? "❤️" : "🤍"} ${likesCount}`;
+
+                likeButton.setAttribute(
+
+                    "aria-label",
+
+                    liked
+
+                        ? "Unlike video"
+
+                        : "Like video"
+
+                );
+
+                likeButton.addEventListener(
+
+                    "click",
+
+                    async () => {
+
+                        if (!auth.currentUser) {
+
+                            if (
+
+                                typeof window.showToast ===
+
+                                "function"
+
+                            ) {
+
+                                window.showToast(
+
+                                    "Like gochuuf seenuu qabda."
+
+                                );
+
+                            }
+
+                            return;
+
+                        }
+
+                        if (
+
+                            typeof window.toggleLikeVideo !==
+
+                            "function"
+
+                        ) {
+
+                            console.error(
+
+                                "[ORO-VIDEO] toggleLikeVideo hin jiru."
+
+                            );
+
+                            return;
+
+                        }
+
+                        likeButton.disabled = true;
+
+                        try {
+
+                            await window.toggleLikeVideo(
+
+                                videoId
+
+                            );
+
+                        } catch (error) {
+
+                            console.error(
+
+                                "[ORO-VIDEO] Like error:",
+
+                                error
+
+                            );
+
+                        } finally {
+
+                            likeButton.disabled = false;
+
+                        }
+
+                    }
+
+                );
+
+                // SHARE BUTTON
+
+                const shareButton =
+
+                    document.createElement("button");
+
+                shareButton.type = "button";
+
+                shareButton.className =
+
+                    "video-action-btn";
+
+                shareButton.textContent =
+
+                    `↪️ ${getCount(data.sharesCount)}`;
+
+                shareButton.setAttribute(
+
+                    "aria-label",
+
+                    "Share video"
+
+                );
+
+                shareButton.addEventListener(
+
+                    "click",
+
+                    async () => {
+
+                        if (
+
+                            typeof window.shareVideo !==
+
+                            "function"
+
+                        ) {
+
+                            console.error(
+
+                                "[ORO-VIDEO] shareVideo hin jiru."
+
+                            );
+
+                            return;
+
+                        }
+
+                        try {
+
+                            await window.shareVideo(
+
+                                videoId,
+
+                                typeof data.caption === "string"
+
+                                    ? data.caption
+
+                                    : "",
+
+                                videoURL
+
+                            );
+
+                        } catch (error) {
+
+                            console.error(
+
+                                "[ORO-VIDEO] Share error:",
+
+                                error
+
+                            );
+
+                        }
+
+                    }
+
+                );
+
+                actions.append(
+
+                    likeButton,
+
+                    shareButton
+
+                );
+
+                overlay.append(
+
+                    info,
+
+                    actions
+
+                );
+
+                card.append(
+
+                    video,
+
+                    overlay
+
+                );
+
+                fragment.appendChild(card);
+
+                renderedCount++;
+
+            });
+
+            container.appendChild(fragment);
+
+            if (renderedCount === 0) {
+
+                container.textContent =
+
+                    "Viidiyoon uummataaf banaa ta'e hin jiru.";
+
+            }
+
+            // Initialize autoplay observer
+
+            if (
+
+                typeof window.initVideoAutoPlayObserver ===
+
+                "function"
+
+            ) {
+
+                window.initVideoAutoPlayObserver();
+
+            }
+
+        },
+
+        error => {
+
+            console.error(
+
+                "[ORO-VIDEO] Feed Error:",
+
+                error
+
+            );
+
+            container.textContent =
+
+                "Viidiyoo fe'uu irratti rakkoon uumameera.";
+
+        }
+
+    );
+
+    return window.shortVideosUnsubscribe;
+
+};
   window.loadVideos = function () {
 
     if (typeof window.loadShortVideos !== "function") {
@@ -7657,353 +8201,6 @@ window.oroEscapeHTML = function(value) {
 // ==========================================
 
 window.shortVideosUnsubscribe = null;
-window.loadShortVideos = function() {
-    const container = document.getElementById(
-        "short-videos-container"
-    );
-
-    if (!container) return;
-
-    // Remove previous realtime listener
-    if (window.shortVideosUnsubscribe) {
-        window.shortVideosUnsubscribe();
-        window.shortVideosUnsubscribe = null;
-    }
-
-    container.textContent =
-        "Viidiyoonni fe'amaa jiru...";
-
-    // Secure video URL validation
-    function getSafeVideoURL(value) {
-        if (
-            typeof value !== "string" ||
-            !value.trim()
-        ) {
-            return null;
-        }
-
-        try {
-            const url = new URL(value.trim());
-
-            if (url.protocol !== "https:") {
-                return null;
-            }
-
-            return url.href;
-
-        } catch {
-            return null;
-        }
-    }
-
-    // Safe numeric values
-    function getCount(value) {
-        const number = Number(value);
-
-        return Number.isFinite(number) && number >= 0
-            ? Math.floor(number)
-            : 0;
-    }
-
-    const q = query(
-collection(db, "videos"),
-where("privacy", "==", "public"),
-orderBy("createdAt", "desc"),
-limit(30)
-);
-
-    window.shortVideosUnsubscribe = onSnapshot(
-        q,
-
-        snapshot => {
-            container.replaceChildren();
-
-            if (snapshot.empty) {
-                container.textContent =
-                    "Viidiyoon maxxanfame hin jiru.";
-
-                return;
-            }
-
-            const fragment =
-                document.createDocumentFragment();
-
-            const myUid = auth.currentUser?.uid || null;
-
-            let renderedCount = 0;
-
-            snapshot.forEach(docSnap => {
-                const data = docSnap.data() || {};
-                const videoId = docSnap.id;
-
-                // Skip unavailable videos
-                if (
-                    data.status &&
-                    data.status !== "active"
-                ) {
-                    return;
-                }
-
-                // Do not show private videos in public feed
-                if (
-                    data.privacy &&
-                    data.privacy !== "public"
-                ) {
-                    return;
-                }
-
-                const videoURL = getSafeVideoURL(
-                    data.mediaURL ||
-                    data.videoUrl ||
-                    data.mediaUrl
-                );
-
-                if (!videoURL) return;
-
-                const card =
-                    document.createElement("div");
-
-                card.className = "short-video-card";
-                card.dataset.videoId = videoId;
-
-                // VIDEO
-                const video =
-                    document.createElement("video");
-
-                video.src = videoURL;
-                video.controls = true;
-                video.loop = true;
-                video.playsInline = true;
-                video.preload = "metadata";
-                video.style.width = "100%";
-
-                video.addEventListener(
-                    "error",
-                    () => {
-                        video.removeAttribute("src");
-                        video.load();
-
-                        video.setAttribute(
-                            "aria-label",
-                            "Video kana ammaaf hin banamne."
-                        );
-                    },
-                    { once: true }
-                );
-
-                // OVERLAY
-                const overlay =
-                    document.createElement("div");
-
-                overlay.className = "video-overlay";
-
-                // VIDEO INFORMATION
-                const info =
-                    document.createElement("div");
-
-                info.className = "video-info";
-
-                const username =
-                    document.createElement("b");
-
-                username.textContent =
-                    typeof data.userName === "string"
-                        ? data.userName
-                        : "ORO User";
-
-                const caption =
-                    document.createElement("p");
-
-                caption.className = "video-caption";
-
-                caption.textContent =
-                    typeof data.caption === "string"
-                        ? data.caption
-                        : "";
-
-                info.append(
-                    username,
-                    caption
-                );
-
-                // ACTIONS
-                const actions =
-                    document.createElement("div");
-
-                actions.className = "video-actions";
-
-                // LIKE BUTTON
-                const likeButton =
-                    document.createElement("button");
-
-                likeButton.type = "button";
-                likeButton.className =
-                    "video-action-btn";
-
-                const likes = Array.isArray(data.likes)
-                    ? data.likes
-                    : [];
-
-                const liked =
-                    !!myUid && likes.includes(myUid);
-
-                const likesCount = getCount(
-                    data.likesCount
-                );
-
-                likeButton.textContent =
-                    `${liked ? "❤️" : "🤍"} ${likesCount}`;
-
-                likeButton.setAttribute(
-                    "aria-label",
-                    liked
-                        ? "Unlike video"
-                        : "Like video"
-                );
-
-                likeButton.addEventListener(
-                    "click",
-                    async () => {
-                        if (!auth.currentUser) {
-                            if (
-                                typeof window.showToast ===
-                                "function"
-                            ) {
-                                window.showToast(
-                                    "Like gochuuf seenuu qabda."
-                                );
-                            }
-
-                            return;
-                        }
-
-                        if (
-                            typeof window.toggleLikeVideo !==
-                            "function"
-                        ) {
-                            console.error(
-                                "[ORO-VIDEO] toggleLikeVideo hin jiru."
-                            );
-
-                            return;
-                        }
-
-                        likeButton.disabled = true;
-
-                        try {
-                            await window.toggleLikeVideo(
-                                videoId
-                            );
-
-                        } catch (error) {
-                            console.error(
-                                "[ORO-VIDEO] Like error:",
-                                error
-                            );
-
-                        } finally {
-                            likeButton.disabled = false;
-                        }
-                    }
-                );
-
-                // SHARE BUTTON
-                const shareButton =
-                    document.createElement("button");
-
-                shareButton.type = "button";
-                shareButton.className =
-                    "video-action-btn";
-
-                shareButton.textContent =
-                    `↪️ ${getCount(data.sharesCount)}`;
-
-                shareButton.setAttribute(
-                    "aria-label",
-                    "Share video"
-                );
-
-                shareButton.addEventListener(
-                    "click",
-                    async () => {
-                        if (
-                            typeof window.shareVideo !==
-                            "function"
-                        ) {
-                            console.error(
-                                "[ORO-VIDEO] shareVideo hin jiru."
-                            );
-
-                            return;
-                        }
-
-                        try {
-                            await window.shareVideo(
-                                videoId,
-                                typeof data.caption === "string"
-                                    ? data.caption
-                                    : "",
-                                videoURL
-                            );
-
-                        } catch (error) {
-                            console.error(
-                                "[ORO-VIDEO] Share error:",
-                                error
-                            );
-                        }
-                    }
-                );
-
-                actions.append(
-                    likeButton,
-                    shareButton
-                );
-
-                overlay.append(
-                    info,
-                    actions
-                );
-
-                card.append(
-                    video,
-                    overlay
-                );
-
-                fragment.appendChild(card);
-
-                renderedCount++;
-            });
-
-            container.appendChild(fragment);
-
-            if (renderedCount === 0) {
-                container.textContent =
-                    "Viidiyoon uummataaf banaa ta'e hin jiru.";
-            }
-
-            // Initialize autoplay observer
-            if (
-                typeof window.initVideoAutoPlayObserver ===
-                "function"
-            ) {
-                window.initVideoAutoPlayObserver();
-            }
-        },
-
-        error => {
-            console.error(
-                "[ORO-VIDEO] Feed Error:",
-                error
-            );
-
-            container.textContent =
-                "Viidiyoo fe'uu irratti rakkoon uumameera.";
-        }
-    );
-
-    return window.shortVideosUnsubscribe;
-};
 
 // ==========================================
 // TOGGLE VIDEO LIKE
@@ -9049,34 +9246,9 @@ window.escapeCallHTML=function(value){return String(value??"").replace(/[&<>"']/
 window.safeCallImage=function(value){const fallback="assets/img/default-profile.png";if(typeof value!=="string"||!value.trim()){return fallback;}const url=value.trim();if(url.startsWith("assets/")||url.startsWith("/")||/^https:\/\//i.test(url)){return url.replace(/["'<>\s]/g,encodeURIComponent);}return fallback;};
 window.formatCallTimestamp=function(timestamp){try{let date=null;if(timestamp&&typeof timestamp.toDate==="function"){date=timestamp.toDate();}else if(timestamp instanceof Date){date=timestamp;}else if(typeof timestamp==="number"){date=new Date(timestamp);}if(!date||Number.isNaN(date.getTime())){return "Yeroo hin beekamne";}const now=new Date();const yesterday=new Date(now);yesterday.setDate(now.getDate()-1);const time=date.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});if(date.toDateString()===now.toDateString()){return `Har'a, ${time}`;}if(date.toDateString()===yesterday.toDateString()){return `Kaleessa, ${time}`;}return date.toLocaleString([],{month:"short",day:"numeric",hour:"2-digit",minute:"2-digit"});}catch(error){console.warn("Call timestamp format error:",error);return "Yeroo hin beekamne";}};
 window.stopCallLogsListener=function(){if(typeof window.callLogsUnsubscribe==="function"){try{window.callLogsUnsubscribe();}catch(error){console.warn("Call logs listener cleanup error:",error);}}window.callLogsUnsubscribe=null;};
-window.loadCallLogs=function(){const container=document.getElementById("call-logs-container");if(!container)return;const currentUser=auth.currentUser;if(!currentUser){window.stopCallLogsListener();container.textContent="Dura seenuu (login) kee mirkaneessi.";container.style.textAlign="center";container.style.padding="20px";return;}window.stopCallLogsListener();const myUid=currentUser.uid;container.innerHTML=`<div style="text-align:center;padding:20px;color:gray;">Galmee bilbilaa fe'aa jira...</div>`;try{const logsQuery=query(collection(db,"callLogs"),where("participantIDs","array-contains",uid),orderBy("updatedAt","desc"),limit(50));window.callLogsUnsubscribe=onSnapshot(logsQuery,function(snapshot){if(!auth.currentUser||auth.currentUser.uid!==myUid){window.stopCallLogsListener();return;}if(snapshot.empty){container.innerHTML=`<div style="color:var(--text-main);opacity:.65;text-align:center;margin:40px auto;padding:16px;font-size:13px;">Bilbilli darbe hin jiru. 📞</div>`;return;}const sortedDocs=[...snapshot.docs].sort((a,b)=>{const dataA=a.data();const dataB=b.data();const timeA=dataA.createdAt||dataA.timestamp||dataA.updatedAt;const timeB=dataB.createdAt||dataB.timestamp||dataB.updatedAt;const dateA=timeA&&typeof timeA.toMillis==="function"?timeA.toMillis():0;const dateB=timeB&&typeof timeB.toMillis==="function"?timeB.toMillis():0;return dateB-dateA;});const fragment=document.createDocumentFragment();sortedDocs.forEach(docSnap=>{const call=docSnap.data()||{};const callerID=typeof call.callerID==="string"?call.callerID:"";const receiverID=typeof call.receiverID==="string"?call.receiverID:"";if(!callerID||!receiverID||(callerID!==myUid&&receiverID!==myUid)){return;}const isOutgoing=callerID===myUid;const targetUserId=isOutgoing?receiverID:callerID;const displayName=isOutgoing?(call.receiverName||`User_${receiverID.slice(0,4)}`):(call.callerName||`User_${callerID.slice(0,4)}`);const displayPic=window.safeCallImage(isOutgoing?call.receiverPic:call.callerPic);const timeStr=window.formatCallTimestamp(call.createdAt||call.timestamp||call.updatedAt);const status=String(call.status||"").toLowerCase();let directionLabel=isOutgoing?"↗️ Ba'e":"↙️ Seenuu";let directionColor=isOutgoing?"#20a957":"#3498db";let nameColor="var(--text-main)";if(status==="timeout"&&!isOutgoing){directionLabel="❌ Bilbila hin deebifamne";directionColor="#e74c3c";nameColor="#e74c3c";}else if(status==="rejected"){directionLabel="🚫 Didame";directionColor="#7f8c8d";}else if(status==="ended"){directionLabel+=" · Xumurame";}else if(status==="ongoing"||status==="accepted"){directionLabel+=" · Deebifame";}const callType=String(call.type||"video").toLowerCase();const isVoiceCall=callType==="voice"||callType==="audio";const card=document.createElement("div");card.className="call-log-item";card.style.cssText=`display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:var(--card-bg);color:var(--text-main);border-radius:12px;border:1px solid rgba(128,128,128,.15);margin-bottom:7px;`;const left=document.createElement("div");left.style.cssText=`display:flex;align-items:center;gap:10px;min-width:0;flex:1;`;const avatar=document.createElement("img");avatar.src=displayPic;avatar.alt="Avatar";avatar.loading="lazy";avatar.style.cssText=`width:42px;height:42px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#eee;`;avatar.onerror=function(){this.onerror=null;this.src="assets/img/default-profile.png";};const details=document.createElement("div");details.style.cssText="min-width:0;";const name=document.createElement("b");name.textContent=String(displayName);name.style.cssText=`display:block;font-size:14px;color:${nameColor};overflow-wrap:anywhere;`;const info=document.createElement("small");info.textContent=`${directionLabel} · ${isVoiceCall?"📞 Sagalee":"📹 Viidiyoo"}`;info.style.cssText=`display:block;margin-top:4px;font-size:11px;color:${directionColor};overflow-wrap:anywhere;`;details.append(name,info);left.append(avatar,details);const right=document.createElement("div");right.style.cssText=`display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0;`;const time=document.createElement("small");time.textContent=timeStr;time.style.cssText="font-size:10px;color:gray;";const callbackButton=document.createElement("button");callbackButton.type="button";callbackButton.textContent="🔄";callbackButton.title="Deebisii bilbili";callbackButton.setAttribute("aria-label",`Deebisii ${String(displayName)} bilbili`);callbackButton.style.cssText=`width:32px;height:32px;border:0;border-radius:50%;background:rgba(32,169,87,.12);cursor:pointer;font-size:16px;`;callbackButton.addEventListener("click",function(){if(!auth.currentUser){alert("Dura seenuu kee mirkaneessi.");return;}if(targetUserId===auth.currentUser.uid){alert("Ofii kee bilbiluu hin dandeessu.");return;}if(typeof window.startVideoCall!=="function"){console.error("window.startVideoCall is not defined.");alert("Sirni bilbilaa ammatti hin qophoofne.");return;}window.startVideoCall(targetUserId);});right.append(time,callbackButton);card.append(left,right);fragment.appendChild(card);});container.replaceChildren(fragment);if(!container.children.length){container.innerHTML=`<div style="text-align:center;padding:30px;color:gray;font-size:13px;">Galmeen bilbilaa sirrii ta'e hin argamne.</div>`;}},function(error){console.error("CALL LOGS ERROR CODE:",error.code);console.error("CALL LOGS ERROR MESSAGE:",error.message);alert("SABABAA: "+error.message);console.error("CALL LOGS FULL ERROR:",error);container.innerHTML=`<div style="padding:15px;color:red;">${String(error.message||error.code)}</div>`;if(error.code==="permission-denied"){container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Galmee bilbilaa argachuuf hayyamni hin jiru.Firestore Rules fi call document fields sakatta'i.</div>`;}else if(error.code==="unavailable"||error.code==="deadline-exceeded"){container.innerHTML=`<div style="text-align:center;padding:20px;color:#e67e22;font-size:13px;">Walqunnamtiin serverii yeroo ammaa hin argamu.Internet kee sakatta'i; booda irra deebi'i.</div>`;}else{container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Galmee bilbilaa fe'uun hin milkoofne.Fuula kana irra deebi'ii bani.</div>`;}});}catch(error){console.error("Call history setup error:",error);container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Sirna galmee bilbilaa jalqabuu irratti dogoggorri uumame.</div>`;}};
+window.loadCallLogs=function(){const container=document.getElementById("call-logs-container");if(!container)return;const currentUser=auth.currentUser;if(!currentUser){window.stopCallLogsListener();container.textContent="Dura seenuu (login) kee mirkaneessi.";container.style.textAlign="center";container.style.padding="20px";return;}window.stopCallLogsListener();const myUid=currentUser.uid;container.innerHTML=`<div style="text-align:center;padding:20px;color:gray;">Galmee bilbilaa fe'aa jira...</div>`;try{const logsQuery=query(collection(db,"callLogs"),where("participantIDs","array-contains",currentUser.uid),orderBy("updatedAt","desc"),limit(50));window.callLogsUnsubscribe=onSnapshot(logsQuery,function(snapshot){if(!auth.currentUser||auth.currentUser.uid!==myUid){window.stopCallLogsListener();return;}if(snapshot.empty){container.innerHTML=`<div style="color:var(--text-main);opacity:.65;text-align:center;margin:40px auto;padding:16px;font-size:13px;">Bilbilli darbe hin jiru. 📞</div>`;return;}const sortedDocs=[...snapshot.docs].sort((a,b)=>{const dataA=a.data();const dataB=b.data();const timeA=dataA.createdAt||dataA.timestamp||dataA.updatedAt;const timeB=dataB.createdAt||dataB.timestamp||dataB.updatedAt;const dateA=timeA&&typeof timeA.toMillis==="function"?timeA.toMillis():0;const dateB=timeB&&typeof timeB.toMillis==="function"?timeB.toMillis():0;return dateB-dateA;});const fragment=document.createDocumentFragment();sortedDocs.forEach(docSnap=>{const call=docSnap.data()||{};const callerID=typeof call.callerID==="string"?call.callerID:"";const receiverID=typeof call.receiverID==="string"?call.receiverID:"";if(!callerID||!receiverID||(callerID!==myUid&&receiverID!==myUid)){return;}const isOutgoing=callerID===myUid;const targetUserId=isOutgoing?receiverID:callerID;const displayName=isOutgoing?(call.receiverName||`User_${receiverID.slice(0,4)}`):(call.callerName||`User_${callerID.slice(0,4)}`);const displayPic=window.safeCallImage(isOutgoing?call.receiverPic:call.callerPic);const timeStr=window.formatCallTimestamp(call.createdAt||call.timestamp||call.updatedAt);const status=String(call.status||"").toLowerCase();let directionLabel=isOutgoing?"↗️ Ba'e":"↙️ Seenuu";let directionColor=isOutgoing?"#20a957":"#3498db";let nameColor="var(--text-main)";if(status==="timeout"&&!isOutgoing){directionLabel="❌ Bilbila hin deebifamne";directionColor="#e74c3c";nameColor="#e74c3c";}else if(status==="rejected"){directionLabel="🚫 Didame";directionColor="#7f8c8d";}else if(status==="ended"){directionLabel+=" · Xumurame";}else if(status==="ongoing"||status==="accepted"){directionLabel+=" · Deebifame";}const callType=String(call.type||"video").toLowerCase();const isVoiceCall=callType==="voice"||callType==="audio";const card=document.createElement("div");card.className="call-log-item";card.style.cssText=`display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px;background:var(--card-bg);color:var(--text-main);border-radius:12px;border:1px solid rgba(128,128,128,.15);margin-bottom:7px;`;const left=document.createElement("div");left.style.cssText=`display:flex;align-items:center;gap:10px;min-width:0;flex:1;`;const avatar=document.createElement("img");avatar.src=displayPic;avatar.alt="Avatar";avatar.loading="lazy";avatar.style.cssText=`width:42px;height:42px;flex-shrink:0;border-radius:50%;object-fit:cover;background:#eee;`;avatar.onerror=function(){this.onerror=null;this.src="assets/img/default-profile.png";};const details=document.createElement("div");details.style.cssText="min-width:0;";const name=document.createElement("b");name.textContent=String(displayName);name.style.cssText=`display:block;font-size:14px;color:${nameColor};overflow-wrap:anywhere;`;const info=document.createElement("small");info.textContent=`${directionLabel} · ${isVoiceCall?"📞 Sagalee":"📹 Viidiyoo"}`;info.style.cssText=`display:block;margin-top:4px;font-size:11px;color:${directionColor};overflow-wrap:anywhere;`;details.append(name,info);left.append(avatar,details);const right=document.createElement("div");right.style.cssText=`display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex-shrink:0;`;const time=document.createElement("small");time.textContent=timeStr;time.style.cssText="font-size:10px;color:gray;";const callbackButton=document.createElement("button");callbackButton.type="button";callbackButton.textContent="🔄";callbackButton.title="Deebisii bilbili";callbackButton.setAttribute("aria-label",`Deebisii ${String(displayName)} bilbili`);callbackButton.style.cssText=`width:32px;height:32px;border:0;border-radius:50%;background:rgba(32,169,87,.12);cursor:pointer;font-size:16px;`;callbackButton.addEventListener("click",function(){if(!auth.currentUser){alert("Dura seenuu kee mirkaneessi.");return;}if(targetUserId===auth.currentUser.uid){alert("Ofii kee bilbiluu hin dandeessu.");return;}if(typeof window.startVideoCall!=="function"){console.error("window.startVideoCall is not defined.");alert("Sirni bilbilaa ammatti hin qophoofne.");return;}window.startVideoCall(targetUserId);});right.append(time,callbackButton);card.append(left,right);fragment.appendChild(card);});container.replaceChildren(fragment);if(!container.children.length){container.innerHTML=`<div style="text-align:center;padding:30px;color:gray;font-size:13px;">Galmeen bilbilaa sirrii ta'e hin argamne.</div>`;}},function(error){console.error("CALL LOGS ERROR CODE:",error.code);console.error("CALL LOGS ERROR MESSAGE:",error.message);alert("SABABAA: "+error.message);console.error("CALL LOGS FULL ERROR:",error);container.innerHTML=`<div style="padding:15px;color:red;">${String(error.message||error.code)}</div>`;if(error.code==="permission-denied"){container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Galmee bilbilaa argachuuf hayyamni hin jiru.Firestore Rules fi call document fields sakatta'i.</div>`;}else if(error.code==="unavailable"||error.code==="deadline-exceeded"){container.innerHTML=`<div style="text-align:center;padding:20px;color:#e67e22;font-size:13px;">Walqunnamtiin serverii yeroo ammaa hin argamu.Internet kee sakatta'i; booda irra deebi'i.</div>`;}else{container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Galmee bilbilaa fe'uun hin milkoofne.Fuula kana irra deebi'ii bani.</div>`;}});}catch(error){console.error("Call history setup error:",error);container.innerHTML=`<div style="text-align:center;padding:20px;color:#e74c3c;font-size:13px;">Sirna galmee bilbilaa jalqabuu irratti dogoggorri uumame.</div>`;}};
 window.goToCalls=function(){if(typeof window.switchSection==="function"){window.switchSection("calls-section");}window.loadCallLogs();};
-window.showNewCallModal=function(){
 
-const modal=$("new-call-modal");
-const input=$("call-user-search-input");
-const results=$("call-user-search-results");
-
-if(!modal){
-console.error("[ORO-CALL] new-call-modal hin argamne.");
-return;
-}
-
-modal.style.display="flex";
-
-if(input){
-input.value="";
-
-setTimeout(()=>{
-input.focus();
-},60);
-}
-
-if(results){
-results.replaceChildren();
-}
-
-};
 window.callUserSearchTimeout=null;
 window.searchUserToCall = function () {
 
@@ -9503,16 +9675,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
 });
 /* ========================================================= CLOSE CALL MODAL ========================================================= */
-window.closeNewCallModal = function () {
-const modal = document.getElementById("new-call-modal");
-const input = document.getElementById("call-user-search-input");
-const results = document.getElementById("call-user-search-results");
-
-clearTimeout(window.callUserSearchTimeout);
-
-if (modal) modal.style.display = "none";
-if (input) input.value = "";
-if (results) results.replaceChildren();
+window.closeNewCallModal = function() {
+    
+    const modal = document.getElementById("new-call-modal");
+    
+    const input = document.getElementById("call-user-search-input");
+    
+    const results = document.getElementById("call-user-search-results");
+    
+    clearTimeout(window.callUserSearchTimeout);
+    
+    if (modal) modal.style.display = "none";
+    
+    if (input) input.value = "";
+    
+    if (results) results.replaceChildren();
+    
 };
 /* ========================================================= CLEANUP ON SIGN OUT ========================================================= */
 window.stopCallFeatures=function(){window.stopCallLogsListener();clearTimeout(window.callUserSearchTimeout);window.callUserSearchTimeout=null;};
@@ -9672,43 +9850,34 @@ window.showPage=function(id){if(typeof id!=="string"||!id.trim()){console.error(
      * Sidebar mobile cufi.
      */if(window.innerWidth<=768){if(typeof window.toggleSidebar==="function"){window.toggleSidebar(true);}else{document.getElementById("sidebar")?.classList.remove("active");const overlay=document.getElementById("sidebar-overlay");if(overlay){overlay.style.display="none";}}}console.log("ORO-CONNECT: Fuulli baname:",target.id);/*
      * Hojii fuula filatame.
-     */switch(target.id){case "home":case "home-page":case "home-section":{if(typeof window.loadFeed==="function"){window.loadFeed(false);}break;}case "notifications":case "notifications-page":case "activity-section":{if(typeof window.loadNotifications==="function"){window.loadNotifications(true);}else{console.warn("ORO-CONNECT: loadNotifications() hin argamne.");}break;}case "explore":case "explore-page":case "explore-section":case "users":case "users-page":case "users-section":{if(typeof window.loadUsers==="function"){window.loadUsers();}break;}case "messaging":case "messaging-page":case "messaging-section":case "chats-section":{if(typeof window.loadUsersForChat==="function"){window.loadUsersForChat();}break;}case "calls":case "calls-page":case "calls-section":{if(typeof window.loadCallLogs==="function"){window.loadCallLogs();}break;}case "profile":case "profile-page":case "profile-section":{if(typeof window.loadUserProfile==="function"){window.loadUserProfile();}break;}case "settings":case "settings-page":case "settings-section":{if(typeof window.loadSettings==="function"){window.loadSettings();}break;}}return true;};window.toggleSidebar=(forceClose=false)=>{const sidebarEl=document.getElementById('sidebar');const overlayEl=document.getElementById('sidebar-overlay');const bodyEl=document.body;if(!sidebarEl||!overlayEl)return;const isCurrentlyActive=sidebarEl.classList.contains('active');const shouldClose=forceClose||isCurrentlyActive;if(shouldClose){sidebarEl.classList.remove('active');if(overlayEl)overlayEl.style.display='none';if(bodyEl)bodyEl.style.overflow='';console.log("Sidebar cufameera.");}else{sidebarEl.classList.add('active');if(overlayEl)overlayEl.style.display='block';if(bodyEl)bodyEl.style.overflow='hidden';console.log("Sidebar banameera.");}};
+     */switch(target.id){case "home":case "home-page":case "home-section":{if(typeof window.loadFeed==="function"){window.loadFeed(false);}break;}case "notifications":case "notifications-page":case "activity-section":{if(typeof window.loadNotifications==="function"){window.loadNotifications(true);}else{console.warn("ORO-CONNECT: loadNotifications() hin argamne.");}break;}case "explore":case "explore-page":case "explore-section":case "users":case "users-page":case "users-section":{if(typeof window.loadUsers==="function"){window.loadUsers();}break;}case "messaging":case "messaging-page":case "messaging-section":case "chats-section":{if(typeof window.loadUsersForChat==="function"){window.loadUsersForChat();}break;}case "calls":case "calls-page":case "calls-section":{if(typeof window.loadCallLogs==="function"){window.loadCallLogs();}break;}case "profile":case "profile-page":case "profile-section":{if(typeof window.loadUserProfile==="function"){window.loadUserProfile();}break;}case "settings":case "settings-page":case "settings-section":{if(typeof window.loadSettings==="function"){window.loadSettings();}break;}}return true;};window.toggleSidebar = (forceClose = null) => {
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebar-overlay");
+    if (!sidebar) return;
+    const close = forceClose ?? sidebar.classList.contains("active");
+    sidebar.classList.toggle("active", !close);
+    if (overlay) overlay.style.display = close ? "none" : "block";
+    document.body.style.overflow = close ? "" : "hidden";
+};
 document.addEventListener('click',(e)=>{if(!e.target.closest('.post-options-dropdown')&&!e.target.textContent.includes('⋮')){document.querySelectorAll('.post-options-dropdown').forEach((menu)=>{menu.style.display='none';});}const profileTarget=e.target.closest('[data-uid]');if(profileTarget){const userId=profileTarget.getAttribute('data-uid');console.log("Global click daddafaan argameera! UID:",userId);if(userId&&userId!=="undefined"&&userId!=="null"&&userId.length>=5&&typeof window.openUserProfile==='function'){window.openUserProfile(userId);return;}else{console.error("Error: window.openUserProfile koodii keessan keessatti hin argamne!");}}const sidebarEl=document.getElementById('sidebar');const overlayEl=document.getElementById('sidebar-overlay');const mobileMenuBtn=document.getElementById('mobile-menu-btn');if(!sidebarEl||!overlayEl)return;if(sidebarEl.classList.contains('active')){const clickedInsideSidebar=sidebarEl.contains(e.target);const clickedMenuBtn=mobileMenuBtn&&mobileMenuBtn.contains(e.target);if(e.target===overlayEl||(!clickedInsideSidebar&&!clickedMenuBtn)){if(typeof window.toggleSidebar==='function'){window.toggleSidebar(true);}}}});
 const mobileMenuBtn=document.getElementById('mobile-menu-btn');if(mobileMenuBtn){mobileMenuBtn.onclick=(e)=>{e.stopPropagation();window.toggleSidebar();};}
-window.openPrivacyModal=function(){const container=document.getElementById('policy-modals-container')||document.body;const existing=document.getElementById('google-play-privacy-modal');if(existing)existing.remove();const privacyHTML=`
-        <div id="google-play-privacy-modal" style="position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.85); z-index:99999; display:flex; align-items:center; justify-content:center; padding:15px; font-family:sans-serif; backdrop-filter:blur(8px);">
-            <div style="background:var(--card-bg, #ffffff); padding:24px; border-radius:16px; max-width:440px; width:100%; box-shadow:0 12px 40px rgba(0,0,0,0.4); text-align:left; box-sizing:border-box; border-top:6px solid var(--o-green, #2ed767);">
-                <div style="text-align:center; margin-bottom:15px;">
-                    <span style="font-size:2.5rem;">📜</span>
-                    <h3 style="margin:10px 0 5px 0; color:var(--text-main, #222); font-size:1.3rem; font-weight:800;">Waliigaltee Iccitii & EULA</h3>
-                    <small style="color:var(--o-green, #2ed767); font-weight:bold; letter-spacing:1px;">ORO-CONNECT SECURITY DATA</small>
-                </div>
-                <div style="max-height:240px; overflow-y:auto; background:rgba(0,0,0,0.02); padding:14px; border-radius:8px; font-size:0.85rem; color:var(--text-main, #444); line-height:1.6; border:1px solid rgba(0,0,0,0.05); margin-bottom:15px;">
-                    <p style="margin-top:0; font-weight: bold; color: var(--o-green);">Waliigaltee Iccitii ORO-CONNECT</p>
-                    <p style="font-size: 11px; opacity: 0.6; margin-top:-10px;">Guyyaa Haaromsaa: Bitootessa 22, 2026</p>
-                    <p><b>1. Seensa:</b> Baga gara ORO-CONNECT nagaan dhuftan. Iccitii fi nageenyi odeeffannoo dhuunfaa keessanii nu biratti dhimma dursa kenninuufiidha.</p>
-                    <p><b>2. Ragaalee Funaannaman:</b> Appiin kun uummata walqunnamsiisuuf maqaa, suuraa, e-mail fi odeeffannoo device keessanii dantaa appichaaf qofa ni funaana.</p>
-                    <p><b>3. Eegumsa Iccitii:</b> Ragaaleen keessan Firebase Encryption jabaadhaan kan eegaman ta'ee, qaama sadaffaatti guutumaan guutuutti hin gurguraman.</p>
-                    <p><b>4. Screenshot Protection:</b> Nageenya dhuunfaaf jecha screenshot dhorkuuf yaaliin ni taasifama. Password keessan eeguun dirqama keessani.</p>
-                    <p style="margin-bottom:0; color:var(--o-red, #da291c); font-weight:bold;">*Waliigaltee Gidduu Fayyadamtootaa (EULA):* Appii kana irratti dubbii jibbansaa, ergaalee miiressa ta'an, fi maxxansaalee namoota arrabsan harcaasuun guutummaatti dhowwadha. Seera kana yoo cabsite qorannoo tokko malee account kee battalumatti ni uggurama.</p>
-                </div>
-                <div style="display:flex; gap:10px;">
-                    <button onclick="if(typeof closePrivacyModal==='function'){closePrivacyModal();} document.getElementById('google-play-privacy-modal').remove();"
-                            style="flex:1; padding:12px; background:rgba(0,0,0,0.05); color:var(--text-main, #333); border:none; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.9rem;">
-                        Dhiisi
-                    </button>
-                    <!-- Gara koodii keetti kan jijjiurame: Onclick irratti window.acceptPrivacyPolicy() akka waamu gochuu -->
-                    <button onclick="window.acceptOROPolicies();"style="flex:1; padding:12px; background:var(--o-green, #2ed767); color:white; border:none; border-radius:8px; cursor:pointer; font-weight:bold; font-size:0.9rem; box-shadow: 0 4px 10px rgba(46,215,103,0.2);">
-                        🤖 Nan Waliigala
-                    </button>
-                </div>
-            </div>
-        </div>`;
-container.insertAdjacentHTML('beforeend',privacyHTML);};
-// ================================================
-// ORO-CONNECT EULA MODAL
-// PRODUCTION VERSION
-// ================================================
+document.addEventListener('DOMContentLoaded', () => {
+    const mobileBtn = document.getElementById('mobile-menu-btn');
+    
+    if (mobileBtn) {
+        mobileBtn.onclick = (e) => {
+            e.preventDefault();
+            window.toggleSidebar(); 
+        };
+    }
+
+    const overlay = document.getElementById('sidebar-overlay');
+    if (overlay) {
+        overlay.onclick = () => window.toggleSidebar(true);
+    }
+});
+
+
 window.openEULAModal=function(){// --------------------------------------------
 // PREVENT DUPLICATE MODAL
 // --------------------------------------------
@@ -9931,7 +10100,6 @@ document.getElementById("google-play-privacy-modal")?.remove();document.getEleme
    OPEN PRIVACY MODAL
 ===================================== */
 window.openPrivacyModal=function(){const modal=document.getElementById("privacy-modal");if(!modal){console.warn("[ORO-POLICY] privacy-modal hin argamne.");return;}modal.style.display="flex";};
-
 window.closePrivacyModal=async function(){const mainModal=document.getElementById("privacy-modal");const playModal=document.getElementById("google-play-privacy-modal");const currentUser=auth.currentUser;if(!currentUser){if(mainModal)mainModal.style.display="none";playModal?.remove();return;}try{const userSnap=await getDoc(doc(db,"users",currentUser.uid));if(!userSnap.exists()||userSnap.data().eulaAccepted!==true){console.warn("[ORO-POLICY] Waliigalteen hin fudhatamne. Seensi ni cufama.");await signOut(auth);if(typeof window.showPage==="function"){window.showPage("welcome-page");}return;}// Waliigalteen yoo fudhatame qofa cufi.
 if(mainModal){mainModal.style.display="none";}playModal?.remove();}catch(error){console.error("[ORO-POLICY] Policy verification failed:",error);if(typeof window.showToast==="function"){window.showToast("Waliigaltee mirkaneessuun hin milkoofne. Internet kee ilaali.");}}};
 /* =====================================
@@ -9943,133 +10111,7 @@ function updateThemeIcon(theme){const iconEl=document.getElementById('theme-icon
 (function(){const savedTheme=localStorage.getItem('oro_theme');if(!savedTheme){const prefersDark=window.matchMedia('(prefers-color-scheme: dark)').matches;const defaultTheme=prefersDark?'dark':'light';document.documentElement.setAttribute('data-theme',defaultTheme);updateThemeIcon(defaultTheme);}else{document.documentElement.setAttribute('data-theme',savedTheme);document.addEventListener("DOMContentLoaded",()=>updateThemeIcon(savedTheme));}})();
 window.cleanupAllListeners=()=>{console.log("Listener-oota moofaa qulqulleessaa jira...");if(typeof window.usersUnsubscribe==='function'){window.usersUnsubscribe();window.usersUnsubscribe=null;}if(typeof window.suggestionsUnsubscribe==='function'){window.suggestionsUnsubscribe();window.suggestionsUnsubscribe=null;}if(typeof window.usersListenerUnsubscribe==='function'){window.usersListenerUnsubscribe();window.usersListenerUnsubscribe=null;}if(typeof window.followingUnsubscribe==='function'){window.followingUnsubscribe();window.followingUnsubscribe=null;}};
 if(typeof window.usersUnsubscribe==='function')window.usersUnsubscribe();if(typeof window.suggestionsUnsubscribe==='function')window.suggestionsUnsubscribe();window.usersUnsubscribe=null;window.suggestionsUnsubscribe=null;window.usersListenerUnsubscribe=null;window.followingUnsubscribe=null;console.log("Sirni Dark mode fi Listener management milkaa'inaan ijaarameera.");window.usersUnsubscribe=window.usersUnsubscribe||null;let usersListenerUnsubscribe=null;let blockedIds=new Set();let myFollowing=[];window.suggestionsUnsubscribe=window.suggestionsUnsubscribe||null;let cachedSuggestionsSnap=null;
-window.loadSuggestions = (followingList = [], blockedList = new Set()) => {
-    const suggestionList = document.getElementById("people-you-may-know-list");
-    if (!suggestionList) return;
 
-    const currentUserId = auth.currentUser?.uid;
-    if (!currentUserId) return;
-
-    const followingIds = new Set(
-        Array.isArray(followingList) ? followingList : []
-    );
-
-    const blocked = blockedList instanceof Set
-        ? blockedList
-        : new Set(blockedList || []);
-
-    window.orofollowingIds = followingIds;
-
-    const updateSuggestionsUI = (docs) => {
-        let htmlContent = "";
-        let count = 0;
-        const seen = new Set();
-
-        docs.forEach(d => {
-            const u = d.data();
-            const realUid = d.id;
-
-            if (
-                realUid === currentUserId ||
-                blocked.has(realUid) ||
-                seen.has(realUid) ||
-                count >= 5
-            ) return;
-
-            seen.add(realUid);
-
-            const isFollowing = followingIds.has(realUid);
-
-            const realName =
-                u.displayName || u.userName || u.name || "Fayyadamaa ORO";
-
-            const realPhoto =
-                u.photo || u.photoURL || u.userPic ||
-                "assets/img/default-profile.png";
-
-            const btnText = isFollowing
-                ? "Hordofaa Jirta"
-                : "Hordofi";
-
-            const btnBg = isFollowing
-                ? "rgba(0,184,148,0.15)"
-                : "white";
-
-            const btnColor = "#00b894";
-
-            htmlContent += `
-                <div class="suggestion-item"
-                     style="display:flex;justify-content:space-between;
-                     align-items:center;padding:12px 6px;
-                     border-bottom:1px solid rgba(0,0,0,0.05);gap:8px;">
-
-                    <div style="display:flex;align-items:center;gap:10px;
-                                min-width:0;flex:1;cursor:pointer;"
-                         onclick="window.openUserProfile('${realUid}')">
-
-                        <img src="${realPhoto}"
-                             style="width:42px;height:42px;border-radius:50%;
-                             object-fit:cover;flex-shrink:0;"
-                             onerror="this.src='assets/img/default-profile.png'">
-
-                        <div style="min-width:0;flex:1;">
-                            <b style="display:block;font-size:13px;
-                               overflow:hidden;text-overflow:ellipsis;
-                               white-space:nowrap;">
-                                ${realName}
-                            </b>
-                            <small style="color:gray;font-size:11px;">
-                                Tarii ni beekta ta'a
-                            </small>
-                        </div>
-                    </div>
-
-                    <button
-                        id="suggest-follow-btn-${realUid}"
-                        data-follow-uid="${realUid}"
-                        class="follow-btn ${isFollowing ? "following" : ""}"
-                        onclick="window.toggleFollow('${realUid}',this)"
-                        style="padding:9px 14px;border-radius:20px;
-                        border:1px solid #00b894;
-                        background:${btnBg};color:${btnColor};
-                        font-weight:bold;cursor:pointer;font-size:11px;">
-                        ${btnText}
-                    </button>
-                </div>`;
-
-            count++;
-        });
-
-        suggestionList.innerHTML = htmlContent ||
-            "<p style='text-align:center;padding:15px;color:gray;'>Dhiyeessiin haaraan hin argamne.</p>";
-    };
-
-    if (cachedSuggestionsSnap) {
-        updateSuggestionsUI(cachedSuggestionsSnap);
-        return;
-    }
-
-    if (typeof window.suggestionsUnsubscribe === "function") {
-        window.suggestionsUnsubscribe();
-        window.suggestionsUnsubscribe = null;
-    }
-
-    const qSuggestions = query(
-        collection(db, "users"),
-        limit(40)
-    );
-
-    window.suggestionsUnsubscribe = onSnapshot(
-        qSuggestions,
-        snap => {
-            cachedSuggestionsSnap = snap.docs;
-            updateSuggestionsUI(cachedSuggestionsSnap);
-        },
-        error => {
-            console.error("[ORO-SUGGESTIONS] Error:", error);
-        }
-    );
-};
 let activeChatUnsubscribe=null;
 let statusUnsubscribe=null;
 window.monitorUserPresence=()=>{const currentUser=auth.currentUser;if(!currentUser)return;const userStatusRef=doc(db,"users",currentUser.uid);updateDoc(userStatusRef,{isOnline:true,lastSeen:serverTimestamp()});document.addEventListener('visibilitychange',()=>{const isVisible=document.visibilityState==='visible';if(isVisible){updateDoc(userStatusRef,{isOnline:true,lastSeen:serverTimestamp()});}else{updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()});}});window.addEventListener('pagehide',()=>{updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()});});window.addEventListener('online',()=>updateDoc(userStatusRef,{isOnline:true}));window.addEventListener('offline',()=>updateDoc(userStatusRef,{isOnline:false,lastSeen:serverTimestamp()}));};
@@ -11984,45 +12026,59 @@ window.startChat=async(uid,name,photo)=>{
 let chatUsersUnsubscribe=null;
 let activeChatMessagesUnsubscribe=null;
 window.chatUsersUnsubscribe=window.chatUsersUnsubscribe||null;
-window.loadUsersForChat=()=>{
-    if(!auth.currentUser)return;
-    if(typeof window.chatUsersUnsubscribe==="function"){window.chatUsersUnsubscribe();}
-    window.chatUsersUnsubscribe=onSnapshot(collection(db,"users"),(snap)=>{
-        const listIds=['users-chat-list','active-chats'];
-        listIds.forEach(id=>{
-            const list=document.getElementById(id);
-            if(!list)return;
-            list.innerHTML="";
-            snap.forEach(d=>{
-                const u=d.data();
-                if(u.uid!==auth.currentUser.uid){
-                    const item=document.createElement('div');
-                    item.className="chat-user-item";
-                    item.style="display:flex; align-items:center; gap:12px; padding:12px; border-bottom:1px solid rgba(0,0,0,0.05); cursor:pointer; transition: background 0.2s;";
-                    const userAvatar=u.userPic||u.photoURL||'https://cdn-icons-png.flaticon.com/512/149/149071.png';
-                    const finalName=u.userName||u.name||u.displayName||"Fayyadamaa";
-                    const isUserOnline=u.isOnline===true;
-                    const statusText=isUserOnline?"Online":"Offline";
-                    const statusColor=isUserOnline?"#00b894":"#a4b0be";
-                    const statusOpacity=isUserOnline?"1":"0.6";
-                    item.innerHTML=`
-                        <div style="position: relative; display: flex; align-items: center;">
-                            <img src="${userAvatar}" style="width:46px; height:46px; border-radius:50%; object-fit:cover;" onerror="this.src='https://cdn-icons-png.flaticon.com/512/149/149071.png'">
-                            <span style="position: absolute; bottom: 1px; right: 1px; width: 11px; height: 11px; background-color: ${statusColor}; border: 2px solid #ffffff; border-radius: 50%;"></span>
-                        </div>
-                        <div style="flex: 1; display: flex; flex-direction: column; justify-content: center;">
-                            <b style="display:block; font-size:0.98rem; color: #111827; font-weight: 600; margin-bottom: 2px;">${finalName}</b>
-                            <small style="color:${isUserOnline ? '#00b894' : '#64748b'}; font-size:0.78rem; font-weight: 500; opacity: ${statusOpacity};">${statusText}</small>
-                        </div>
-                    `;
-                    item.onclick=()=>{
-                        if(typeof window.startChat==='function'){window.startChat(u.uid,finalName,userAvatar);}
-                    };
-                    list.appendChild(item);
-                }
-            });
+window.loadUsersForChat = () => {
+  const me = auth.currentUser?.uid;
+  if (!me) return;
+  window.chatUsersUnsubscribe?.();
+  const fallback = "https://cdn-icons-png.flaticon.com/512/149/149071.png";
+  const make = (tag, css, text) => {
+    const el = document.createElement(tag);
+    el.style.cssText = css;
+    if (text !== undefined) el.textContent = text;
+    return el;
+  };
+
+  window.chatUsersUnsubscribe = onSnapshot(
+    query(collection(db, "users"), limit(100)),
+    snap => {
+      ["users-chat-list", "active-chats"].forEach(listId => {
+        const list = document.getElementById(listId);
+        if (!list) return;
+        list.replaceChildren();
+
+        snap.forEach(d => {
+          if (d.id === me) return;
+          const u = d.data();
+          const name = String(u.userName || u.name || u.displayName || "Fayyadamaa");
+          const pic = u.userPic || u.photoURL || "";
+          const avatar = /^https:\/\//i.test(pic) ? pic : fallback;
+          const online = u.isOnline === true;
+
+          const item = make("div", "display:flex;align-items:center;gap:12px;padding:12px;border-bottom:1px solid rgba(0,0,0,.05);cursor:pointer;transition:background .2s");
+          item.className = "chat-user-item";
+
+          const photo = make("div", "position:relative;display:flex");
+          const img = make("img", "width:46px;height:46px;border-radius:50%;object-fit:cover");
+          img.alt = "";
+          img.onerror = () => { img.onerror = null; img.src = fallback; };
+          img.src = avatar;
+          const dot = make("span", `position:absolute;bottom:1px;right:1px;width:11px;height:11px;border:2px solid #fff;border-radius:50%;background:${online ? "#00b894" : "#a4b0be"}`);
+          photo.append(img, dot);
+
+          const info = make("div", "flex:1;display:flex;flex-direction:column;justify-content:center");
+          info.append(
+            make("b", "font-size:.98rem;color:#111827;margin-bottom:2px", name),
+            make("small", `font-size:.78rem;font-weight:500;color:${online ? "#00b894" : "#64748b"};opacity:${online ? 1 : 0.6}`, online ? "Online" : "Offline")
+          );
+
+          item.append(photo, info);
+          item.onclick = () => window.startChat?.(d.id, name, avatar);
+          list.appendChild(item);
         });
-    });
+      });
+    },
+    error => console.error("[ORO-CHAT] Users listener error:", error)
+  );
 };
 let oroPresenceUnsubscribe=null;
 let oroPresenceUid=null;
@@ -12033,10 +12089,10 @@ window.setupUserPresence=function(userId){
     if(typeof oroPresenceUnsubscribe==="function"){oroPresenceUnsubscribe();oroPresenceUnsubscribe=null;}
     oroPresenceUid=userId;
     const database=getDatabase(app);
-    const statusRef=databaseRef(database,'.info/connected');
-    onValue(statusRef,(snapshot)=>{if(snapshot.val()===true){console.log("Connected to Realtime Database");}});
-    const userRef=doc(db,"users",userId);
-    oroPresenceUnsubscribe=onValue(connectionRef,async(snapshot)=>{
+   const connectionRef = databaseRef(database, '.info/connected');
+const statusRef = databaseRef(database, `status/${userId}`);
+const userRef = doc(db, "users", userId);
+oroPresenceUnsubscribe = onValue(connectionRef, async (snapshot) => {
         if(auth.currentUser?.uid!==userId)return;
         try{
             if(snapshot.val()!==true)return;
@@ -12204,11 +12260,7 @@ document.head.appendChild(style);
 initializeBackButtons();
 console.info("[ORO-BACK] Production back navigation initialized.");
 })();
-window.closeProfileModal=()=>{
-    const profileModal=document.getElementById('profile-modal');
-    if(profileModal){profileModal.style.display='none';}
-    if(typeof modal!=='undefined'&&modal){modal.style.display='none';}
-};
+
 window.handleLogin=async()=>{
     const email=document.getElementById("login-email")?.value.trim();
     const password=document.getElementById("login-pass")?.value;
@@ -12224,11 +12276,7 @@ window.handleLogin=async()=>{
         alert("Login hin milkoofne.\nFirebase Error: "+(error.code||"unknown")+"\n"+(error.message||""));
     }finally{if(btn){btn.disabled=false;btn.textContent="Gali (Login)";}}
 };
-window.closePrivacyModal=()=>{
-    const privacyModal=document.getElementById('privacy-modal');
-    if(privacyModal)privacyModal.style.display='none';
-    if(typeof modal!=='undefined'&&modal)modal.style.display='none';
-};
+
 const overlay=document.getElementById('sidebar-overlay');
 const mobileBtn=document.querySelector('#mobile-nav button');
 const navItems=document.querySelectorAll('.sidebar .nav-item');
@@ -12338,88 +12386,7 @@ createdAt: serverTimestamp()
         alert(errorMessages[err.code]||"Dogoggora: "+err.message);
     }finally{if(signUpBtn){signUpBtn.disabled=false;signUpBtn.innerText="Sign Up";}}
 };
-window.followUser=async(targetUid)=>{
-const currentUid=auth.currentUser?.uid;
-if(!currentUid||!targetUid){
-console.error("UID'n tokko hir'ateera!");
-return;
-}
-if(currentUid===targetUid){
-alert("Ofii kee hordofuu hin dandeessu!");
-return;
-}
 
-const currentUserRef=doc(db,"users",currentUid);
-const targetUserRef=doc(db,"users",targetUid);
-
-try{
-const result=await runTransaction(db,async(transaction)=>{
-const targetSnap=await transaction.get(targetUserRef);
-
-if(!targetSnap.exists()){
-throw new Error("Fayyadamaan kun database irratti hin argamne!");
-}
-
-const targetData=targetSnap.data();
-const followersArray=Array.isArray(targetData.followers)
-?targetData.followers:[];
-const isAlreadyFollowing=followersArray.includes(currentUid);
-
-if(isAlreadyFollowing){
-transaction.update(targetUserRef,{
-followers:arrayRemove(currentUid),
-followersCount:increment(-1)
-});
-transaction.update(currentUserRef,{
-following:arrayRemove(targetUid),
-followingCount:increment(-1)
-});
-
-return {followed:false};
-}
-
-transaction.update(targetUserRef,{
-followers:arrayUnion(currentUid),
-followersCount:increment(1)
-});
-transaction.update(currentUserRef,{
-following:arrayUnion(targetUid),
-followingCount:increment(1)
-});
-
-return {followed:true};
-});
-
-// Notification erguu
-if(typeof window.sendNotification==="function"){
-try{
-await window.sendNotification(
-targetUid,
-result.followed?"follow":"unfollow"
-);
-}catch(notificationError){
-console.error(
-"[ORO-FOLLOW] Notification failed:",
-notificationError
-);
-}
-}
-
-if(typeof window.openUserProfile==="function"){
-await window.openUserProfile(targetUid);
-}
-
-console.log(
-result.followed
-?"Followed successfully."
-:"Unfollowed successfully."
-);
-
-}catch(err){
-console.error("Follow Transaction Fatal Error:",err);
-alert("Gocha kana raawwachuuf rakkoon uumameera: "+err.message);
-}
-};
 let globalProfileListener=null;
 window.openUserProfile=async function(userId){
     /* =====================================================
@@ -13349,14 +13316,6 @@ window.addEventListener('click', function() {
     if (dm) dm.style.display = 'none';
 });
 
-window.closeProfileModal = function() {
-    const modal = document.getElementById('profile-modal');
-    if (modal) modal.style.display = 'none';
-    if (typeof globalProfileListener === "function") {
-        globalProfileListener();
-        globalProfileListener = null;
-    }
-};
 /* =====================================
    ORO-CONNECT PHONE PRIVACY
 ===================================== */
@@ -13534,22 +13493,7 @@ alert("Follow error: " + (err.code || "") + " — " + err.message);
 return false;
 }
 }
-window.closeProfileModal = function() {
-    const modal = document.getElementById('profile-modal');
-    if (modal) {
-        modal.style.display = 'none';
-    }
-    if (typeof profileListener === "function") {
-        profileListener();
-        profileListener = null;
-        console.log("Profile listener closed successfully. 🛑");
-    }
-    if (typeof globalProfileListener === "function") {
-        globalProfileListener();
-        globalProfileListener = null;
-        console.log("Global profile listener closed successfully. 🛑");
-    }
-};
+
 window.showBlockedUsers = async () => {
     const user = auth.currentUser;
     if (!user) return;
@@ -14250,202 +14194,316 @@ window.updateAvatarPreview = function (event) {
 // LOAD USER SUGGESTIONS — SAFER DOM VERSION
 // ============================================
 
-window.loadSuggestions = async function () {
+window.loadSuggestions = async function (_following, blockedList = []) {
+
     const suggestionList = document.getElementById(
+
         "people-you-may-know-list"
+
     );
 
     if (!suggestionList) {
+
         console.warn(
+
             "ORO-CONNECT: people-you-may-know-list hin argamne."
+
         );
+
         return;
+
     }
 
     suggestionList.replaceChildren();
 
     const loading = document.createElement("p");
+
     loading.textContent = "Mee dhiyeessaa jira... ⏳";
+
     loading.style.cssText =
+
         "text-align:center;font-size:12px;color:gray;padding:10px";
 
     suggestionList.appendChild(loading);
 
     try {
+
         const currentUser = auth.currentUser;
 
         if (!currentUser) {
+
             suggestionList.replaceChildren();
 
             const signInMessage = document.createElement("p");
+
             signInMessage.textContent = "Maaloo dura seeni.";
+
             suggestionList.appendChild(signInMessage);
+
             return;
+
         }
 
         const myDocRef = doc(db, "users", currentUser.uid);
+
         const myDocSnap = await getDoc(myDocRef);
 
         let myFollowing = [];
+
         let myBlocked = [];
 
         if (myDocSnap.exists()) {
+
             const myData = myDocSnap.data();
 
             myFollowing = Array.isArray(myData.following)
+
                 ? myData.following
+
                 : [];
 
             myBlocked = Array.isArray(myData.blockedUsers)
+
                 ? myData.blockedUsers
+
                 : [];
+
         }
 
-        const blockedByMe = new Set(myBlocked);
+        const blockedByMe = new Set([...myBlocked, ...blockedList]);
+
         const followingSet = new Set(myFollowing);
 
         const usersQuery = query(
+
             collection(db, "users"),
+
             limit(20)
+
         );
 
         const snap = await getDocs(usersQuery);
+
         const fragment = document.createDocumentFragment();
 
         snap.forEach(userDoc => {
+
             const u = userDoc.data();
+
             const realUid = userDoc.id;
 
             if (
+
                 realUid === currentUser.uid ||
+
                 followingSet.has(realUid) ||
+
                 blockedByMe.has(realUid)
+
             ) {
+
                 return;
+
             }
 
             const realName = String(
+
                 u.displayName ||
+
                 u.name ||
+
                 u.userName ||
+
                 "Fayyadamaa ORO"
+
             ).slice(0, 100);
 
             const candidatePhoto = String(
+
                 u.userPic ||
+
                 u.photoURL ||
+
                 "/assets/img/default-avatar.png"
+
             );
 
             // Only allow safe image URL protocols.
+
             let safePhoto = "/assets/img/default-avatar.png";
 
             try {
+
                 const parsedURL = new URL(
+
                     candidatePhoto,
+
                     window.location.origin
+
                 );
 
                 if (
+
                     parsedURL.protocol === "https:" ||
+
                     (
+
                         parsedURL.protocol === "http:" &&
+
                         parsedURL.origin === window.location.origin
+
                     )
+
                 ) {
+
                     safePhoto = parsedURL.href;
+
                 }
+
             } catch (_) {}
 
             const row = document.createElement("div");
+
             row.className = "user-item";
+
             row.style.cssText =
+
                 "display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid rgba(0,0,0,.05)";
 
             const userInfo = document.createElement("div");
+
             userInfo.style.cssText =
+
                 "display:flex;align-items:center;gap:12px;cursor:pointer";
 
             userInfo.addEventListener("click", () => {
+
                 if (typeof window.openUserProfile === "function") {
+
                     window.openUserProfile(realUid);
+
                 } else {
+
                     console.warn("openUserProfile() hin argamne.");
+
                 }
+
             });
 
             const avatar = document.createElement("img");
+
             avatar.src = safePhoto;
+
             avatar.alt = "Suuraa piroofaayilii";
+
             avatar.loading = "lazy";
+
             avatar.referrerPolicy = "no-referrer";
+
             avatar.style.cssText =
+
                 "width:42px;height:42px;border-radius:50%;object-fit:cover;border:2px solid var(--o-green)";
 
             avatar.onerror = () => {
+
                 avatar.onerror = null;
+
                 avatar.src = "/assets/img/default-avatar.png";
+
             };
 
             const textContainer = document.createElement("div");
 
             const name = document.createElement("b");
+
             name.textContent = realName;
+
             name.style.cssText =
+
                 "font-size:.9rem;color:var(--text-main);display:block";
 
             const subtitle = document.createElement("small");
+
             subtitle.textContent = "Tarii ni beekta ta'a";
+
             subtitle.style.cssText =
+
                 "font-size:.7rem;color:gray";
 
             textContainer.append(name, subtitle);
+
             userInfo.append(avatar, textContainer);
 
             const followButton = document.createElement("button");
+
             followButton.type = "button";
+
             followButton.textContent = "Hordofi";
+
             followButton.style.cssText =
+
                 "padding:5px 12px;background:transparent;color:var(--o-green);border:1px solid var(--o-green);border-radius:20px;font-size:.75rem;font-weight:bold;cursor:pointer";
 
             followButton.addEventListener("click", () => {
+
                 if (typeof window.toggleFollow === "function") {
+
                     window.toggleFollow(realUid, followButton);
+
                 } else {
+
                     console.warn("toggleFollow() hin argamne.");
+
                 }
+
             });
 
             row.append(userInfo, followButton);
+
             fragment.appendChild(row);
+
         });
 
         suggestionList.replaceChildren();
 
         if (!fragment.childNodes.length) {
+
             const empty = document.createElement("p");
+
             empty.textContent = "Dhiyeessiin haaraan hin argamne.";
+
             empty.style.cssText =
+
                 "text-align:center;font-size:11px;color:gray;padding:10px";
 
             suggestionList.appendChild(empty);
+
         } else {
+
             suggestionList.appendChild(fragment);
+
         }
 
     } catch (err) {
+
         console.error("Suggestions load error:", err);
 
         suggestionList.replaceChildren();
 
         const errorMessage = document.createElement("p");
+
         errorMessage.textContent =
+
             "Dhiyeessota fe'uu irratti dogoggorri uumame.";
+
         errorMessage.style.cssText =
+
             "text-align:center;font-size:11px;color:red;padding:10px";
 
         suggestionList.appendChild(errorMessage);
+
     }
+
 };
  window.__ORO_EXPLORE_REQUEST = 0;
 window.__ORO_EXPLORE_TIMER = null;
@@ -14946,8 +15004,13 @@ callActions.style.display = "grid";
     }
 };
 window.closeProfileModal = () => {
-    const modal = document.getElementById('profile-modal');
-    if (modal) modal.style.display = "none";
+  document.getElementById("profile-modal")?.style.setProperty("display", "none", "important");
+  const stop = fn => {
+    try { fn(); } catch (e) { console.warn("Listener cleanup failed:", e); }
+  };
+  if (typeof profileListener === "function") { stop(profileListener); profileListener = null; }
+  if (typeof globalProfileListener === "function") { stop(globalProfileListener); globalProfileListener = null; }
+  if (typeof window.userProfileListener === "function") { stop(window.userProfileListener); window.userProfileListener = null; }
 };
 window.loadUsers = () => {
     const userList = document.getElementById('all-users-list');
@@ -15102,10 +15165,14 @@ try {
 const uid = auth.currentUser?.uid;
 
 if (uid && notifState.tokenRef) {
-await updateDoc(notifState.tokenRef, {
-active: false,
-lastTokenUpdate: serverTimestamp()
-});
+    try {
+        await updateDoc(notifState.tokenRef, {
+            active: false,
+            lastTokenUpdate: serverTimestamp()
+        });
+    } catch (error) {
+        console.warn("[ORO-AUTH] Token deactivate failed:", error.code);
+    }
 }
 
 notifState.foregroundUnsubscribe?.();
@@ -15125,21 +15192,7 @@ console.error("[ORO-AUTH] Logout failed:", error);
 alert("Logout gochuun hin danda'amne. Maaloo irra deebi'ii yaali.");
 }
 };
-window.togglePassVisibility = (inputId, iconEl) => {
-    const passInput = document.getElementById(inputId);
-    
-    if (!passInput || !iconEl) return;
-    
-    const isPassword = passInput.type === "password";
-    
-    passInput.type = isPassword ? "text" : "password";
-    iconEl.innerText = isPassword ? "👁️" : "🔒";
-    iconEl.setAttribute(
-        "aria-label",
-        isPassword ? "Password dhoksi" : "Password mul'isi"
-    );
-    
-};
+
 window.handleForgotPassword = async () => {
     const email = document.getElementById('login-email').value.trim();
     if (!email) return alert("Maaloo, dura email keessan galchaa!");
@@ -15152,57 +15205,14 @@ window.handleForgotPassword = async () => {
         alert("Dogoggora: " + err.message);
     }
 }; 
-    window.togglePassVisibility = function(inputId, iconElem) {
+    window.togglePassVisibility = (inputId, icon) => {
     const input = document.getElementById(inputId);
-    if (input) {
-        if (input.type === "password") {
-            input.type = "text";
-            iconElem.textContent = "🙈";
-        } else {
-            input.type = "password";
-            iconElem.textContent = "👁️";
-        }
-    }
-    };
-
-window.toggleSidebar = (forceClose = null) => {
-    const sidebar = document.getElementById('sidebar');
-    const overlay = document.getElementById('sidebar-overlay');
-
-    if (!sidebar) return;
-
-    let shouldClose;
-    if (forceClose !== null) {
-        shouldClose = forceClose;
-    } else {
-        shouldClose = sidebar.classList.contains('active');
-    }
-
-    if (shouldClose) {
-        sidebar.classList.remove('active');
-        if (overlay) overlay.style.display = 'none';
-    } else {
-        sidebar.classList.add('active');
-        if (overlay) overlay.style.display = 'block';
-    }
+    if (!input || !icon) return;
+    const show = input.type === "password";
+    input.type = show ? "text" : "password";
+    icon.textContent = show ? "🙈" : "👁️";
+    icon.setAttribute("aria-label", show ? "Password dhoksi" : "Password mul'isi");
 };
-
-document.addEventListener('DOMContentLoaded', () => {
-    const mobileBtn = document.getElementById('mobile-menu-btn');
-    
-    if (mobileBtn) {
-        mobileBtn.onclick = (e) => {
-            e.preventDefault();
-            window.toggleSidebar(); 
-        };
-    }
-
-    const overlay = document.getElementById('sidebar-overlay');
-    if (overlay) {
-        overlay.onclick = () => window.toggleSidebar(true);
-    }
-});
-
 window.previewMedia = (event) => {
     const file = event.target.files[0];
     const previewCont = document.getElementById('preview-container');
@@ -15791,6 +15801,7 @@ window.initORODataSaver = function () {
     console.info("[ORO-DATA-SAVER] Initialized.");
 
 };
+window.toggleSignupButtons = toggleSignupButtons;
 function toggleSignupButtons() {
     const checkbox = document.getElementById('terms-checkbox');
     const btn = document.getElementById('signup-btn');
@@ -17389,11 +17400,27 @@ window.saveEdit = async function() {
     }
     
 };
-window.closePrivacyModal = () => {
-    const modal = document.getElementById('privacy-modal');
-    if (modal) {
-        modal.style.display = 'none';
-        document.body.style.overflow = 'auto';
+window.closePrivacyModal = async function() {
+    const hide = () => {
+        const modal = document.getElementById("privacy-modal");
+        if (modal) modal.style.display = "none";
+        document.getElementById("google-play-privacy-modal")?.remove();
+        document.body.style.overflow = "";
+    };
+    const user = auth.currentUser;
+    if (!user) return hide();
+    try {
+        const snap = await getDoc(doc(db, "users", user.uid));
+        if (!snap.exists() || snap.data().eulaAccepted !== true) {
+            hide();
+            await signOut(auth);
+            window.showPage?.("welcome-page");
+            return;
+        }
+        hide();
+    } catch (error) {
+        console.error("[ORO-POLICY] Verification failed:", error);
+        window.showToast?.("Waliigaltee mirkaneessuun hin milkoofne. Internet kee ilaali.");
     }
 };
 window.addEventListener('click', (event) => {
@@ -18607,9 +18634,7 @@ postOwnerId = actualOwnerId;
 
 window.keepReportedPost=async(reportId,postId)=>{try{await updateDoc(doc(db,"reports",reportId),{status:"ignored",reviewedAt:serverTimestamp()});await updateDoc(doc(db,"posts",postId),{status:"active"});alert("Gabaasni kun kuusaa irraa dhiifameera, maxxansichi ni fufa.");document.getElementById(`report-card-${reportId}`)?.remove();}catch(e){console.error("Error keeping post:",e);alert("Rakkoo: "+e.message);}};
 
-window.deleteReportedPost=async(reportId,postId)=>{if(!confirm("Dhuguma maxxansa kana haquu barbaaddaa?"))return;try{await deleteDoc(doc(db,"posts",postId));await updateDoc(doc(db,"reports",reportId),{status:"resolved",actionTaken:"deleted",reviewedAt:serverTimestamp()});alert("Maxxansi sun haala mirkanaawaan haqameera!");document.getElementById(`report-card-${reportId}`)?.remove();}catch(e){console.error("Error deleting post:",e);alert("Rakkoo: "+e.message);}};
-
-window.signUpUser=async(email,password,fullName)=>{const checkbox=document.getElementById("eula-checkbox");if(!checkbox?.checked)return alert("Maaloo dambii appii keenyaa (EULA) irratti walii galaa.");try{const {user}=await createUserWithEmailAndPassword(auth,email,password),photoURL="https://cdn-icons-png.flaticon.com/512/149/149071.png";await updateProfile(user,{displayName:fullName,photoURL});await setDoc(doc(db, "users", user.uid), {
+window.signUpUser=async(email,password,fullName)=>{const checkbox=document.getElementById("terms-checkbox");if(!checkbox?.checked)return alert("Maaloo dambii appii keenyaa (EULA) irratti walii galaa.");try{const {user}=await createUserWithEmailAndPassword(auth,email,password),photoURL="https://cdn-icons-png.flaticon.com/512/149/149071.png";await updateProfile(user,{displayName:fullName,photoURL});await setDoc(doc(db, "users", user.uid), {
 name: fullName,
 nameLower: fullName.trim().toLowerCase(),
 
@@ -18814,7 +18839,9 @@ window.toggleFollow = async (targetUid, button = null) => {
 /* OLD FUNCTION COMPATIBILITY */
 
 window.followUser = async (targetUid) => {
+    
     return window.toggleFollow(targetUid);
+    
 };
 /* =========================================
    ORO-CONNECT — FORWARD MESSAGE
@@ -20069,8 +20096,51 @@ window.toggleScreenshotProtection = async enabled => {
     
     return false;
 };
-window.updateUserPassword=async()=>{const old=document.getElementById("old-pass"),input=document.getElementById("new-pass"),repeat=document.getElementById("renew-pass");if(!input||!repeat)return console.error("Dogoggora: Iddoon barreeffamaa HTML hin argamne!");const pass=input.value.trim(),confirmPass=repeat.value.trim();if(!pass||!confirmPass)return alert("Maaloo, dirree password haaraa lachuu guutaa!");if(pass!==confirmPass)return alert("Dogoggora: Password'n haaraa lamaan wal hin fudhanne. Maaloo irra deebii ilaali!");if(pass.length<8)return alert("Password yoo xiqqaate characters 8 qabaachuu qaba!");const user=getAuth().currentUser;if(!user)return alert("Maaloo dura Login gochuun seeni!");try{await updatePassword(user,pass);alert("Icciitiin kee milkaa'inaan jijjiirameera!");if(old)old.value="";input.value=repeat.value="";}catch(e){console.error("Password update error:",e.code,e.message);const messages={"auth/requires-recent-login":"Nageenya keessaniif deebi'aa Login godhaa.","auth/weak-password":"Password'n baay'ee laafaadha.","auth/network-request-failed":"Interneetii kee mirkaneessi.","auth/user-token-expired":"Yeroon kee darbeera; deebitee gali."};alert(messages[e.code]||"Dogoggora: "+e.message);}};
+let changingPassword = false;
 
+window.updateUserPassword = async () => {
+    const old = document.getElementById("old-pass"),
+        input = document.getElementById("new-pass"),
+        repeat = document.getElementById("renew-pass");
+    if (!old || !input || !repeat) return console.error("Dirreen HTML hin argamne!");
+    if (changingPassword) return;
+    
+    const pass = input.value;
+    if (!old.value || !pass || !repeat.value) return alert("Maaloo, dirree hunda guutaa!");
+    if (pass !== repeat.value) return alert("Password haaraan lamaan wal hin fudhanne!");
+    if (pass !== pass.trim()) return alert("Jalqabaa fi dhuma irratti bakka duwwaa hin galchin!");
+    if (pass.length < 8) return alert("Password yoo xiqqaate characters 8 qabaachuu qaba!");
+    
+    const user = getAuth().currentUser;
+    if (!user) return alert("Maaloo dura Login godhi!");
+    if (!user.providerData.some(p => p.providerId === "password"))
+        return alert("Akkaawuntiin kee password hin fayyadamu.");
+    
+    changingPassword = true;
+    try {
+        const { EmailAuthProvider, reauthenticateWithCredential } =
+        await import("https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js");
+        await reauthenticateWithCredential(user,
+            EmailAuthProvider.credential(user.email, old.value));
+        await updatePassword(user, pass);
+        old.value = input.value = repeat.value = "";
+        alert("Icciitiin kee milkaa'inaan jijjiirameera!");
+    } catch (e) {
+        console.error("Password update error:", e.code);
+        const messages = {
+            "auth/invalid-credential": "Password duraa sirrii miti.",
+            "auth/wrong-password": "Password duraa sirrii miti.",
+            "auth/too-many-requests": "Yaalii baay'ee gooteetta. Booda yaali.",
+            "auth/weak-password": "Password'n baay'ee laafaadha.",
+            "auth/network-request-failed": "Interneetii kee mirkaneessi.",
+            "auth/requires-recent-login": "Deebitee Login godhi.",
+            "auth/user-token-expired": "Yeroon kee darbeera; deebitee gali."
+        };
+        alert(messages[e.code] || "Jijjiiruun hin milkoofne. Irra deebi'ii yaali.");
+    } finally {
+        changingPassword = false;
+    }
+};
 function validateAndProceed(){const old=document.getElementById("old-pass");if(!old?.value.trim())return alert("Maaloo dursa password kee isa ammaanaa galchi!");const a=document.getElementById("step-1-old"),b=document.getElementById("step-2-new");if(a&&b){a.style.display="none";b.style.display="flex";}}
 function goBackToOld(){const a=document.getElementById("step-1-old"),b=document.getElementById("step-2-new");if(a&&b){b.style.display="none";a.style.display="flex";}}
 function submitPasswordChange(){const a=document.getElementById("new-pass")?.value,b=document.getElementById("renew-pass")?.value;if(!a?.trim()||!b?.trim())return alert("Maaloo saanduqa password haaraa guuti!");if(a!==b)return alert("Password haaraa fi mirkaneessaan wal hin simne!");if(a.length<6)return alert("Password haaraan yoo xiqqaate characters 6 qabaachuu qaba!");if(typeof window.updateUserPassword==="function")window.updateUserPassword();else alert("Sirni backend password jijjiiru hin argamne.");}
@@ -20079,7 +20149,26 @@ const checkSharedPost=async()=>{const id=new URLSearchParams(location.search).ge
 
 window.submitReport=async(postId=null,postText=null)=>{const field=document.getElementById("report-text"),message=field?.value.trim();if(!message)return alert("Maaloo, waan gabaasuu barbaaddan barreessaa.");const user=auth.currentUser;if(!user)return alert("Gabaasa erguuf dura login gochuu qabdu.");try{await addDoc(collection(db,"reports"),{userId:user.uid,userName:user.displayName||"Fayyadamaa Beekamne",userEmail:user.email,message,status:"pending",timestamp:serverTimestamp(),type:postId?"post_report":"general_feedback",postId:postId||"N/A",postContent:postText||"N/A"});alert("Gabaasni keessan nu ga'eera. Galatoomaa!");if(field)field.value="";}catch(e){console.error("Gabaasni hin ergamne:",e);alert("Gabaasni hin ergamne: "+e.message);}};
 
-window.deleteReportedPost=async(postId,reportId)=>{if(!confirm("Postii kana balleessuu ni barbaaddaa? (Admin qofaf)"))return;try{await deleteDoc(doc(db,"posts",postId));await updateDoc(doc(db,"reports",reportId),{status:"resolved",action:"deleted",deletedAt:new Date().toISOString()});document.getElementById(`post-${postId}`)?.remove();alert("Postiin sun fi gabaasni isaa milkiidhaan qophaa'eera!");}catch(e){console.error("Error deleting post:",e);alert(e.code==="permission-denied"?"Heyyama gahaa hin qabdu (Admin qofa).":"Hojichi hin milkoofne. Network kee mirkaneessi.");}};
+window.deleteReportedPost = async (reportId, postId) => {
+    if (!reportId || !postId) return;
+    if (!confirm("Dhuguma maxxansa kana haquu barbaaddaa?")) return;
+    try {
+        const batch = writeBatch(db);
+        batch.delete(doc(db, "posts", postId));
+        batch.update(doc(db, "reports", reportId), {
+            status: "resolved",
+            actionTaken: "deleted",
+            reviewedAt: serverTimestamp()
+        });
+        await batch.commit();
+        document.getElementById(`report-card-${reportId}`)?.remove();
+        document.getElementById(`post-${postId}`)?.remove();
+        alert("Maxxansi haqameera.");
+    } catch (e) {
+        console.error("Delete post failed:", e);
+        alert(e.code === "permission-denied" ? "Heyyama hin qabdu (Admin qofa)." : "Hojichi hin milkoofne.");
+    }
+};
 
 // ============================================
 // ORO-CONNECT PREMIUM PAYMENT
@@ -20099,104 +20188,6 @@ const verifyUserPayment = httpsCallable(
 let premiumPaymentInProgress = false;
 
 const ORO_PREMIUM_AMOUNT = 30;
-
-
-// ============================================
-// START PREMIUM PAYMENT
-// ============================================
-
-window.startPremiumPayment = async function () {
-
-    if (premiumPaymentInProgress) {
-        return;
-    }
-
-    const user = auth.currentUser;
-
-    if (!user) {
-        alert("Maaloo, dura account keessan seenaa.");
-        return;
-    }
-
-    try {
-
-        premiumPaymentInProgress = true;
-
-        const method =
-            document.getElementById("payment-method")?.value ||
-            "telebirr";
-
-        const button = document.querySelector(
-            ".premium-card button"
-        );
-
-        if (button) {
-            button.disabled = true;
-            button.textContent = "Kaffaltii qopheessaa...";
-        }
-
-        const result = await initializeChapaPayment({
-
-            amount: ORO_PREMIUM_AMOUNT,
-
-            currency: "ETB",
-
-            firstName:
-                user.displayName || "ORO User",
-
-            selectedMethod: method,
-
-            plan: "premium_monthly"
-
-        });
-
-        const paymentData = result.data;
-
-        if (
-            paymentData?.status === "success" &&
-            paymentData?.data?.checkout_url
-        ) {
-
-            window.location.assign(
-                paymentData.data.checkout_url
-            );
-
-            return;
-        }
-
-        throw new Error(
-            paymentData?.message ||
-            "Kaffaltii jalqabsiisuun hin danda'amne."
-        );
-
-    } catch (error) {
-
-        console.error(
-            "[ORO-PREMIUM] Payment initialization failed:",
-            error
-        );
-
-        alert(
-            "Kaffaltii irratti rakkoon uumame: " +
-            (error.message || "Dogoggora hin beekamne.")
-        );
-
-    } finally {
-
-        premiumPaymentInProgress = false;
-
-        const button = document.querySelector(
-            ".premium-card button"
-        );
-
-        if (button) {
-            button.disabled = false;
-            button.textContent = "Amma Premium Ta'i";
-        }
-    }
-};
-
-
 // ============================================
 // VERIFY PAYMENT AFTER CHAPA REDIRECT
 // ============================================
@@ -20267,16 +20258,132 @@ async function checkUrlForPaymentStatus() {
     }
 }
 
-document.addEventListener("DOMContentLoaded",()=>{document.getElementById("pay-button")?.addEventListener("click",processPayment);checkUrlForPaymentStatus();});
+document.addEventListener("DOMContentLoaded",()=>{document.getElementById("pay-button")?.addEventListener("click",()=>window.startPremiumPayment());checkUrlForPaymentStatus();});
 // ORO PREMIUM PAYMENT — GLOBAL FUNCTION
-window.startPremiumPayment = async function () {
-    if (typeof processPayment !== "function") {
-        console.error("[ORO-PREMIUM] processPayment hin argamne.");
-        alert("Sirni kaffaltii amma hin qophoofne.");
-        return false;
+window.startPremiumPayment = async function() {
+    
+    if (premiumPaymentInProgress) {
+        
+        return;
+        
     }
-
-    return await processPayment();
+    
+    const user = auth.currentUser;
+    
+    if (!user) {
+        
+        alert("Maaloo, dura account keessan seenaa.");
+        
+        return;
+        
+    }
+    
+    try {
+        
+        premiumPaymentInProgress = true;
+        
+        const method =
+            
+            document.getElementById("payment-method")?.value ||
+            
+            "telebirr";
+        
+        const button = document.querySelector(
+            
+            ".premium-card button"
+            
+        );
+        
+        if (button) {
+            
+            button.disabled = true;
+            
+            button.textContent = "Kaffaltii qopheessaa...";
+            
+        }
+        
+        const result = await initializeChapaPayment({
+            
+            amount: ORO_PREMIUM_AMOUNT,
+            
+            currency: "ETB",
+            
+            firstName:
+                
+                user.displayName || "ORO User",
+            
+            selectedMethod: method,
+            
+            plan: "premium_monthly"
+            
+        });
+        
+        const paymentData = result.data;
+        
+        if (
+            
+            paymentData?.status === "success" &&
+            
+            paymentData?.data?.checkout_url
+            
+        ) {
+            
+            window.location.assign(
+                
+                paymentData.data.checkout_url
+                
+            );
+            
+            return;
+            
+        }
+        
+        throw new Error(
+            
+            paymentData?.message ||
+            
+            "Kaffaltii jalqabsiisuun hin danda'amne."
+            
+        );
+        
+    } catch (error) {
+        
+        console.error(
+            
+            "[ORO-PREMIUM] Payment initialization failed:",
+            
+            error
+            
+        );
+        
+        alert(
+            
+            "Kaffaltii irratti rakkoon uumame: " +
+            
+            (error.message || "Dogoggora hin beekamne.")
+            
+        );
+        
+    } finally {
+        
+        premiumPaymentInProgress = false;
+        
+        const button = document.querySelector(
+            
+            ".premium-card button"
+            
+        );
+        
+        if (button) {
+            
+            button.disabled = false;
+            
+            button.textContent = "Amma Premium Ta'i";
+            
+        }
+        
+    }
+    
 };
 // ==========================================
 // ORO SETTINGS — REALTIME UPDATE
@@ -21003,8 +21110,21 @@ async function editPost(postId) {
 }
 
 window.editPostHandler = editPost;
-window.addEventListener("load",()=>{const lang=localStorage.getItem("appLanguage")||"om",select=document.getElementById("lang-select");if(select){select.value=lang;select.addEventListener("change",e=>{localStorage.setItem("appLanguage",e.target.value);window.AppLanguageManager?.apply?.(e.target.value);location.reload();});}window.AppLanguageManager?.apply?.(lang);if(typeof firebase!=="undefined"&&firebase.auth)firebase.auth().onAuthStateChanged(user=>{if(user){console.log("User seeneera, amma feed ni fe'ama:",user.displayName);if(typeof setUserOnline==="function")setUserOnline(user.uid);}if(typeof loadFeed==="function")loadFeed();});else if(typeof loadFeed==="function")loadFeed();});
+window.addEventListener("load",()=>{
+const lang=localStorage.getItem("appLanguage")||"om";
+const select=document.getElementById("lang-select");
 
+if(select){
+select.value=lang;
+select.addEventListener("change",e=>{
+localStorage.setItem("appLanguage",e.target.value);
+window.AppLanguageManager?.apply?.(e.target.value);
+location.reload();
+});
+}
+
+window.AppLanguageManager?.apply?.(lang);
+});
 if(window.Capacitor?.Plugins?.PrivacyScreen)window.Capacitor.Plugins.PrivacyScreen.enable().catch(e=>console.error("Privacy Screen error:",e));else console.warn("Capacitor hin argamne. Tarii Browser irra jirta ta'a.");
 
 window.addEventListener("online",()=>{alert("Interneetii deebi'eera! ✅");document.body.style.filter="none";document.getElementById("offline-notice")?.remove();});
@@ -21170,88 +21290,73 @@ window.submitNewAd = async () => {
     }
 };
 
-if(typeof storiesUnsubscribe==="undefined")var storiesUnsubscribe=null;
-
-window.updateSelectedFileLabel=()=>{const input=document.getElementById("story-media-upload"),label=document.getElementById("file-status-label");if(label)label.innerText=input?.files.length?" (✅ Filatameera)":"";};
-window.cancelStoryUpload = function() {
-if (currentStoryTask) {
-try {
-currentStoryTask.cancel();
-} catch (error) {
-console.warn("Story cancellation:", error);
-}
-currentStoryTask = null;
-}
-
-for (const id of [
-"story-media-upload",
-"story-caption-text"
-]) {
-const el = document.getElementById(id);
-if (el) el.value = "";
-}
-
-const label = document.getElementById("file-status-label");
-const progress = document.getElementById("story-progress-container");
-const bar = document.getElementById("story-progress-bar");
-
-if (label) label.innerText = "";
-if (progress) progress.style.display = "none";
-if (bar) bar.style.width = "0%";
-};
-
-
-if (typeof storiesUnsubscribe === "undefined") {
-var storiesUnsubscribe = null;
-}
+if (typeof storiesUnsubscribe === "undefined") var storiesUnsubscribe = null;
 
 let currentStoryTask = null;
 let storyUploadCancelled = false;
 
 window.updateSelectedFileLabel = () => {
+
 const input = document.getElementById("story-media-upload");
+
 const label = document.getElementById("file-status-label");
 
 if (label) {
+
 label.innerText = input?.files.length
+
 ? " ( ✅ Filatameera)"
+
 : "";
+
 }
+
 };
-
-
 window.cancelStoryUpload = () => {
-storyUploadCancelled = true;
-
-if (
-currentStoryTask &&
-currentStoryTask.readyState !== 4
-) {
-currentStoryTask.abort();
-}
-
-currentStoryTask = null;
-
-for (const id of [
-"story-media-upload",
-"story-caption-text"
-]) {
-const element = document.getElementById(id);
-if (element) element.value = "";
-}
-
-const label = document.getElementById("file-status-label");
-const progress = document.getElementById("story-progress-container");
-const bar = document.getElementById("story-progress-bar");
-
-if (label) label.innerText = "";
-
-if (progress) progress.style.display = "none";
-
-if (bar) bar.style.width = "0%";
+    
+    storyUploadCancelled = true;
+    
+    if (
+        
+        currentStoryTask &&
+        
+        currentStoryTask.readyState !== 4
+        
+    ) {
+        
+        currentStoryTask.abort();
+        
+    }
+    
+    currentStoryTask = null;
+    
+    for (const id of [
+            
+            "story-media-upload",
+            
+            "story-caption-text"
+            
+        ]) {
+        
+        const element = document.getElementById(id);
+        
+        if (element) element.value = "";
+        
+    }
+    
+    const label = document.getElementById("file-status-label");
+    
+    const progress = document.getElementById("story-progress-container");
+    
+    const bar = document.getElementById("story-progress-bar");
+    
+    if (label) label.innerText = "";
+    
+    if (progress) progress.style.display = "none";
+    
+    if (bar) bar.style.width = "0%";
+    
 };
-
-
 window.addStory = async () => {
 const input = document.getElementById("story-media-upload");
 const caption = document.getElementById("story-caption-text");
@@ -21549,28 +21654,78 @@ window.loadStories = () => {
         container.textContent = "Story fe'uu hin dandeenye. Internet fi Firestore Rules sakatta'i.";
     });
 };
-window.viewStory=(url,type)=>{document.getElementById("full-story-viewer")?.remove();const viewer=document.createElement("div");viewer.id="full-story-viewer";viewer.style.cssText="position:fixed;inset:0;background:black;z-index:10000;display:flex;align-items:center;justify-content:center;flex-direction:column";viewer.innerHTML=`<div style="position:absolute;top:10px;left:5%;width:90%;height:3px;background:#444;border-radius:2px;overflow:hidden"><div id="story-progress" style="width:0;height:100%;background:white;transition:width linear"></div></div><span id="close-story" style="position:absolute;top:20px;right:20px;color:white;font-size:35px;cursor:pointer;z-index:10001">&times;</span><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center">${type==="image"?`<img src="${esc(url)}" id="story-content" style="max-width:100%;max-height:100%;object-fit:contain">`:`<video src="${esc(url)}" id="story-content" autoplay playsinline style="max-width:100%;max-height:100%"></video>`}</div>`;document.body.appendChild(viewer);const progress=viewer.querySelector("#story-progress"),content=viewer.querySelector("#story-content"),close=()=>viewer.remove();viewer.querySelector("#close-story").onclick=close;if(type==="image"){setTimeout(()=>{progress.style.transitionDuration="5000ms";progress.style.width="100%";},50);setTimeout(close,5100);}else{content.onloadedmetadata=()=>{progress.style.transitionDuration=`${content.duration*1000}ms`;progress.style.width="100%";};content.onended=close;}};
+let closeStory = null;
 
-if ("serviceWorker" in navigator) {
-    window.addEventListener("load", async () => {
-        try {
-            const registration = await navigator.serviceWorker.register(
-    "./sw.js",
-    { scope: "./" }
-);
+window.viewStory = (url, type) => {
+    closeStory?.();
+    if (!/^https:\/\//i.test(url || "")) return;
+    const isImage = type === "image";
+    const make = (tag, css) => {
+        const el = document.createElement(tag);
+        el.style.cssText = css;
+        return el;
+    };
+    
+    const viewer = make("div", "position:fixed;inset:0;background:#000;z-index:10000;display:flex;align-items:center;justify-content:center");
+    viewer.id = "full-story-viewer";
+    const track = make("div", "position:absolute;top:10px;left:5%;width:90%;height:3px;background:#444;overflow:hidden");
+    const bar = make("div", "width:0;height:100%;background:#fff");
+    track.append(bar);
+    const media = make(isImage ? "img" : "video", "max-width:100%;max-height:100%;object-fit:contain");
+    const btn = make("button", "position:absolute;top:20px;right:20px;background:none;border:0;color:#fff;font-size:35px;cursor:pointer");
+    btn.type = "button";
+    btn.textContent = "×";
+    btn.setAttribute("aria-label", "Cufi");
+    
+    let timer;
+    const close = () => {
+        clearTimeout(timer);
+        if (!isImage) media.pause();
+        viewer.remove();
+        if (closeStory === close) closeStory = null;
+    };
+    closeStory = close;
+    btn.onclick = close;
+    media.onerror = close;
+    
+    const progress = ms => {
+        bar.getBoundingClientRect();
+        bar.style.transition = `width ${ms}ms linear`;
+        bar.style.width = "100%";
+    };
+    
+    viewer.append(media, track, btn);
+    document.body.appendChild(viewer);
+    
+    if (isImage) {
+        media.alt = "Story";
+        media.onload = () => {
+            progress(5000);
+            timer = setTimeout(close, 5000);
+        };
+        media.src = url;
+    } else {
+        media.playsInline = true;
+        media.onloadedmetadata = () => {
+            if (Number.isFinite(media.duration)) progress(media.duration * 1000);
+        };
+        media.onended = close;
+        media.src = url;
+        media.play().catch(() => {
+            media.muted = true;
+            media.play().catch(() => { media.controls = true; });
+        });
+    }
+};
 
-            console.log(
-                "[ORO] Unified Service Worker registered:",
-                registration.scope
-            );
-        } catch (error) {
-            console.error(
-                "[ORO] Service Worker registration failed:",
-                error
-            );
-        }
-    });
-}
+window.oroSwReady = "serviceWorker" in navigator ?
+    navigator.serviceWorker.register("/sw.js", { scope: "/" })
+    .then(() => navigator.serviceWorker.ready)
+    .catch(error => {
+        console.error("[ORO] Service Worker registration failed:", error);
+        return null;
+    }) :
+    Promise.resolve(null);
 
 const notifState = {
         listUnsub: null,
@@ -21587,7 +21742,9 @@ const notifState = {
     },
     NOTIF_DEFAULT_AVATAR = "/assets/img/default-avatar.png",
     NOTIF_PAGE_SIZE = 50;
-const notifEscape=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+const notifEscape = v => String(v ?? "").replace(/[&<>"']/g,
+    c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" } [c]));
 window.formatTimeAgo=v=>{let d;try{d=v?.toDate?v.toDate():v instanceof Date?v:new Date(v);}catch{return"Amma";}if(!d||Number.isNaN(d.getTime()))return"Amma";const s=Math.max(0,Math.floor((Date.now()-d.getTime())/1000));if(s<60)return"Amma";if(s<3600)return`Daqiiqaa ${Math.floor(s/60)} dura`;if(s<86400)return`Sa'aatii ${Math.floor(s/3600)} dura`;if(s<604800)return`Guyyaa ${Math.floor(s/86400)} dura`;return d.toLocaleDateString("om-ET",{day:"numeric",month:"short",year:d.getFullYear()!==new Date().getFullYear()?"numeric":undefined});};
 function notificationIsUnread(n){if(typeof n.seen==="boolean")return!n.seen;if(typeof n.read==="boolean")return!n.read;return n.status==="unread";}
 window.getNotificationTemplate = function(notif) {
@@ -21756,57 +21913,31 @@ notifState.badgeUnsub = null;
 }
 
 window.listenToUnreadNotifications = function() {
-const user = auth.currentUser;
-const badge = document.getElementById("notification-badge");
-
-if (!user) {
-notifState.badgeUnsub?.();
-notifState.badgeUnsub = null;
-
-if (badge) {
-badge.textContent = "";
-badge.style.display = "none";
-}
-return;
-}
-
-notifState.badgeUnsub?.();
-notifState.badgeUnsub = null;
-
-const uid = user.uid;
-
-const q = query(
-collection(db, "notifications"),
-where("toUserId", "==", uid)
-);
-
-notifState.badgeUnsub = onSnapshot(
-q,
-snapshot => {
-if (auth.currentUser?.uid !== uid) return;
-
-const currentBadge = document.getElementById("notification-badge");
-if (!currentBadge) return;
-
-const count = snapshot.docs.filter(docSnap => {
-const data = docSnap.data();
-
-return data.seen === false ||
-data.read === false ||
-(!("seen" in data) && !("read" in data));
-}).length;
-
-currentBadge.textContent = count > 9 ? "9+" : String(count);
-currentBadge.style.display = count > 0 ? "inline-block" : "none";
-currentBadge.setAttribute(
-"aria-label",
-`${count} beeksisa hin dubbifamne`
-);
-},
-error => {
-console.error("Unread notification listener error:", error);
-}
-);
+    notifState.badgeUnsub?.();
+    notifState.badgeUnsub = null;
+    
+    const show = count => {
+        const badge = document.getElementById("notification-badge");
+        if (!badge) return;
+        badge.textContent = count > 9 ? "9+" : String(count);
+        badge.style.display = count > 0 ? "inline-block" : "none";
+        badge.setAttribute("aria-label", `${count} beeksisa hin dubbifamne`);
+    };
+    
+    const uid = auth.currentUser?.uid;
+    if (!uid) return show(0);
+    
+    const q = query(
+        collection(db, "notifications"),
+        where("toUserId", "==", uid),
+        orderBy("createdAt", "desc"),
+        limit(NOTIF_PAGE_SIZE)
+    );
+    
+    notifState.badgeUnsub = onSnapshot(q, snapshot => {
+        if (auth.currentUser?.uid !== uid) return;
+        show(snapshot.docs.filter(d => notificationIsUnread(d.data())).length);
+    }, error => console.error("Unread notification listener error:", error));
 };
 window.loadNotifications = function(open = false) {
     const container = document.getElementById("notifications-container");
@@ -22051,11 +22182,13 @@ window.markAsReadAndNavigate = async function(id, link = "#") {
             }
 
             // 2. Mark as read.
-            await updateDoc(notificationRef, {
-                seen: true,
-                read: true,
-                status: "read"
-            });
+            updateDoc(notificationRef, {
+    seen: true,
+    read: true,
+    status: "read"
+}).catch(error =>
+    console.warn("[ORO-NOTIF] Mark as read failed:", error.code)
+);
 
         }
 
@@ -22414,17 +22547,11 @@ window.setupNotifications = async (uid) => {
                 return false;
             }
 
-            const registration = await navigator.serviceWorker.register(
-                "/sw.js",
-                { scope: "/" }
-            );
+            const registration = await window.oroSwReady;
 
-            await navigator.serviceWorker.ready;
-
-            if (!registration.active || auth.currentUser?.uid !== uid) {
-                return false;
-            }
-
+if (!registration?.active || auth.currentUser?.uid !== uid) {
+    return false;
+}
             const messaging = getMessaging(app);
             const token = await getToken(messaging, {
                 vapidKey,
@@ -22444,9 +22571,9 @@ window.setupNotifications = async (uid) => {
                 lastTokenUpdate: serverTimestamp(),
                 active: true
             }, { merge: true });
-
-            if (auth.currentUser?.uid !== uid) return false;
-
+if (auth.currentUser?.uid !== uid) return false;
+notifState.tokenRef = tokenRef;
+notifState.token = token;
             notifState.foregroundUnsubscribe?.();
 
             notifState.messaging = messaging;
@@ -22632,45 +22759,9 @@ window.setupNotifications = async (uid) => {
 
             card.dataset.opening = "true";
 
-            try {
+                     try {
 
-                const notificationRef = doc(
-                    db,
-                    "notifications",
-                    notificationId
-                );
-
-                const notificationSnap = await getDoc(
-                    notificationRef
-                );
-
-                if (!notificationSnap.exists()) {
-                    throw new Error("Notification hin argamne.");
-                }
-
-                const notification = notificationSnap.data();
-
-                if (
-                    notification.toUserId !== auth.currentUser?.uid
-                ) {
-                    throw new Error("Notification kana ilaaluu hin dandeessu.");
-                }
-
-                // Mark as read
-                if (
-                    notification.seen !== true ||
-                    notification.read !== true
-                ) {
-                    await updateDoc(notificationRef, {
-                        seen: true,
-                        read: true,
-                        status: "read"
-                    });
-                }
-
-                await window.openNotificationDestination(
-                    notification
-                );
+                await window.markAsReadAndNavigate(notificationId);
 
             } catch (error) {
 
@@ -23873,42 +23964,14 @@ if(!existing.empty)return false;
 
 };
 window.openProfileModal=async userId=>{try{const docSnap=await getDoc(doc(db,"users",userId));if(docSnap.exists()){const u=docSnap.data();document.getElementById("view-user-pic").src=u.profilePic||"https://cdn-icons-png.flaticon.com/512/149/149071.png";document.getElementById("view-user-name").innerText=u.name||"Nama User";document.getElementById("view-user-email").innerText=u.email||"-";document.getElementById("view-user-bio").innerText=u.bio||"Bio hin jiru...";document.getElementById("view-user-location").innerText=u.location||"Iccitii";document.getElementById("profile-modal").style.setProperty("display","flex","important");}}catch(err){console.error("Error opening profile modal:",err);}};
-window.closeProfileModal = () => {
-    const modal = document.getElementById("profile-modal");
-    
-    if (modal) {
-        modal.style.setProperty("display", "none", "important");
-    }
-    
-    if (typeof globalProfileListener === "function") {
-        try {
-            globalProfileListener();
-        } catch (error) {
-            console.warn("Profile listener cleanup failed:", error);
-        }
-        
-        globalProfileListener = null;
-    }
-    
-    if (typeof window.userProfileListener === "function") {
-        try {
-            window.userProfileListener();
-        } catch (error) {
-            console.warn("User profile listener cleanup failed:", error);
-        }
-        
-        window.userProfileListener = null;
-    }
-};
+
 window.manageUserPresence = function (userId) {
     if (!userId || !auth.currentUser || auth.currentUser.uid !== userId) {
         return;
     }
 
     // Listener duraanii irra deddeebiin uumuu ittisi.
-    if (presenceUserId === userId && presenceUnsubscribe) {
-        return;
-    }
+    let presenceUnsubscribe=null;let presenceUserId=null;
 
     if (typeof presenceUnsubscribe === "function") {
         presenceUnsubscribe();
