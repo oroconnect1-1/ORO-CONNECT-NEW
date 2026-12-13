@@ -1,1 +1,17 @@
+name = "oro-calls"
+main = "src/index.js"
+compatibility_date = "2026-01-01"
 
+[vars]
+FIREBASE_PROJECT_ID = "oro-connect-1f468"
+CF_REALTIME_APP_ID = "<Realtime SFU App ID>"
+CF_TURN_KEY_ID = "<TURN Key ID>"
+ALLOWED_ORIGINS = "https://oro-connect-1f468.firebaseapp.com,https://oro-connect-1f468.web.app"
+
+[[unsafe.bindings]]
+name = "CALL_NOTIFY_LIMITER"
+type = "ratelimit"
+namespace_id = "2001"
+simple = { limit = 3, period = 60 }
+
+# SECRETS: CF_REALTIME_APP_SECRET, CF_TURN_KEY_TOKEN, FCM_SA_JSON
