@@ -1,25 +1,42 @@
-"One Platform. One Community. One Global Connection."
+ORO-CONNECT
+
+One Platform. One Community. One Global Connection.
 Connect the World, Share Your Identity!
-# ORO-CONNECT
 
-**ORO-CONNECT** marsariitii fi appii mobaayilaa (Progressive Web App / Android APK) hawaasa walqunnamsiisuu fi odeeffannoo qooduuf qophaa'edha.
+ORO-CONNECT marsariitii fi appii mobaayilaa (Progressive Web App / Android APK) hawaasa addunyaa walqunnamsiisuu, odeeffannoo qooduu fi qunnamtii dijitaalaa uumuuf qophaa'eedha.
 
-## 🚀 Amalaalee Ijoo (Features)
-- **Progressive Web App (PWA):** Bilbilaa fi kompiitara irratti saffisaan hojjeta, akkasumas *offline* ni deeggara.
-- **Android App (.apk):** Bilbila Android irratti fe'amee akka appii idileetti fayyadamuu ni danda'ama.
-- **Firebase Integration:** Eegumsa ragaa (Firestore Security Rules), authentication, fi hosting amanamaa fayyadama.
-- **Automated Deployment:** GitHub Actions fayyadamuun jijjiiramni koodii yeroo godhamu ofumaan gara Firebase Hosting irratti *deploy* ta'a.
+🚀 Amalaalee Ijoo (Features)
 
-## 🛠️ Teeknooloojiiwwan Fayyadamne (Tech Stack)
-- **Frontend:** HTML5, CSS3, JavaScript
-- **Backend & Hosting:** Firebase (Firestore, Hosting, Cloud Messaging) & GitHub Pages
-- **CI/CD & Security:** GitHub Actions & GitHub Secrets
+- Progressive Web App (PWA): Bilbilaa fi kompiitara irratti hojjeta; offline support ni qaba.
+- Android App (APK): Bilbila Android irratti fe'amee akka appii idileetti fayyadamuun ni danda'ama.
+- Authentication: Firebase Authentication fayyadamuun seensa fi galmee fayyadamtootaa.
+- Cloud Database: Firebase Firestore fayyadamuun odeeffannoo appii bulchuu.
+- Media Storage: Supabase Storage fayyadamuun suuraalee, posts, stories fi videos kuusuu.
+- AI Integration: Cloudflare Workers fi AI APIs fayyadamuun tajaajila ORO-AI kennuu.
+- Push Notifications: Firebase Cloud Messaging fayyadamuun beeksisoota erguu.
+- Automated Deployment: GitHub Actions fayyadamuun jijjiiramoota gara Firebase Hosting irratti ofumaan maxxansuu.
 
-## 🌐 Marsariitii Live (Live Demo)
-- **GitHub Pages:** [https://oroconnect1-1.github.io/ORO-CONNECT-NEW/](https://oroconnect1-1.github.io/ORO-CONNECT-NEW/)
+🛠️ Teeknooloojiiwwan Fayyadamne (Tech Stack)
 
-## 🔒 Nageenya (Security)
-Ragaan dhuunfaa fi *API keys* hundi **GitHub Secrets** fi **Firebase Security Rules** fayyadamuun eegamanii jiru.
+- Frontend: HTML5, CSS3, JavaScript
+- Authentication & Database: Firebase Authentication and Cloud Firestore
+- Media Storage: Supabase Storage
+- Backend & AI: Cloudflare Workers
+- Hosting: Firebase Hosting & GitHub Pages
+- Mobile: PWA & Android APK
+- CI/CD: GitHub Actions
+- Security: Firestore Security Rules, authentication and secure API handling
+
+🌐 Marsariitii Live (Live Demo)
+
+- Firebase Hosting: https://oro-connect-1-d6845.web.app/
+- Cloudflare Pages: https://oro-connect-new.pages.dev/
+- GitHub Pages: https://oroconnect1-1.github.io/ORO-CONNECT-NEW/
+
+🔒 Nageenya (Security)
+
+ORO-CONNECT Firebase Authentication, Firestore Security Rules fi Cloudflare Worker fayyadamuun daataa fi tajaajiloota isaa eega. API secrets dhuunfaa server-side keessatti kuufamuu qabu; frontend keessatti hin saaxilaman.
 
 ---
-© 2026 **ORO-CONNECT**. Mirgi hundi seeraan eegamaadha.
+
+© 2026 ORO-CONNECT. Mirgi hundi seeraan eegamaadha.
