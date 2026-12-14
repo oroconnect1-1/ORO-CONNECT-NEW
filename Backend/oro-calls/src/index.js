@@ -4,8 +4,13 @@ const ROOM_RE = /^oro_[0-9a-fA-F-]{32,40}$/;
 const SESSION_RE = /^[0-9a-zA-Z_-]{8,128}$/;
 const ACTIVE = ["calling", "accepted", "ongoing"];
 const MAX_BODY_BYTES = 64 * 1024;
-const BUILTIN_ORIGINS = ["https://oro-connect-1f468.web.app", "https://oro-connect-1f468.firebaseapp.com", "capacitor://localhost", "https://localhost", "http://localhost"];
-
+const BUILTIN_ORIGINS = [
+  "https://oro-connect-1-d6845.web.app",
+  "https://project-c7ebd36d-6b2a-4536-969.firebaseapp.com",
+  "capacitor://localhost",
+  "https://localhost",
+  "http://localhost"
+];
 export default {
   async fetch(req, env, ctx) {
     const cors = corsHeaders(req, env);
