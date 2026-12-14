@@ -4,15 +4,14 @@ const PUBLIC_BUCKET = "Oro-image";
 const PRIVATE_BUCKET = "Oro-private";
 
 const DEFAULT_ORIGINS = [
-  "https://oro-connect-1f468.web.app",
-  "https://oro-connect-1f468.firebaseapp.com",
+  "https://oro-connect-1-d6845.web.app",
+  "https://project-c7ebd36d-6b2a-4536-969.firebaseapp.com",
   "https://oro-connect-new.pages.dev",
   "https://oroconnect1-1.github.io",
   "https://localhost",
   "http://localhost",
   "capacitor://localhost"
 ];
-
 const MAX_REQUEST_BYTES = 15 * 1024 * 1024;
 const MAX_TEXT_LENGTH = 10000;
 const MAX_HISTORY = 6;
@@ -194,8 +193,8 @@ function storageOriginOrNull(env) {
 }
 
 async function userInChat(env, chatId, user) {
-  const projectId = env.FIREBASE_PROJECT_ID || "oro-connect-1f468";
-  const { response, data } = await timedFetchJSON(
+  const projectId = env.FIREBASE_PROJECT_ID || "project-c7ebd36d-6b2a-4536-969";
+const { response, data } = await timedFetchJSON(
     `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(projectId)}/databases/(default)/documents/chats/${encodeURIComponent(chatId)}`,
     { headers: { Authorization: "Bearer " + user.idToken } }, 12000
   );
