@@ -1,26 +1,26 @@
 name: Deploy ORO-CONNECT to Firebase Hosting
 
 on:
-  push:
-    branches:
-      - main
+push:
+branches:
+- main
 
 permissions:
-  contents: read
-  checks: write
+contents: read
+checks: write
 
 jobs:
-  build_and_deploy:
-    runs-on: ubuntu-latest
+build_and_deploy:
+runs-on: ubuntu-latest
 
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+steps:
+  - name: Checkout repository
+    uses: actions/checkout@v4
 
-      - name: Deploy to Firebase Hosting
-        uses: FirebaseExtended/action-hosting-deploy@v0
-        with:
-          repoToken: ${{ secrets.GITHUB_TOKEN }}
-          firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJECT_C7EBD36D_6B2A_4536_969 }}
-          channelId: live
-          projectId: project-c7ebd36d-6b2a-4536-969
+  - name: Deploy to Firebase Hosting
+    uses: FirebaseExtended/action-hosting-deploy@v0
+    with:
+      repoToken: ${{ secrets.GITHUB_TOKEN }}
+      firebaseServiceAccount: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_PROJECT_C7EBD36D_6B2A_4536_969 }}
+      channelId: live
+      projectId: project-c7ebd36d-6b2a-4536-969
