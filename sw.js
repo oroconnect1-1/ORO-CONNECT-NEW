@@ -12,12 +12,12 @@ const CALL_TTL_MS = 45000;               // Worker push TTL = 35s
 const ICON = "/assets/img/icon.png";
 const FIREBASE_VERSION = "10.8.1";
 const FIREBASE_CONFIG = {
-  apiKey: "AIzaSyDoL_0OP9FdvAo8NrD2YeAp-jnj1nOs85g",
-  authDomain: "oro-connect-1f468.firebaseapp.com",
-  projectId: "oro-connect-1f468",
-  storageBucket: "oro-connect-1f468.firebasestorage.app",
-  messagingSenderId: "1085900037613",
-  appId: "1:1085900037613:web:5798235383672dd7da9be4"
+  apiKey: "AIzaSyB3jbm1K9-CnBCmNe2tr8X0PCyE5JuyYqA",
+  authDomain: "project-c7ebd36d-6b2a-4536-969.firebaseapp.com",
+  projectId: "project-c7ebd36d-6b2a-4536-969",
+  storageBucket: "project-c7ebd36d-6b2a-4536-969.firebasestorage.app",
+  messagingSenderId: "863089635647",
+  appId: "1:863089635647:web:433f1933e7d239e9fc238a"
 };
 
 /* ------------------------------------------------------------------ */
