@@ -1,15 +1,20 @@
 
+   /*ORO-CONNECT — Worker "oro-calls"  (PRODUCTION, SIRREEFFAME) */
+
 const SFU = "https://rtc.live.cloudflare.com/v1";
 const ROOM_RE = /^oro_[0-9a-fA-F-]{32,40}$/;
 const SESSION_RE = /^[0-9a-zA-Z_-]{8,128}$/;
 const ACTIVE = ["calling", "accepted", "ongoing"];
 const MAX_BODY_BYTES = 64 * 1024;
-const BUILTIN_ORIGINS = [
+const MAX_PARTICIPANTS = 8;
+const DEFAULT_ORIGINS = [
   "https://oro-connect-1-d6845.web.app",
   "https://project-c7ebd36d-6b2a-4536-969.firebaseapp.com",
-  "capacitor://localhost",
+  "https://oro-connect-new.pages.dev",
+  "https://oroconnect1-1.github.io",
   "https://localhost",
-  "http://localhost"
+  "http://localhost",
+  "capacitor://localhost"
 ];
 export default {
   async fetch(req, env, ctx) {
@@ -43,6 +48,8 @@ export default {
       const call = await readCallAsUser(roomID, bearer, env);
       if (!call) return json({ error: "Call hin argamne / hayyama hin qabdu" }, 403, cors);
       if (!call.participantIDs.includes(user.uid)) return json({ error: "Participant miti" }, 403, cors);
+      /* SIRREESSA 2: hirmaattota baay'ee (>8) hin hayyamamu */
+      if (call.participantIDs.length > MAX_PARTICIPANTS) return json({ error: "Hirmaattonni baay'ee" }, 403, cors);
 
       if (route === "/call/notify") return await notify(call, roomID, user, env, cors);
 
@@ -209,12 +216,18 @@ async function notify(call, roomID, user, env, cors) {
 
   const access = await saToken(env);
   const targets = call.participantIDs.filter(id => id !== call.callerID && !call.declinedIDs.includes(id));
+  const isVideo = call.type === "video";
+  /* SIRREESSA 3: title/body (service worker agarsiisuuf) */
+  const pushTitle = (call.isGroup ? (call.title || call.callerName) : call.callerName) || "ORO-CONNECT";
+  const pushBody = (call.isGroup ? "Bilbila garee " : "Bilbila ") + (isVideo ? "viidiyoo" : "sagalee") + " dhufaa jira";
   let sent = 0;
   await Promise.all(targets.map(async uid => {
     const lr = await fetch(`${fsBase(env)}/users/${encodeURIComponent(uid)}/private/fcm/tokens?pageSize=20`, { headers: { Authorization: `Bearer ${access}` } });
     if (!lr.ok) return;
     const docs = (await lr.json()).documents || [];
     await Promise.all(docs.map(async d => {
+      /* SIRREESSA 4: token active:false ta'e hin ergin */
+      if (d.fields && d.fields.active && d.fields.active.booleanValue === false) return;
       const token = (d.fields && sv(d.fields.fcmToken)) || d.name.split("/").pop();
       const r = await fetch(`https://fcm.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/messages:send`, {
         method: "POST",
@@ -222,7 +235,9 @@ async function notify(call, roomID, user, env, cors) {
         body: JSON.stringify({ message: {
           token,
           data: { type: "incoming_call", roomID, callType: call.type, callerID: call.callerID,
-                  callerName: call.callerName, isGroup: String(call.isGroup), title: call.title || "" },
+                  callerName: call.callerName, isGroup: String(call.isGroup), title: pushTitle, body: pushBody,
+                  /* SIRREESSA 5: client (foreground FCM) recipientUid === uid barbaada; kan hin jirre "Invalid call notification" jedha */
+                  recipientUid: uid },
           android: { priority: "HIGH", ttl: "35s" },
           apns: { headers: { "apns-priority": "10", "apns-expiration": String(Math.floor(Date.now() / 1000) + 35) } },
           webpush: { headers: { Urgency: "high", TTL: "35" } }
