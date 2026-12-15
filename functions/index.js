@@ -396,12 +396,12 @@ function getSafeNotificationUrl(value) {
     try {
         const parsed = new URL(
             url,
-            "https://oro-connect-1f468.web.app"
+            "https://oro-connect-1-d6845.web.app"
         );
 
         if (
             parsed.origin !==
-            "https://oro-connect-1f468.web.app"
+            "https://oro-connect-1-d6845.web.app"
         ) {
             return fallback;
         }
@@ -849,7 +849,7 @@ async function sendORONotification(
 
             fcmOptions: {
                 link:
-                    "https://oro-connect-1f468.web.app" +
+                    "https://oro-connect-1-d6845.web.app" +
                     url
             }
         }
