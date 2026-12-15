@@ -1,4 +1,28 @@
-Run firebase deploy --only hosting --project project-c7ebd36d-6b2a-4536-969 --non-interactive
-
-Error: Not in a Firebase app directory (could not locate firebase.json)
-Error: Process completed with exit code 1.
+{
+  "functions": {
+    "source": "functions"
+  },
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "storage": {
+    "rules": "storage.rules"
+  },
+  "hosting": {
+    "public": ".",
+    "ignore": [
+      "firebase.json",
+      "firestore.rules",
+      "storage.rules",
+      "firestore.indexes.json",
+      "package.json",
+      "AndroidManifest.xml",
+      "cors.json",
+      "functions/**",
+      "android/**",
+      "**/.*",
+      "**/node_modules/**"
+    ]
+  }
+}
