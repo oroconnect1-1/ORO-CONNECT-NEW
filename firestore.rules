@@ -158,57 +158,70 @@ service cloud.firestore {
     // =====================================================
     // CALL HELPERS
     // =====================================================
+    function callTerminal(status) {
+      return status in ["ended", "rejected", "timeout", "missed", "cancelled", "busy"];
+    }
+    function allowedCallStatus(status) {
+      return status in ["calling", "accepted", "ongoing", "ended", "rejected", "timeout", "missed", "cancelled", "busy"];
+    }
+    function validCallType(type) {
+      return type in ["voice", "video"];
+    }
+    function isGroupDoc(data) {
+      return data.get("isGroup", false) == true;
+    }
+    function callNamesOk(data) {
+      return optString(data, "callerName", 80) && optString(data, "receiverName", 80);
+    }
+    // 1:1 call document
     function validCall(data, callId) {
       return data.callerID is string && data.receiverID is string && data.callerID != data.receiverID
         && data.roomID is string && data.roomID == callId
         && data.participantIDs is list && data.participantIDs.size() == 2
         && data.callerID in data.participantIDs && data.receiverID in data.participantIDs
-        && data.type in ["voice", "video"]
-        && data.status in ["calling", "accepted", "ongoing", "rejected", "ended", "timeout", "missed"];
+        && validCallType(data.type)
+        && allowedCallStatus(data.status);
     }
     function isCallParticipant(data) {
-      return signed() && data.participantIDs is list && data.participantIDs.size() == 2 && request.auth.uid in data.participantIDs;
+      return signed() && data.participantIDs is list && request.auth.uid in data.participantIDs;
     }
+    // 1:1 status transitions (cancelled = caller, busy = receiver)
     function validCallTransition(oldStatus, newStatus, caller, receiver) {
-      return ((oldStatus == "calling" && ((newStatus in ["accepted", "rejected"] && request.auth.uid == receiver)
-        || (newStatus in ["ended", "timeout", "missed"] && request.auth.uid in [caller, receiver])))
+      return !callTerminal(oldStatus) && (
+        (oldStatus == "calling" && (
+            (newStatus in ["accepted", "rejected", "busy"] && request.auth.uid == receiver)
+          || (newStatus == "cancelled" && request.auth.uid == caller)
+          || (newStatus in ["ended", "timeout", "missed"] && request.auth.uid in [caller, receiver])))
         || (oldStatus == "accepted" && newStatus in ["ongoing", "ended"] && request.auth.uid in [caller, receiver])
         || (oldStatus == "ongoing" && newStatus == "ended" && request.auth.uid in [caller, receiver]));
     }
-    function validCallType(type) {
-      return type in ["voice", "video"];
-    }
-    function allowedCallStatus(status) {
-      return status in ["calling", "accepted", "ongoing", "ended", "rejected", "timeout", "missed"];
-    }
-    function callNamesOk(data) {
-      return optString(data, "callerName", 80) && optString(data, "receiverName", 80);
-    }
+
+    // ---- call logs ----
     function isLogParticipant(data) {
-      return signed() && data.participantIDs is list && data.participantIDs.size() == 2
-        && request.auth.uid in data.participantIDs
-        && data.callerID is string && data.receiverID is string && data.callerID != data.receiverID
-        && data.callerID in data.participantIDs && data.receiverID in data.participantIDs;
+      return signed() && data.participantIDs is list && request.auth.uid in data.participantIDs;
     }
     function validLog(data, roomID) {
       return data.roomID == roomID
-        && data.callerID is string && data.receiverID is string
-        && data.participantIDs is list && data.participantIDs.size() == 2
-        && data.callerID != data.receiverID
-        && data.callerID in data.participantIDs && data.receiverID in data.participantIDs
+        && data.callerID is string
+        && (data.receiverID == null || data.receiverID is string)
+        && data.participantIDs is list && data.participantIDs.size() >= 2 && data.participantIDs.size() <= 8
+        && data.callerID in data.participantIDs
         && validCallType(data.type) && allowedCallStatus(data.status)
         && data.createdAt is timestamp && data.updatedAt is timestamp
         && data.keys().hasAll(["roomID", "callerID", "receiverID", "participantIDs", "type", "status", "createdAt", "updatedAt"])
-        && data.keys().hasOnly(["roomID", "callerID", "receiverID", "participantIDs", "callerName", "receiverName", "type", "status", "createdAt", "updatedAt", "hiddenFor"])
+        && data.keys().hasOnly(["roomID", "callerID", "receiverID", "participantIDs", "callerName", "receiverName",
+                                "type", "status", "createdAt", "updatedAt", "hiddenFor", "isGroup", "durationSec"])
         && (!data.keys().hasAny(["callerName"]) || (data.callerName is string && data.callerName.size() <= 80))
         && (!data.keys().hasAny(["receiverName"]) || (data.receiverName is string && data.receiverName.size() <= 80))
-        && (!data.keys().hasAny(["hiddenFor"]) || (data.hiddenFor is list && data.hiddenFor.size() <= 2 && data.hiddenFor.hasOnly(data.participantIDs)));
+        && (!data.keys().hasAny(["isGroup"]) || data.isGroup is bool)
+        && (!data.keys().hasAny(["durationSec"]) || (data.durationSec is number && data.durationSec >= 0))
+        && (!data.keys().hasAny(["hiddenFor"]) || (data.hiddenFor is list && data.hiddenFor.size() <= 8 && data.hiddenFor.hasOnly(data.participantIDs)));
     }
     function matchesCall(data, roomID) {
       let callPath = /databases/$(database)/documents/calls/$(roomID);
       return exists(callPath)
         && get(callPath).data.callerID == data.callerID
-        && get(callPath).data.receiverID == data.receiverID
+        && get(callPath).data.get("receiverID", null) == data.receiverID
         && get(callPath).data.participantIDs == data.participantIDs
         && get(callPath).data.type == data.type
         && get(callPath).data.createdAt is timestamp
@@ -216,11 +229,11 @@ service cloud.firestore {
     }
     function validLogStatusUpdate() {
       return request.resource.data.status == resource.data.status
-        || validCallTransition(resource.data.status, request.resource.data.status, resource.data.callerID, resource.data.receiverID);
+        || (!callTerminal(resource.data.status) && allowedCallStatus(request.resource.data.status));
     }
     function validHideUpdate() {
       return request.resource.data.diff(resource.data).affectedKeys().hasOnly(["hiddenFor"])
-        && request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() <= 2
+        && request.resource.data.hiddenFor is list && request.resource.data.hiddenFor.size() <= 8
         && request.auth.uid in resource.data.participantIDs
         && request.auth.uid in request.resource.data.hiddenFor
         && ((!resource.data.keys().hasAny(["hiddenFor"]) && request.resource.data.hiddenFor.size() == 1)
@@ -889,7 +902,7 @@ service cloud.firestore {
         && (!request.resource.data.keys().hasAny(["fromUserPic"]) || (request.resource.data.fromUserPic is string && request.resource.data.fromUserPic.size() <= 1000))
         && (!request.resource.data.keys().hasAny(["senderName"]) || (request.resource.data.senderName is string && request.resource.data.senderName.size() <= 100))
         && (!request.resource.data.keys().hasAny(["senderPhoto"]) || (request.resource.data.senderPhoto is string && request.resource.data.senderPhoto.size() <= 1000))
-        // Incoming call validation
+        // Incoming call validation (1:1 fi group)
         && (request.resource.data.type != "incoming_call"
           || (request.resource.data.callId is string
             && request.resource.data.callId.size() > 0
@@ -897,9 +910,11 @@ service cloud.firestore {
             && exists(/databases/$(database)/documents/calls/$(request.resource.data.callId))
             && get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.roomID == request.resource.data.callId
             && get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.callerID == request.auth.uid
-            && get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.receiverID == request.resource.data.toUserId
             && get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.type == request.resource.data.callType
-            && get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.status == "calling"));
+            && get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.status == "calling"
+            && (get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.get("receiverID", null) == request.resource.data.toUserId
+              || (get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.get("isGroup", false) == true
+                && request.resource.data.toUserId in get(/databases/$(database)/documents/calls/$(request.resource.data.callId)).data.participantIDs))));
 
       allow update: if signed()
         && resource.data.toUserId == request.auth.uid
@@ -1060,48 +1075,137 @@ service cloud.firestore {
     // CALLS
     // =====================================================
     match /calls/{callId} {
-      allow get: if isCallParticipant(resource.data) && validCall(resource.data, callId);
 
-      allow list: if signed()
-        && resource.data.participantIDs is list
-        && resource.data.participantIDs.size() == 2
-        && request.auth.uid in resource.data.participantIDs
-        && resource.data.receiverID == request.auth.uid
-        && resource.data.callerID is string
-        && resource.data.callerID != request.auth.uid
-        && resource.data.status == "calling"
-        && resource.data.type in ["voice", "video"];
+      function isCallMember(data) {
+        return signed()
+          && data.participantIDs is list
+          && data.participantIDs.size() >= 2
+          && data.participantIDs.size() <= 8
+          && request.auth.uid in data.participantIDs;
+      }
+      function validGroupCall(data) {
+        return data.callerID is string
+          && data.isGroup == true
+          && data.participantIDs is list
+          && data.participantIDs.size() >= 3
+          && data.participantIDs.size() <= 8
+          && data.callerID in data.participantIDs
+          && data.get("roomID", callId) == callId
+          && validCallType(data.type)
+          && allowedCallStatus(data.status)
+          && data.size() <= 25;
+      }
+      function validJoinLists(data) {
+        return (!data.keys().hasAny(["joinedIDs"])
+            || (data.joinedIDs is list && data.joinedIDs.size() <= 8 && data.joinedIDs.hasOnly(data.participantIDs)))
+          && (!data.keys().hasAny(["declinedIDs"])
+            || (data.declinedIDs is list && data.declinedIDs.size() <= 8 && data.declinedIDs.hasOnly(data.participantIDs)))
+          && (!data.keys().hasAny(["durationSec"])
+            || (data.durationSec is number && data.durationSec >= 0));
+      }
 
+      // ---------- READ ----------
+      // get() = doc hin jiru taanaan null (transaction/getCall hin cabsu)
+      allow get: if signed() && (resource == null || isCallMember(resource.data));
+      // Listener: where participantIDs array-contains uid (+ status in [...])
+      allow list: if signed() && request.auth.uid in resource.data.participantIDs;
+
+      // ---------- CREATE ----------
       allow create: if signed()
-        && validCall(request.resource.data, callId)
         && request.resource.data.callerID == request.auth.uid
         && request.resource.data.status == "calling"
-        && request.resource.data.keys().hasOnly([
-          "roomID", "callerID", "receiverID", "participantIDs",
-          "callerName", "receiverName", "type", "status",
-          "createdAt", "updatedAt", "acceptedAt", "endedAt", "rejectedAt"
-        ])
-        && callNamesOk(request.resource.data);
+        && request.resource.data.createdAt is timestamp
+        && (
+          // 1:1
+          (!isGroupDoc(request.resource.data)
+            && validCall(request.resource.data, callId)
+            && request.resource.data.keys().hasOnly([
+              "roomID", "callerID", "receiverID", "participantIDs",
+              "callerName", "receiverName", "type", "status",
+              "createdAt", "updatedAt", "acceptedAt", "endedAt", "rejectedAt",
+              "answeredAt", "durationSec", "joinedIDs"
+            ])
+            && validJoinLists(request.resource.data)
+            && callNamesOk(request.resource.data))
+          ||
+          // group
+          (isGroupDoc(request.resource.data)
+            && validGroupCall(request.resource.data)
+            && validJoinLists(request.resource.data))
+        );
 
-      allow update: if isCallParticipant(resource.data)
-        && validCall(resource.data, callId)
-        && validCall(request.resource.data, callId)
-        && request.resource.data.callerID == resource.data.callerID
-        && request.resource.data.receiverID == resource.data.receiverID
-        && request.resource.data.roomID == resource.data.roomID
-        && request.resource.data.participantIDs == resource.data.participantIDs
-        && request.resource.data.type == resource.data.type
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt", "acceptedAt", "endedAt", "rejectedAt", "callerName", "receiverName"])
-        && callNamesOk(request.resource.data)
-        && (request.resource.data.status == resource.data.status
-          || validCallTransition(resource.data.status, request.resource.data.status, resource.data.callerID, resource.data.receiverID));
+      // ---------- UPDATE ----------
+      allow update: if
+        // 1:1
+        (!isGroupDoc(resource.data)
+          && isCallParticipant(resource.data)
+          && validCall(resource.data, callId)
+          && validCall(request.resource.data, callId)
+          && request.resource.data.callerID == resource.data.callerID
+          && request.resource.data.receiverID == resource.data.receiverID
+          && request.resource.data.roomID == resource.data.roomID
+          && request.resource.data.participantIDs == resource.data.participantIDs
+          && request.resource.data.type == resource.data.type
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               "status", "updatedAt", "acceptedAt", "endedAt", "rejectedAt",
+               "answeredAt", "durationSec", "joinedIDs", "callerName", "receiverName"])
+          && validJoinLists(request.resource.data)
+          && callNamesOk(request.resource.data)
+          && (request.resource.data.status == resource.data.status
+            || validCallTransition(resource.data.status, request.resource.data.status,
+                                   resource.data.callerID, resource.data.receiverID)))
+        ||
+        // group
+        (isGroupDoc(resource.data)
+          && isCallMember(resource.data)
+          && validGroupCall(request.resource.data)
+          && request.resource.data.participantIDs == resource.data.participantIDs
+          && request.resource.data.callerID == resource.data.callerID
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+               "status", "updatedAt", "acceptedAt", "endedAt", "rejectedAt",
+               "answeredAt", "durationSec", "joinedIDs", "declinedIDs"])
+          && validJoinLists(request.resource.data)
+          // terminal call cannot be reopened
+          && (request.resource.data.status == resource.data.status
+            || !callTerminal(resource.data.status)));
 
       allow delete: if false;
+
+      // ---------- PEERS (WebRTC/SFU signaling state) ----------
+      match /peers/{peerId} {
+        function inCall() {
+          return signed()
+            && request.auth.uid in get(/databases/$(database)/documents/calls/$(callId)).data.participantIDs;
+        }
+        function isCaller() {
+          return signed()
+            && request.auth.uid == get(/databases/$(database)/documents/calls/$(callId)).data.callerID;
+        }
+
+        allow read: if inCall();
+
+        allow create: if inCall()
+          && request.auth.uid == peerId
+          && request.resource.data.size() <= 20;
+
+        allow update: if inCall() && (
+          (request.auth.uid == peerId && request.resource.data.size() <= 20)
+          || (isCaller()
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(["forceMuted"])
+            && request.resource.data.forceMuted is bool)
+        );
+
+        allow delete: if inCall() && request.auth.uid == peerId;
+      }
     }
 
+    // =====================================================
+    // CALL LOGS
+    // =====================================================
     match /callLogs/{roomID} {
-      allow get: if validLog(resource.data, roomID) && isLogParticipant(resource.data);
-      allow list: if validLog(resource.data, roomID) && isLogParticipant(resource.data);
+      // get/list: query (participantIDs array-contains uid) qofa ga'a
+      allow get: if signed() && request.auth.uid in resource.data.participantIDs;
+      allow list: if signed() && request.auth.uid in resource.data.participantIDs;
 
       allow create: if validLog(request.resource.data, roomID)
         && isLogParticipant(request.resource.data)
@@ -1109,7 +1213,6 @@ service cloud.firestore {
         && request.resource.data.updatedAt == request.time;
 
       allow update: if signed()
-        && validLog(resource.data, roomID)
         && isLogParticipant(resource.data)
         && matchesCall(resource.data, roomID)
         && validLog(request.resource.data, roomID)
@@ -1119,7 +1222,8 @@ service cloud.firestore {
         && request.resource.data.participantIDs == resource.data.participantIDs
         && request.resource.data.type == resource.data.type
         && request.resource.data.createdAt == resource.data.createdAt
-        && ((request.resource.data.diff(resource.data).affectedKeys().hasOnly(["status", "updatedAt", "callerName", "receiverName"])
+        && ((request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(["status", "updatedAt", "callerName", "receiverName", "isGroup", "durationSec"])
             && validLogStatusUpdate()
             && request.resource.data.updatedAt == request.time)
           || validHideUpdate());
