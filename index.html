@@ -2704,34 +2704,44 @@ let tier="free";if(claims.admin===true){tier="admin";}else if(claims.tier==="pro
 
 // ========================================================
 
-function validateMode(mode = "auto") {
-
-const allowed = [
-
+const AI_MODES = [
 "auto",
-
 "gemini",
-
 "openai",
-
 "collaborate"
-
 ];
-
-if (!allowed.includes(mode)) {
-
+const AI_MODE_POLICY = Object.freeze({
+auto: Object.freeze({ enabled: true, provider: "gemini", label: "ORO-AI Auto" }),
+gemini: Object.freeze({ enabled: true, provider: "gemini", label: "ORO-AI Fast" }),
+openai: Object.freeze({ enabled: false, provider: "openai", label: "ORO-AI Advanced (yeroo ammaa cufaa dha)" }),
+collaborate: Object.freeze({ enabled: true, provider: "gemini", label: "ORO-AI Collaborate" })
+});
+const DEFAULT_AI_MODE = "auto";
+const MODE_STORAGE_KEY = "oro_ai_selected_mode";
+function validateMode(mode = DEFAULT_AI_MODE) {
+if (typeof mode !== "string" || !AI_MODES.includes(mode)) {
 throw createError(
-
 "ORO-AI mode filatame sirrii miti.",
-
 "INVALID_MODE"
-
 );
-
 }
-
+if (!AI_MODE_POLICY[mode].enabled) {
+throw createError(
+"ORO-AI Advanced (OpenAI) ammaaf cufamee jira; kaffaltii barbaada. ORO-AI Auto ykn Fast fayyadami.",
+"MODE_DISABLED"
+);
+}
 return mode;
-
+}
+function loadSavedMode() {
+try {
+const saved = localStorage.getItem(MODE_STORAGE_KEY);
+if (saved && AI_MODES.includes(saved) && AI_MODE_POLICY[saved].enabled) return saved;
+} catch {}
+return DEFAULT_AI_MODE;
+}
+function saveMode(mode) {
+try { localStorage.setItem(MODE_STORAGE_KEY, mode); } catch {}
 }// ========================================================
 
 // INPUT VALIDATION
@@ -2744,6 +2754,9 @@ function getDateKey(){const date=new Date();return[date.getFullYear(),String(dat
 
 // NETWORK RECOVERY
 
+function refundLocalLimit(uid){try{const usage=readUsage(uid);usage.requests=Math.max(0,usage.requests-1);usage.minuteCount=Math.max(0,usage.minuteCount-1);writeUsage(uid,usage);}catch{}}
+function isRefundable(error){const code=error&&error.code||"";return ["CONNECTION_ERROR","TIMEOUT","OFFLINE","EMPTY_RESPONSE","EMPTY_STREAM","INVALID_JSON"].includes(code)||/^HTTP_5\d\d$/.test(code);}
+// NETWORK RECOVERY
 function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms));}
 
 async function waitForNetwork(timeout=15000){
@@ -2883,25 +2896,25 @@ throw error;
 }
 
 async function readWorkerError(response){
-
-let message="ORO-AI request hin milkoofne.";
-
+let message=null;
 try{
-
 const text=await response.text();
-
 if(text){
-
-try{const data=JSON.parse(text);message=data.message||data.error||message;}
-
+try{const data=JSON.parse(text);message=data.message||data.error||null;}
 catch{if(text.length<500)message=text;}
-
 }
-
 }catch{}
-
-return createError(message,"HTTP_"+response.status);
-
+const status=response.status;
+if(status===429){
+const retry=Number(response.headers.get("Retry-After"));
+const waitText=retry>0&&retry<3600?Math.ceil(retry/60)+" daqiiqaa booda":"yeroo muraasa booda";
+const error=createError("ORO-AI Gemini Free Tier daangaa yeroo ammaa guutteera. "+waitText+" irra deebi'ii yaali.","HTTP_429");
+error.retryAfter=retry>0?retry:null;
+return error;
+}
+if(status===401)return createError("Session kee xumurameera. Maaloo irra deebi'ii seeni.","HTTP_401");
+if(!message)message=status>=500?"ORO-AI yeroo ammaa hin argamu. Yeroo muraasa booda yaali.":"ORO-AI request hin milkoofne.";
+return createError(message,"HTTP_"+status);
 }
 
 // CLOUDFLARE WORKER REQUEST
@@ -3022,7 +3035,10 @@ lastError=error;
 
 console.error("[ORO-AI REQUEST]",error.code||error.name,error.message);
 
-if(attempt>=CONFIG.maxRetries||!isRetryable(error)||options.stream)throw error;
+if (attempt >= CONFIG.maxRetries || !isRetryable(error) || options.stream) {
+  if (isRefundable(error)) refundLocalLimit(auth.uid);
+  throw error;
+}
 
 await wait(Math.min(CONFIG.retryDelay*(2**attempt),8000)+Math.floor(Math.random()*500));
 
@@ -3082,7 +3098,7 @@ return {firebase,sessionRef,messagesRef:m.collection(sessionRef,"messages")};
 
 }
 
-async function saveHistory(uid,role,content){
+async function saveHistory(uid,role,content,createdAtMs=Date.now()){
 
 try{
 
@@ -3092,7 +3108,7 @@ if(!refs||!refs.firebase.methods.addDoc)return false;
 
 const m=refs.firebase.methods;
 
-const record={role,content:String(content).slice(0,12000),createdAtMs:Date.now()};
+const record={role,content:String(content).slice(0,12000),createdAtMs};
 
 if(m.serverTimestamp)record.createdAt=m.serverTimestamp();
 
@@ -3202,11 +3218,10 @@ const limits=LIMITS[tier]||LIMITS.free;
 
 if(!CONFIG.allowedImageTypes.includes(file.type))throw createError("JPEG, PNG, WEBP ykn GIF qofa fayyadami.","IMAGE_TYPE");
 
-const maxMB=Math.min(limits.maxImageMB,CONFIG.maxImageMB);
-
-if(file.size>maxMB*1024*1024)throw createError("Image baay'ee guddaa dha. "+maxMB+"MB gadi ta'uu qaba.","IMAGE_TOO_LARGE");
-
-const optimizedFile=await compressOROImage(file);
+const maxMB = Math.min(limits.maxImageMB, CONFIG.maxImageMB);
+if (file.size > CONFIG.maxImageMB * 1024 * 1024) throw createError("Image baay'ee guddaa dha. " + CONFIG.maxImageMB + "MB gadi ta'uu qaba.", "IMAGE_TOO_LARGE");
+const optimizedFile = await compressOROImage(file);
+if (optimizedFile.size > maxMB * 1024 * 1024) throw createError("Image baay'ee guddaa dha. " + maxMB + "MB gadi ta'uu qaba.", "IMAGE_TOO_LARGE");
 
 return new Promise((resolve,reject)=>{
 
@@ -3249,19 +3264,13 @@ aiMode=validateMode(aiMode);
 const safeHistory=sanitizeHistory(history);
 
 const auth=await getAuthenticatedUser();
-
-await saveHistory(auth.uid,"user",message);
-
+const askedAt=Date.now();
 const answer=await callWorker(
-
 {task:"chat",aiMode,message,history:safeHistory},
-
 {stream:options.stream===true,onChunk:options.onChunk}
-
 );
-
-await saveHistory(auth.uid,"model",answer);
-
+await saveHistory(auth.uid,"user",message,askedAt);
+await saveHistory(auth.uid,"model",answer,Math.max(Date.now(),askedAt+1));
 return answer;
 
 }
@@ -3422,7 +3431,7 @@ return {requests:usage.requests,tokens:usage.tokens,cost:usage.cost};
 },
 
 validateMode,
-
+getModes(){return AI_MODES.map(id=>({id,...AI_MODE_POLICY[id]}));},
 cancelRequest(){
 
 if(activeController){activeController.abort();activeController=null;}
@@ -3461,28 +3470,25 @@ select.id="oro-ai-mode-selector";
 
 select.style.cssText="padding:8px 12px;border-radius:8px;max-width:100%;";
 
-[["auto","ORO-AI Auto"],["gemini","ORO-AI Fast"],["openai","ORO-AI Advanced"],["collaborate","ORO-AI Collaborate"]]
-
-.forEach(([value,title])=>{
-
+selectedMode=loadSavedMode();
+AI_MODES.forEach(value=>{
+const policy=AI_MODE_POLICY[value];
 const option=document.createElement("option");
-
 option.value=value;
-
-option.textContent=title;
-
+option.textContent=policy.label;
+option.disabled=!policy.enabled;
 select.appendChild(option);
-
 });
-
 select.value=selectedMode;
-
+select.setAttribute("aria-label","ORO-AI mode");
 select.addEventListener("change",()=>{
-
+try{
 selectedMode=validateMode(select.value);
-
-window.oroAISelectedMode=selectedMode;
-
+saveMode(selectedMode);
+}catch(error){
+select.value=selectedMode;
+if(typeof window.showToast==="function")window.showToast(error.message);
+}
 });
 
 wrapper.append(label,select);
@@ -4286,8 +4292,8 @@ configurable:true,
 get(){return selectedMode;},
 
 set(value){
-
 selectedMode=validateMode(value);
+saveMode(selectedMode);
 
 const selector=document.getElementById("oro-ai-mode-selector");
 
@@ -4305,7 +4311,7 @@ console.warn("[ORO-AI] Mode property unavailable.",error);
 
 console.info("[ORO-AI] Production frontend initialized.");
 
-console.info("[ORO-AI] ORO-AI system ready (Auto, Fast, Smart, Advanced).");
+console.info("[ORO-AI] Ready: Auto, Fast, Collaborate (Gemini Free). Advanced (OpenAI) disabled.");
 
 })(window,document);
 
@@ -31419,19 +31425,24 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
 (function(){const original=window.showPage;if(typeof original==="function"&&!original.__oroWrapped){const wrapped=function(id){const result=original.apply(this,arguments);try{if(/^(home|welcome|login|signup)/.test(String(id||"")))window.__oroAuthReady?.();}catch(_){}return result;};wrapped.__oroWrapped=true;window.showPage=wrapped;}})();
 
    //ORO-CONNECT — ORO-RTC MODULE (haaraa)
+//ORO-CONNECT — ORO-RTC MODULE (P2P: 1-to-1 + garee xiqqaa, STUN qofa; SFU/TURN hin jiru)
 (function () {
   "use strict";
-
   var WORKER = "https://oro-calls.oroconnect1.workers.dev";
   var HEARTBEAT_MS = 15000;
   var STATS_MS = 3000;
   var MAX_RECONNECT = 4;
-
+  var CONNECT_TIMEOUT_MS = 20000;   // walqunnamuuf yeroo guddaa
+  var ICE_WAIT_MS = 3000;           // ICE candidates walitti qabuuf yeroo ol aanaa
+  var GIVE_UP_MS = 30000;           // nama biraa offer haaraa erguu eegu
+  var ICE = [
+    { urls: "stun:stun.cloudflare.com:3478" },
+    { urls: "stun:stun.l.google.com:19302" }
+  ];
   function toast(msg) {
     if (typeof window.showToast === "function") window.showToast(msg);
     else console.log("[ORO-RTC]", msg);
   }
-
   function fmt(sec) {
     sec = Math.max(0, Math.floor(Number(sec) || 0));
     var h = Math.floor(sec / 3600);
@@ -31441,7 +31452,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
     var ss = String(s).padStart(2, "0");
     return h > 0 ? h + ":" + mm + ":" + ss : mm + ":" + ss;
   }
-
   function el(tag, props, children) {
     var n = document.createElement(tag);
     if (props) {
@@ -31455,7 +31465,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
     (children || []).forEach(function (c) { if (c) n.appendChild(c); });
     return n;
   }
-
   async function api(user, path, method, body) {
     async function once(force) {
       var token = await user.getIdToken(force);
@@ -31487,7 +31496,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
     try { return await once(false); }
     catch (e) { if (e.status === 401) return once(true); throw e; }
   }
-
   async function join(opts) {
     var container = opts.container, call = opts.call, user = opts.user;
     var S = window.AppService;
@@ -31495,14 +31503,12 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
       throw new Error("Browser kun kaameraa/mikirofoona hin deeggaru (HTTPS barbaachisa).");
     }
-
     var roomID = call.roomID;
     var uid = user.uid;
     var isVideo = call.type === "video";
     var myName = String(user.displayName || user.email || "Ana").slice(0, 40);
     var peersCol = S.collection(S.db, "calls", roomID, "peers");
     var myPeerRef = S.doc(S.db, "calls", roomID, "peers", uid);
-
     /* ---------- 1. LOCAL MEDIA ---------- */
     var local;
     try {
@@ -31515,7 +31521,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         ? "Mikirofoonii/kaameraan fayyadamuuf hayyama hin kennine."
         : "Mikirofoonii/kaameraan hin argamne.");
     }
-
     /* ---------- STATE ---------- */
     var st = {
       left: false,
@@ -31529,19 +31534,14 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       emptyFired: false,
       reconnecting: false,
       reconnectTries: 0,
-      pushPc: null, pullPc: null,
-      pushSession: null, pullSession: null,
-      pullQueue: Promise.resolve(),
-      midMap: new Map(),            // mid -> {uid, kind}
-      peers: new Map(),             // uid -> {data, tile, stream, localMuted, pulled}
+      givingUp: false,
+      peers: new Map(),             // uid -> {data, tile, stream, localMuted, pc, gen, ...}
       timers: []
     };
-
     /* ---------- 2. UI ---------- */
     container.replaceChildren();
     container.style.display = "block";
     container.style.background = "#000";
-
     var root = el("div", { style: "position:relative;width:100%;height:100%;display:flex;flex-direction:column;background:#0b0b0d;color:#fff;font-family:Poppins,system-ui,sans-serif;overflow:hidden;" });
     var timerEl = el("span", { text: "00:00", style: "font-weight:700;" });
     var netEl = el("span", { text: "📶", title: "Network", style: "margin-left:10px;" });
@@ -31552,7 +31552,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
     var waiting = el("div", { text: "Nama biraa eegaa jira…", style: "position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.7;pointer-events:none;" });
     var listPanel = el("div", { style: "display:none;position:absolute;right:8px;top:56px;width:min(300px,90vw);max-height:60%;overflow:auto;background:rgba(20,20,22,.96);border:1px solid #333;border-radius:12px;padding:10px;z-index:5;" });
     var controls = el("div", { style: "display:flex;flex-wrap:wrap;justify-content:center;gap:12px;padding:12px 10px max(16px,env(safe-area-inset-bottom));background:rgba(0,0,0,.55);z-index:3;" });
-
     function ctl(label, title, handler, danger) {
       var b = el("button", {
         type: "button", title: title, "aria-label": title, text: label,
@@ -31561,7 +31560,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       b.addEventListener("click", handler);
       return b;
     }
-
     function makeTile(id, name, isMe) {
       var v = el("video", { playsinline: "", autoplay: "", style: "width:100%;height:100%;object-fit:cover;background:#111;border-radius:12px;" + (isMe ? "transform:scaleX(-1);" : "") });
       v.playsInline = true; v.autoplay = true;
@@ -31573,12 +31571,10 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       tile._v = v; tile._avatar = avatar; tile._badge = badge; tile._label = label;
       return tile;
     }
-
     var myTile = makeTile(uid, myName, true);
     myTile._v.srcObject = local;
     if (!isVideo) myTile._v.style.display = "none";
     grid.appendChild(myTile);
-
     function refreshTile(tile, camOn, muted, localMuted) {
       var showVideo = isVideo && camOn;
       tile._v.style.visibility = showVideo ? "visible" : "hidden";
@@ -31586,21 +31582,18 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       tile._badge.textContent = (muted ? "🔇" : "") + (localMuted ? "🔕" : "");
     }
     refreshTile(myTile, true, false, false);
-
     /* ---------- 3. LOCAL CONTROLS ---------- */
     var audioTrack = local.getAudioTracks()[0] || null;
     var videoTrack = local.getVideoTracks()[0] || null;
-
     async function publishState(extra) {
       try {
         await S.setDoc(myPeerRef, Object.assign({
           uid: uid, name: myName, muted: st.muted, camOff: st.camOff,
-          hasVideo: !!videoTrack, sessionId: st.pushSession || null,
+          hasVideo: !!videoTrack,
           updatedAt: S.serverTimestamp()
         }, extra || {}), { merge: true });
       } catch (e) { console.warn("[ORO-RTC] publishState:", e.message); }
     }
-
     var muteBtn = ctl("🎤", "Mute / Unmute", function () {
       if (!audioTrack) return;
       st.muted = !st.muted;
@@ -31609,7 +31602,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       refreshTile(myTile, !st.camOff, st.muted, false);
       publishState();
     });
-
     var speakerBtn = ctl("🔊", "Speaker on/off", async function () {
       st.speakerOn = !st.speakerOn;
       speakerBtn.textContent = st.speakerOn ? "🔊" : "🔈";
@@ -31621,7 +31613,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         }
       } catch (e) { console.warn("[ORO-RTC] speaker route:", e); }
     });
-
     var camBtn = isVideo ? ctl("📷", "Camera on/off", function () {
       if (!videoTrack) return;
       st.camOff = !st.camOff;
@@ -31630,15 +31621,18 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       refreshTile(myTile, !st.camOff, st.muted, false);
       publishState();
     }) : null;
-
     var flipBtn = isVideo ? ctl("🔄", "Front/back camera", async function () {
       try {
         var next = st.facing === "user" ? "environment" : "user";
         var ns = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: next }, width: { ideal: 640 }, height: { ideal: 480 } } });
         var nt = ns.getVideoTracks()[0];
         nt.enabled = !st.camOff;
-        var sender = st.pushPc && st.pushPc.getSenders().find(function (s) { return s.track && s.track.kind === "video"; });
-        if (sender) await sender.replaceTrack(nt);
+        var swaps = [];
+        st.peers.forEach(function (p) {
+          var sender = p.pc && p.pc.getSenders().find(function (s) { return s.track && s.track.kind === "video"; });
+          if (sender) swaps.push(sender.replaceTrack(nt));
+        });
+        await Promise.all(swaps);
         if (videoTrack) { local.removeTrack(videoTrack); videoTrack.stop(); }
         local.addTrack(nt);
         videoTrack = nt;
@@ -31647,7 +31641,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         myTile._v.srcObject = local;
       } catch (e) { toast("Kaameraa jijjiiruun hin milkoofne."); }
     }) : null;
-
     var fsBtn = ctl("⛶", "Full-screen", function () {
       var d = document;
       if (d.fullscreenElement || d.webkitFullscreenElement) {
@@ -31657,7 +31650,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         if (f) f.call(root).catch(function () {});
       }
     });
-
     var pipBtn = isVideo ? ctl("🗗", "Picture-in-picture", async function () {
       try {
         if (document.pictureInPictureElement) { await document.exitPictureInPicture(); return; }
@@ -31668,22 +31660,18 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         await target.requestPictureInPicture();
       } catch (e) { toast("Picture-in-picture hin milkoofne."); }
     }) : null;
-
     var listBtn = ctl("👥", "Participants", function () {
       listPanel.style.display = listPanel.style.display === "none" ? "block" : "none";
       renderList();
     });
-
     var hangBtn = ctl("📴", "Xumuri", function () {
       if (st.left) return;
       if (typeof opts.onHangup === "function") opts.onHangup();
       else leave();
     }, true);
-
     [muteBtn, camBtn, flipBtn, speakerBtn, pipBtn, fsBtn, listBtn, hangBtn].forEach(function (b) { if (b) controls.appendChild(b); });
     root.append(banner, topbar, grid, controls, listPanel, waiting);
     container.appendChild(root);
-
     function renderList() {
       listPanel.replaceChildren(el("div", { text: "Hirmaattota (" + (st.peers.size + 1) + ")", style: "font-weight:700;margin-bottom:8px;" }));
       function row(name, muted, camOff, uidX, lm) {
@@ -31709,21 +31697,19 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       st.peers.forEach(function (p, id) { row(p.data.name || "Fayyadamaa", !!p.data.muted, !!p.data.camOff, id, p.localMuted); });
     }
     listPanel.style.display = "none";
-
     /* ---------- 4. TIMER / NETWORK QUALITY / HEARTBEAT ---------- */
     st.timers.push(setInterval(function () {
       timerEl.textContent = fmt(api_getDuration());
     }, 1000));
-
     function api_getDuration() {
       return st.startedAt ? Math.floor((Date.now() - st.startedAt) / 1000) : 0;
     }
-
     st.timers.push(setInterval(async function () {
-      if (!st.pushPc || st.left) return;
+      var spc = firstPc();
+      if (!spc || st.left) return;
       try {
         var rtt = null, loss = 0;
-        var stats = await st.pushPc.getStats();
+        var stats = await spc.getStats();
         stats.forEach(function (r) {
           if (r.type === "candidate-pair" && r.state === "succeeded" && r.nominated && typeof r.currentRoundTripTime === "number") rtt = r.currentRoundTripTime;
           if (r.type === "remote-inbound-rtp" && typeof r.fractionLost === "number") loss = Math.max(loss, r.fractionLost);
@@ -31736,102 +31722,110 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         netEl.style.color = q === "good" ? "#4ade80" : q === "fair" ? "#facc15" : q === "poor" ? "#f87171" : "#fff";
       } catch (e) { /* stats hin argamne */ }
     }, STATS_MS));
-
     st.timers.push(setInterval(function () {
       if (!st.left) S.updateDoc(myPeerRef, { updatedAt: S.serverTimestamp() }).catch(function () {});
     }, HEARTBEAT_MS));
-
-    /* ---------- 5. CLOUDFLARE SFU: PUSH ---------- */
-    async function newSession() {
-      return api(user, "/call/session", "POST", { roomID: roomID });
+    /* ---------- 5. P2P WebRTC (STUN) — signaling: Firestore calls/{room}/peers/{uid}.sig ---------- */
+    // Nama lama gidduu: uid xiqqaan offer erga, inni biraa answer deebisa.
+    function isInitiator(otherId) { return uid < otherId; }
+    function firstPc() {
+      var f = null;
+      st.peers.forEach(function (p) { if (!f && p.pc) f = p.pc; });
+      return f;
     }
-
-    async function setupPush() {
-      var sess = await newSession();
-      st.pushSession = sess.sessionId;
-      var pc = new RTCPeerConnection({
-        iceServers: sess.iceServers || [{ urls: "stun:stun.cloudflare.com:3478" }],
-        bundlePolicy: "max-bundle"
-      });
-      st.pushPc = pc;
-      pc.onconnectionstatechange = function () { onPcState(pc); };
-
-      var tx = [];
-      if (audioTrack) tx.push({ t: pc.addTransceiver(audioTrack, { direction: "sendonly" }), name: "audio" });
-      if (videoTrack) tx.push({ t: pc.addTransceiver(videoTrack, { direction: "sendonly" }), name: "video" });
-      var offer = await pc.createOffer();
-      await pc.setLocalDescription(offer);
-      var res = await api(user, "/call/tracks", "POST", {
-        roomID: roomID, sessionId: sess.sessionId,
-        body: {
-          sessionDescription: { type: "offer", sdp: pc.localDescription.sdp },
-          tracks: tx.map(function (x) { return { location: "local", mid: x.t.mid, trackName: x.name }; })
+    function waitIce(pc, ms) {
+      return new Promise(function (resolve) {
+        if (pc.iceGatheringState === "complete") return resolve();
+        var done = false, t = null;
+        function fin() {
+          if (done) return;
+          done = true; clearTimeout(t);
+          pc.removeEventListener("icegatheringstatechange", chk);
+          resolve();
         }
+        function chk() { if (pc.iceGatheringState === "complete") fin(); }
+        t = setTimeout(fin, ms);
+        pc.addEventListener("icegatheringstatechange", chk);
       });
-      if (res.errorCode) throw new Error(res.errorDescription || "SFU push error");
-      await pc.setRemoteDescription(res.sessionDescription);
-      await publishState({ sessionId: sess.sessionId });
     }
-
-    /* ---------- 6. CLOUDFLARE SFU: PULL ---------- */
-    async function ensurePull() {
-      if (st.pullPc) return;
-      var sess = await newSession();
-      st.pullSession = sess.sessionId;
-      var pc = new RTCPeerConnection({
-        iceServers: sess.iceServers || [{ urls: "stun:stun.cloudflare.com:3478" }],
-        bundlePolicy: "max-bundle"
-      });
-      st.pullPc = pc;
-      pc.onconnectionstatechange = function () { onPcState(pc); };
+    async function sendSig(otherId, kind, gen, desc) {
+      var sig = {};
+      sig[otherId] = { kind: kind, gen: gen, type: desc.type, sdp: desc.sdp };
+      await S.setDoc(myPeerRef, { sig: sig, updatedAt: S.serverTimestamp() }, { merge: true });
+    }
+    function closePeerPc(p) {
+      clearTimeout(p.watchdog); clearTimeout(p.giveUpTimer);
+      if (p.pc) {
+        p.pc.onconnectionstatechange = null; p.pc.ontrack = null;
+        try { p.pc.close(); } catch (e) {}
+      }
+      p.pc = null;
+    }
+    function makePc(id, p) {
+      closePeerPc(p);
+      p.stream = null;
+      if (p.tile) p.tile._v.srcObject = null;
+      var pc = new RTCPeerConnection({ iceServers: ICE });
+      p.pc = pc;
+      local.getTracks().forEach(function (t) { pc.addTrack(t, local); });
       pc.ontrack = function (e) {
-        var info = st.midMap.get(e.transceiver.mid);
-        if (!info) return;
-        var p = st.peers.get(info.uid);
-        if (!p) return;
         if (!p.stream) p.stream = new MediaStream();
         p.stream.addTrack(e.track);
         p.tile._v.srcObject = p.stream;
         p.tile._v.muted = !st.speakerOn || p.localMuted;
         var pr = p.tile._v.play(); if (pr && pr.catch) pr.catch(function () {});
       };
+      pc.onconnectionstatechange = function () { onPcState(id, p, pc); };
+      p.watchdog = setTimeout(function () {
+        if (!st.left && p.pc === pc && pc.connectionState !== "connected") onPcFailed(id, p);
+      }, CONNECT_TIMEOUT_MS);
+      return pc;
     }
-
-    function pullPeer(uidX) {
-      // Renegotiation tartiiba qabeessa ta'uu qaba -> queue
-      st.pullQueue = st.pullQueue.then(async function () {
-        var p = st.peers.get(uidX);
-        if (!p || st.left || p.pulled === p.data.sessionId || !p.data.sessionId) return;
-        await ensurePull();
-        var want = [{ location: "remote", sessionId: p.data.sessionId, trackName: "audio" }];
-        if (p.data.hasVideo) want.push({ location: "remote", sessionId: p.data.sessionId, trackName: "video" });
-        var res = await api(user, "/call/tracks", "POST", { roomID: roomID, sessionId: st.pullSession, body: { tracks: want } });
-        if (res.errorCode) throw new Error(res.errorDescription || "SFU pull error");
-        (res.tracks || []).forEach(function (t) {
-          if (t.mid && !t.errorCode) st.midMap.set(t.mid, { uid: uidX, kind: t.trackName });
-        });
-        if (res.requiresImmediateRenegotiation && res.sessionDescription) {
-          await st.pullPc.setRemoteDescription(res.sessionDescription);
-          var ans = await st.pullPc.createAnswer();
-          await st.pullPc.setLocalDescription(ans);
-          var r2 = await api(user, "/call/renegotiate", "PUT", {
-            roomID: roomID, sessionId: st.pullSession,
-            body: { sessionDescription: { type: "answer", sdp: st.pullPc.localDescription.sdp } }
-          });
-          if (r2.errorCode) throw new Error(r2.errorDescription || "SFU renegotiate error");
+    async function callPeer(id, p) {            // initiator: offer uumi
+      if (st.left || !isInitiator(id)) return;
+      var gen = Date.now();
+      var pc = makePc(id, p);
+      p.gen = gen; p.answeredGen = null;
+      try {
+        await pc.setLocalDescription(await pc.createOffer());
+        await waitIce(pc, ICE_WAIT_MS);
+        if (st.left || p.pc !== pc) return;
+        await sendSig(id, "offer", gen, pc.localDescription);
+      } catch (e) {
+        console.warn("[ORO-RTC] offer failed:", e && e.message);
+        toast("Walqunnamuun hin milkoofne. Deebi'ee yaalaa jira…");
+      }
+    }
+    async function handleSig(id, p) {           // signal nama biraa irraa dhufe
+      var sig = p.data && p.data.sig && p.data.sig[uid];
+      if (!sig || !sig.sdp) return;
+      if (isInitiator(id)) {
+        if (sig.kind !== "answer" || sig.gen !== p.gen || p.answeredGen === sig.gen || !p.pc) return;
+        p.answeredGen = sig.gen;
+        try { await p.pc.setRemoteDescription({ type: "answer", sdp: sig.sdp }); }
+        catch (e) { p.answeredGen = null; console.warn("[ORO-RTC] answer failed:", e && e.message); }
+      } else {
+        if (sig.kind !== "offer" || p.handledGen === sig.gen) return;
+        p.handledGen = sig.gen;
+        var pc = makePc(id, p);
+        try {
+          await pc.setRemoteDescription({ type: "offer", sdp: sig.sdp });
+          await pc.setLocalDescription(await pc.createAnswer());
+          await waitIce(pc, ICE_WAIT_MS);
+          if (st.left || p.pc !== pc) return;
+          await sendSig(id, "answer", sig.gen, pc.localDescription);
+        } catch (e) {
+          console.warn("[ORO-RTC] answer create failed:", e && e.message);
+          toast("Walqunnamuun hin milkoofne.");
         }
-        p.pulled = p.data.sessionId;
-      }).catch(function (e) {
-        console.error("[ORO-RTC] pull failed:", e);
-        toast("Sagalee/viidiyoo fudhachuun hin milkoofne.");
-      });
-      return st.pullQueue;
+      }
     }
-
-    /* ---------- 7. PEERS (Firestore signaling) ---------- */
+    /* ---------- 6. PEERS (Firestore) ---------- */
     function onPeerAdded(id, data) {
       var tile = makeTile(id, data.name || "Fayyadamaa", false);
-      st.peers.set(id, { data: data, tile: tile, stream: null, localMuted: false, pulled: null });
+      var p = { data: data, tile: tile, stream: null, localMuted: false, pc: null,
+                gen: null, answeredGen: null, handledGen: null, tries: 0, watchdog: null, giveUpTimer: null };
+      st.peers.set(id, p);
       grid.appendChild(tile);
       refreshTile(tile, !data.camOff, !!data.muted, false);
       waiting.style.display = "none";
@@ -31843,31 +31837,22 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         st.firstFired = true;
         if (typeof opts.onFirstPeer === "function") opts.onFirstPeer();
       }
-      if (data.sessionId) pullPeer(id);
+      if (isInitiator(id)) callPeer(id, p); else handleSig(id, p);
       if (listPanel.style.display !== "none") renderList();
     }
-
     function onPeerModified(id, data) {
       var p = st.peers.get(id);
       if (!p) return onPeerAdded(id, data);
-      var newSession = data.sessionId && data.sessionId !== p.data.sessionId;
       p.data = data;
       refreshTile(p.tile, !data.camOff, !!data.muted, p.localMuted);
-      if (newSession) {              // peer reconnect godhe -> session haaraa
-        p.pulled = null;
-        p.stream = null;
-        p.tile._v.srcObject = null;
-        pullPeer(id);
-      } else if (data.sessionId && !p.pulled) {
-        pullPeer(id);
-      }
+      handleSig(id, p);
       if (listPanel.style.display !== "none") renderList();
     }
-
     function onPeerRemoved(id) {
       var p = st.peers.get(id);
       if (!p) return;
       toast("➖ " + (p.data.name || "Fayyadamaan") + " bilbila keessaa bahe");
+      closePeerPc(p);
       if (p.tile && p.tile.parentNode) p.tile.parentNode.removeChild(p.tile);
       st.peers.delete(id);
       if (listPanel.style.display !== "none") renderList();
@@ -31878,7 +31863,6 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         if (typeof opts.onEmpty === "function") opts.onEmpty();
       }
     }
-
     var unsubPeers = S.onSnapshot(peersCol, function (snap) {
       if (st.left) return;
       snap.docChanges().forEach(function (ch) {
@@ -31889,61 +31873,66 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
         else onPeerModified(id, ch.doc.data());
       });
     }, function (err) { console.error("[ORO-RTC] peers listener:", err.code, err.message); });
-
-    /* ---------- 8. RECONNECT ---------- */
-    function onPcState(pc) {
-      if (st.left) return;
+    /* ---------- 7. RECONNECT ---------- */
+    function giveUp() {
+      if (st.left || st.givingUp) return;
+      st.givingUp = true;
+      toast("Walqunnamtiin deebi'uu hin dandeenye. Bilbilli xumurama.");
+      if (typeof opts.onHangup === "function") opts.onHangup(); else leave();
+    }
+    function onPcState(id, p, pc) {
+      if (st.left || p.pc !== pc) return;
       var s = pc.connectionState;
       if (s === "connected") {
-        if (st.reconnecting) { st.reconnecting = false; st.reconnectTries = 0; banner.style.display = "none"; toast("✅ Walqunnamtiin deebi'eera"); }
+        clearTimeout(p.watchdog); clearTimeout(p.giveUpTimer);
+        p.tries = 0;
+        if (st.reconnecting) {
+          st.reconnecting = false; banner.style.display = "none";
+          toast("✅ Walqunnamtiin deebi'eera");
+        }
       } else if (s === "failed" || s === "disconnected") {
         // "disconnected" yeroo gabaabaaf ofumaan fooyya'uu danda'a
         setTimeout(function () {
-          if (!st.left && (pc.connectionState === "failed" || pc.connectionState === "disconnected")) reconnect();
+          if (!st.left && p.pc === pc && (pc.connectionState === "failed" || pc.connectionState === "disconnected")) onPcFailed(id, p);
         }, s === "failed" ? 0 : 4000);
       }
     }
-
-    function closePcs() {
-      [st.pushPc, st.pullPc].forEach(function (pc) {
-        if (pc) { pc.onconnectionstatechange = null; pc.ontrack = null; try { pc.close(); } catch (e) {} }
-      });
-      st.pushPc = null; st.pullPc = null;
-      st.pushSession = null; st.pullSession = null;
-      st.midMap.clear();
-      st.pullQueue = Promise.resolve();
-    }
-
-    async function reconnect() {
-      if (st.left || st.reconnecting) return;
+    function onPcFailed(id, p) {
+      if (st.left || st.peers.get(id) !== p) return;
       st.reconnecting = true;
       banner.style.display = "block";
-      while (!st.left && st.reconnectTries < MAX_RECONNECT) {
-        st.reconnectTries++;
-        try {
-          if (!navigator.onLine) throw new Error("offline");
-          closePcs();
-          st.peers.forEach(function (p) { p.pulled = null; p.stream = null; if (p.tile) p.tile._v.srcObject = null; });
-          await setupPush();
-          st.peers.forEach(function (p, id) { pullPeer(id); });
-          return;                    // onPcState("connected") banner dhoksa
-        } catch (e) {
-          console.warn("[ORO-RTC] reconnect try", st.reconnectTries, e.message);
-          await new Promise(function (r) { setTimeout(r, Math.min(1000 * Math.pow(2, st.reconnectTries), 10000)); });
-        }
-      }
-      if (!st.left) {
-        toast("Walqunnamtiin deebi'uu hin dandeenye. Bilbilli xumurama.");
-        if (typeof opts.onHangup === "function") opts.onHangup(); else leave();
+      if (isInitiator(id)) {
+        p.tries++;
+        if (p.tries > MAX_RECONNECT) return giveUp();
+        setTimeout(function () {
+          if (!st.left && st.peers.get(id) === p && (!p.pc || p.pc.connectionState !== "connected")) callPeer(id, p);
+        }, Math.min(1000 * Math.pow(2, p.tries), 8000));
+      } else {
+        // nama biraa offer haaraa erguu eegi; yoo hin dhufne xumuri
+        clearTimeout(p.giveUpTimer);
+        p.giveUpTimer = setTimeout(function () {
+          if (!st.left && st.peers.get(id) === p && (!p.pc || p.pc.connectionState !== "connected")) giveUp();
+        }, GIVE_UP_MS);
       }
     }
-
-    function onOnline() { if (!st.left && (!st.pushPc || st.pushPc.connectionState !== "connected")) reconnect(); }
+    async function reconnect() {
+      if (st.left) return;
+      st.reconnecting = true;
+      banner.style.display = "block";
+      st.peers.forEach(function (p, id) {
+        if (isInitiator(id) && (!p.pc || p.pc.connectionState !== "connected")) { p.tries = 0; callPeer(id, p); }
+      });
+    }
+    function onOnline() {
+      if (st.left) return;
+      var need = false;
+      st.peers.forEach(function (p) { if (!p.pc || p.pc.connectionState !== "connected") need = true; });
+      if (need) reconnect();
+    }
     function onOffline() { if (!st.left) banner.style.display = "block"; }
     window.addEventListener("online", onOnline);
     window.addEventListener("offline", onOffline);
-
-    /* ---------- 9. LEAVE ---------- */
+    /* ---------- 8. LEAVE ---------- */
     async function leave() {
       if (st.left) return;
       st.left = true;
@@ -31954,36 +31943,22 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       try { unsubPeers(); } catch (e) {}
       try { if (document.pictureInPictureElement) await document.exitPictureInPicture(); } catch (e) {}
       try { if (document.fullscreenElement) await document.exitFullscreen(); } catch (e) {}
-      // SFU tracks cufi (best-effort)
-      try {
-        if (st.pushSession && st.pushPc) {
-          var mids = st.pushPc.getTransceivers().map(function (t) { return { mid: t.mid }; }).filter(function (m) { return m.mid; });
-          if (mids.length) {
-            await api(user, "/call/close", "PUT", { roomID: roomID, sessionId: st.pushSession, body: { tracks: mids, force: true } });
-          }
-        }
-      } catch (e) { /* hojii cufuu hin milkoofne — sessionn ofumaan xumurama */ }
       try { await S.deleteDoc(myPeerRef); } catch (e) {}
-      closePcs();
+      st.peers.forEach(function (p) { closePeerPc(p); if (p.tile) p.tile._v.srcObject = null; });
       local.getTracks().forEach(function (t) { try { t.stop(); } catch (e) {} });
-      st.peers.forEach(function (p) { if (p.tile) p.tile._v.srcObject = null; });
       st.peers.clear();
       container.replaceChildren();
       container.style.display = "none";
     }
-
     function onPageHide() { try { S.deleteDoc(myPeerRef); } catch (e) {} }
     window.addEventListener("pagehide", onPageHide);
-
     /* ---------- 10. START ---------- */
     try {
-      await publishState();            // peer doc (sessionId booda dabalama)
-      await setupPush();
+      await publishState();            // peer doc uumi; signaling listener ofumaan itti fufa
     } catch (e) {
       await leave();
       throw e;
     }
-
     return {
       leaveRoom: leave,
       peerCount: function () { return st.peers.size; },
@@ -31991,11 +31966,9 @@ window.initAutoPlayObserver=()=>{oroVideoObserver?.disconnect();oroVideoObserver
       reconnect: reconnect
     };
   }
-
   window.OroRTC = { join: join, fmt: fmt, api: api };
   console.log("[ORO-RTC] module loaded.");
 })();
-
 </script>
 </body>
 </html>
