@@ -6,8 +6,12 @@ push:
 branches:
 - main
 
+permissions:
+contents: read
+
 jobs:
 build:
+name: Build Android APK
 runs-on: ubuntu-latest
 
 steps:
@@ -25,15 +29,26 @@ steps:
     with:
       packages: 'platform-tools'
 
+  - name: Verify Android Project
+    run: |
+      test -f android/gradlew
+      test -f android/app/build.gradle || test -f android/app/build.gradle.kts
+
   - name: Build APK
     run: |
       chmod +x android/gradlew
       cd android
       ./gradlew assembleDebug
 
+  - name: Verify APK
+    run: |
+      test -f android/app/build/outputs/apk/debug/app-debug.apk
+      ls -lh android/app/build/outputs/apk/debug/app-debug.apk
+
   - name: Upload APK
     uses: actions/upload-artifact@v4
     with:
       name: ORO-CONNECT-APK
       path: android/app/build/outputs/apk/debug/app-debug.apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
+      if-no-files-found: error
+      retention-days: 14
