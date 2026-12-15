@@ -5,4 +5,4 @@ Disallow: /admin/
 Disallow: /private/
 Disallow: /functions/
 
-Sitemap: https://oro-connect-1f468.firebaseapp.com/sitemap.xml
+Sitemap: https://oro-connect-1-d6845.firebaseapp.com/sitemap.xml
