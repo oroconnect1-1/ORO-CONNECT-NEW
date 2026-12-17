@@ -11,7 +11,7 @@ const ASSET_TIMEOUT_MS = 5000;
 const CALL_TTL_MS = 45000;               // Worker push TTL = 35s
 const ICON = "/assets/img/icon.png";
 const FIREBASE_VERSION = "10.8.1";
-const FIREBASE_CONFIG = {
+const firebaseConfig = {
   apiKey: "AIzaSyB3jbm1K9-CnBCmNe2tr8X0PCyE5JuyYqA",
   authDomain: "project-c7ebd36d-6b2a-4536-969.firebaseapp.com",
   projectId: "project-c7ebd36d-6b2a-4536-969",
