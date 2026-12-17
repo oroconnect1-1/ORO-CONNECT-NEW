@@ -1,12 +1,14 @@
 name = "oro-calls"
 main = "src/index.js"
 compatibility_date = "2026-01-01"
-
+workers_dev = true
+[observability]
+enabled = true
 [vars]
 FIREBASE_PROJECT_ID = "project-c7ebd36d-6b2a-4536-969"
 CF_REALTIME_APP_ID = "<Realtime SFU App ID>"
 CF_TURN_KEY_ID = "<TURN Key ID>"
-ALLOWED_ORIGINS = "https://oro-connect-1-d6845.web.app,https://project-c7ebd36d-6b2a-4536-969.firebaseapp.com"
+ALLOWED_ORIGINS = "https://oro-connect-1-d6845.web.app,https://oro-connect-1-d6845.firebaseapp.com,https://project-c7ebd36d-6b2a-4536-969.web.app,https://project-c7ebd36d-6b2a-4536-969.firebaseapp.com"
 
 [[unsafe.bindings]]
 name = "CALL_NOTIFY_LIMITER"
