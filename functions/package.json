@@ -3,14 +3,16 @@
   "version": "1.0.0",
   "private": true,
   "main": "index.js",
-  "engines": {
-    "node": "22"
+  "engines": { "node": "22" },
+  "scripts": {
+    "check": "node --check index.js",
+    "serve": "firebase emulators:start --only functions,firestore,auth",
+    "shell": "firebase functions:shell",
+    "deploy": "npm run check && firebase deploy --only functions",
+    "logs": "firebase functions:log"
   },
   "dependencies": {
     "firebase-admin": "^13.0.0",
     "firebase-functions": "^6.0.0"
-  },
-  "overrides": {
-    "uuid": "^11.1.1"
   }
 }
