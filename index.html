@@ -25,7 +25,7 @@
 <meta name="twitter:image" content="https://oro-connect-1-d6845.web.app/assets/img/icon.png">
 
 <!-- Content Security Policy -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://apis.google.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseapp.com https://*.web.app https://*.firebasestorage.app https://*.cloudfunctions.net https://ojaqaottdprddruulien.supabase.co wss://ojaqaottdprddruulien.supabase.co https://oro-connect-ai.oroconnect1.workers.dev https://oro-media.oroconnect1.workers.dev https://oro-calls.oroconnect1.workers.dev https://oro-api.oroconnect1.workers.dev https://*.r2.cloudflarestorage.com https://www.google.com https://www.recaptcha.net https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://unpkg.com https://www.gstatic.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net https://apis.google.com https://www.google.com https://www.recaptcha.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://cdnjs.cloudflare.com; font-src 'self' data: https://fonts.gstatic.com https://cdnjs.cloudflare.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://*.googleapis.com https://*.firebaseio.com wss://*.firebaseio.com https://*.firebasedatabase.app wss://*.firebasedatabase.app https://*.firebaseapp.com https://*.web.app https://*.firebasestorage.app https://*.cloudfunctions.net https://ojaqaottdprddruulien.supabase.co wss://ojaqaottdprddruulien.supabase.co https://oro-connect-ai.oroconnect1.workers.dev https://oro-media.oroconnect1.workers.dev https://oro-calls.oroconnect1.workers.dev https://oro-api.oroconnect1.workers.dev https://oro-moderation.oroconnect1.workers.dev https://*.r2.cloudflarestorage.com https://www.google.com https://www.recaptcha.net https://www.gstatic.com https://cdn.jsdelivr.net https://unpkg.com; frame-src 'self' https://*.firebaseapp.com https://*.web.app https://accounts.google.com https://www.google.com https://www.recaptcha.net; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self' https:; upgrade-insecure-requests">
 
 <!-- App Icons -->
 <link rel="apple-touch-icon" href="https://oro-connect-1-d6845.web.app/assets/img/icon.png">
@@ -12222,7 +12222,7 @@ window.renderedPostIds = new Set();
 
 }
 
-window.loadMorePosts=async function(){const feedContainer=document.getElementById("feed-container");if(!feedContainer){console.error("[ORO-FEED] Feed container hin jiru.");return;}if(isFetching||!window.feedHasMore)return;if(typeof renderMixedFeed!=="function"){console.error("[ORO-FEED] renderMixedFeed function hin jiru.");return;}if(!(window.renderedPostIds instanceof Set)){window.renderedPostIds=new Set();}isFetching=true;const loader=document.createElement("div");loader.id="feed-loader";loader.style.cssText="text-align:center;padding:12px;color:gray;";loader.textContent="Dabalataa fidaa jira... ⏳";feedContainer.appendChild(loader);try{const blockedUsers=Array.isArray(window.currentUserData?.blockedUsers)?window.currentUserData.blockedUsers:[];const reportedPosts=Array.isArray(window.currentUserData?.reportedPosts)?window.currentUserData.reportedPosts:[];let newPosts=[];const MAX_BATCHES=5;for(let batch=0;batch<MAX_BATCHES&&window.feedHasMore;batch++){let constraints=[collection(db,"posts"),orderBy("createdAt","desc")];if(lastVisible){constraints.push(startAfter(lastVisible));}const FEED_PAGE_SIZE=10;const q=query(...constraints,limit(FEED_PAGE_SIZE));const snap=await getDocs(q);if(snap.empty){window.feedHasMore=false;lastVisible=null;break;}lastVisible=snap.docs[snap.docs.length-1];if(snap.size<FEED_PAGE_SIZE){window.feedHasMore=false;}snap.forEach(d=>{const postId=d.id;const postData=d.data();const postAuthorId=postData.userId;if(window.renderedPostIds.has(postId))return;if(!postAuthorId)return;if(reportedPosts.includes(postId))return;if(blockedUsers.includes(postAuthorId))return;newPosts.push({id:postId,...postData,isAd:false});});if(newPosts.length>0)break;}if(newPosts.length>0){renderMixedFeed(newPosts,feedContainer,true);newPosts.forEach(post=>{window.renderedPostIds.add(post.id);});document.getElementById("end-msg")?.remove();document.getElementById("feed-retry-btn")?.remove();}else if(!window.feedHasMore){if(!document.getElementById("end-msg")){const endMsg=document.createElement("p");endMsg.id="end-msg";endMsg.style.cssText="text-align:center;color:gray;padding:20px;font-weight:bold;";endMsg.textContent="Maxxansaaleen jiran kanuma. ✅";feedContainer.appendChild(endMsg);}}else{if(!document.getElementById("feed-retry-btn")){const retryBtn=document.createElement("button");retryBtn.id="feed-retry-btn";retryBtn.type="button";retryBtn.textContent="Maxxansaalee dabalataa agarsiisi";retryBtn.style.cssText="display:block;margin:15px auto;padding:10px 18px;cursor:pointer;";retryBtn.addEventListener("click",()=>{retryBtn.remove();window.loadMorePosts();});feedContainer.appendChild(retryBtn);}}}catch(err){console.error("[ORO-FEED] Pagination Error:",err);const errorMsg=document.createElement("p");errorMsg.textContent="Maxxansaalee fiduun hin milkoofne. Maaloo irra deebi'i.";errorMsg.style.cssText="text-align:center;color:#d00;padding:12px;";feedContainer.appendChild(errorMsg);}finally{document.getElementById("feed-loader")?.remove();isFetching=false;}};
+window.loadMorePosts=async function(){const feedContainer=document.getElementById("feed-container");if(!feedContainer){console.error("[ORO-FEED] Feed container hin jiru.");return;}if(isFetching||!window.feedHasMore)return;if(typeof renderMixedFeed!=="function"){console.error("[ORO-FEED] renderMixedFeed function hin jiru.");return;}if(!(window.renderedPostIds instanceof Set)){window.renderedPostIds=new Set();}isFetching=true;const loader=document.createElement("div");loader.id="feed-loader";loader.style.cssText="text-align:center;padding:12px;color:gray;";loader.textContent="Dabalataa fidaa jira... ⏳";feedContainer.appendChild(loader);try{const blockedUsers=Array.isArray(window.currentUserData?.blockedUsers)?window.currentUserData.blockedUsers:[];const reportedPosts=Array.isArray(window.currentUserData?.reportedPosts)?window.currentUserData.reportedPosts:[];let newPosts=[];const MAX_BATCHES=5;for(let batch=0;batch<MAX_BATCHES&&window.feedHasMore;batch++){let constraints=[collection(db,"posts"),orderBy("createdAt","desc")];if(lastVisible){constraints.push(startAfter(lastVisible));}const FEED_PAGE_SIZE=10;const q=query(...constraints,limit(FEED_PAGE_SIZE));const snap=await getDocs(q);if(snap.empty){window.feedHasMore=false;lastVisible=null;break;}lastVisible=snap.docs[snap.docs.length-1];if(snap.size<FEED_PAGE_SIZE){window.feedHasMore=false;}snap.forEach(d=>{const postId=d.id;const postData=d.data();const postAuthorId=postData.userId;if(window.renderedPostIds.has(postId))return;if(!postAuthorId)return;if(reportedPosts.includes(postId))return;if(postData.status&&postData.status!=="active"&&postData.status!=="approved")return;if(blockedUsers.includes(postAuthorId))return;newPosts.push({id:postId,...postData,isAd:false});});if(newPosts.length>0)break;}if(newPosts.length>0){renderMixedFeed(newPosts,feedContainer,true);newPosts.forEach(post=>{window.renderedPostIds.add(post.id);});document.getElementById("end-msg")?.remove();document.getElementById("feed-retry-btn")?.remove();}else if(!window.feedHasMore){if(!document.getElementById("end-msg")){const endMsg=document.createElement("p");endMsg.id="end-msg";endMsg.style.cssText="text-align:center;color:gray;padding:20px;font-weight:bold;";endMsg.textContent="Maxxansaaleen jiran kanuma. ✅";feedContainer.appendChild(endMsg);}}else{if(!document.getElementById("feed-retry-btn")){const retryBtn=document.createElement("button");retryBtn.id="feed-retry-btn";retryBtn.type="button";retryBtn.textContent="Maxxansaalee dabalataa agarsiisi";retryBtn.style.cssText="display:block;margin:15px auto;padding:10px 18px;cursor:pointer;";retryBtn.addEventListener("click",()=>{retryBtn.remove();window.loadMorePosts();});feedContainer.appendChild(retryBtn);}}}catch(err){console.error("[ORO-FEED] Pagination Error:",err);const errorMsg=document.createElement("p");errorMsg.textContent="Maxxansaalee fiduun hin milkoofne. Maaloo irra deebi'i.";errorMsg.style.cssText="text-align:center;color:#d00;padding:12px;";feedContainer.appendChild(errorMsg);}finally{document.getElementById("feed-loader")?.remove();isFetching=false;}};
 
 let currentUploadTask=null;
 
@@ -30045,7 +30045,7 @@ try{
 
 const batch=writeBatch(db);
 
-batch.delete(doc(db,"posts",postId));
+await window.OroModeration.takedown("posts", postId, "admin_report"); 
 
 batch.update(doc(db,"reports",reportId),{status:"resolved",actionTaken:"deleted",reviewedAt:serverTimestamp()});
 
@@ -34040,6 +34040,224 @@ console.log("[ORO-RTC] module loaded.");
     resolveSigned: resolveSigned,
     getMediaDuration: getMediaDuration
   });
+})();
+
+(function () {
+  "use strict";
+  if (window.OroModeration) return;
+
+  var CFG = {
+    worker: "https://oro-moderation.oroconnect1.workers.dev",
+    nsfwBlock: 0.70,                // Porn + Hentai
+    nsfwSexyBlock: 0.90,            // Sexy (ol-aanaa qofa)
+    frames: 3,                      // viidiyoo irraa suuraa meeqa qorachuu
+    tfjs: "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js",
+    nsfwjs: "https://cdn.jsdelivr.net/npm/nsfwjs@4.2.0/dist/nsfwjs.min.js"
+  };
+
+  /* ---------- 1. TEXT: tarree jechootaa (hojjetamuu qaba: hawaasni mirkaneessuu) ---------- */
+  // Hubadhu: tarreen asii dhimma "caasaa" qofa. Jechoota jibbaa Afaan Oromoo/Amaaraa/Ingliffaa
+  // ogeeyyii hawaasaa waliin mirkaneessitee as galchi. Regex hin dabalamu.
+  var BLOCK_TERMS = {
+    threat: ["si ajjeesna", "si ajjeesa", "ajjeesuu qabna", "i will kill you", "kill them all", "እገድልሃለሁ", "እንገድላችኋለን"],
+    hate:   [ /* "jecha1", "jecha2" ... — gareen mirkaneesse as galchi */ ],
+    sexual: [ /* ... */ ]
+  };
+
+  function normalize(s) {
+    return String(s || "")
+      .toLowerCase()
+      .normalize("NFKD").replace(/[\u0300-\u036f]/g, "")
+      .replace(/[@4]/g, "a").replace(/[3]/g, "e").replace(/[1!|]/g, "i").replace(/[0]/g, "o").replace(/[$5]/g, "s")
+      .replace(/[^\p{L}\p{N}\s]/gu, " ")
+      .replace(/(.)\1{2,}/g, "$1$1")
+      .replace(/\s+/g, " ").trim();
+  }
+
+  function localCheck(text) {
+    var n = " " + normalize(text) + " ";
+    for (var cat in BLOCK_TERMS) {
+      var list = BLOCK_TERMS[cat];
+      for (var i = 0; i < list.length; i++) {
+        var t = normalize(list[i]);
+        if (t && n.indexOf(" " + t + " ") !== -1) return { allowed: false, category: cat, source: "local" };
+      }
+    }
+    return { allowed: true };
+  }
+
+  async function authHeader() {
+    var u = window.auth && window.auth.currentUser;
+    if (!u) return {};
+    return { Authorization: "Bearer " + (await u.getIdToken()) };
+  }
+
+  async function checkText(text, kind) {
+    text = String(text || "").trim();
+    if (!text) return { allowed: true };
+    var local = localCheck(text);
+    if (!local.allowed) return local;
+    try {
+      var ctl = new AbortController();
+      var tm = setTimeout(function () { ctl.abort(); }, 6000);
+      var r = await fetch(CFG.worker + "/text", {
+        method: "POST", signal: ctl.signal,
+        headers: Object.assign({ "Content-Type": "application/json" }, await authHeader()),
+        body: JSON.stringify({ text: text.slice(0, 4000), kind: kind || "post" })
+      });
+      clearTimeout(tm);
+      if (!r.ok) return { allowed: true, degraded: true };   // Worker rakkoo qabaate: tarree lokaalaan qofa
+      return await r.json();
+    } catch (e) { return { allowed: true, degraded: true }; }
+  }
+
+  var MSG = "Qabiyyeen kee dambii hawaasaa ORO-CONNECT cabsa (jibba, doorsisa ykn qabiyyee safuu hin qabne). Maaloo sirreessi.";
+
+  /* ---------- 2. MEDIA: suuraa/viidiyoo qorachuu (nsfwjs, bilisaan, device irratti) ---------- */
+  var modelP = null;
+  function loadScript(src) {
+    return new Promise(function (res, rej) {
+      var s = document.createElement("script"); s.src = src; s.async = true;
+      s.onload = res; s.onerror = function () { rej(new Error("script " + src)); };
+      document.head.appendChild(s);
+    });
+  }
+  function loadModel() {
+    if (!modelP) modelP = (async function () {
+      if (!window.tf) await loadScript(CFG.tfjs);
+      if (!window.nsfwjs) await loadScript(CFG.nsfwjs);
+      return await window.nsfwjs.load();   // model default; barbaachisaa yoo ta'e galtee mataa keetii kenni
+    })().catch(function (e) { modelP = null; throw e; });
+    return modelP;
+  }
+  function bad(preds) {
+    var m = {}; preds.forEach(function (p) { m[p.className] = p.probability; });
+    return ((m.Porn || 0) + (m.Hentai || 0)) >= CFG.nsfwBlock || (m.Sexy || 0) >= CFG.nsfwSexyBlock;
+  }
+  function imgFromFile(file) {
+    return new Promise(function (res, rej) {
+      var url = URL.createObjectURL(file), im = new Image();
+      im.onload = function () { res({ el: im, done: function () { URL.revokeObjectURL(url); } }); };
+      im.onerror = function () { URL.revokeObjectURL(url); rej(new Error("img")); };
+      im.src = url;
+    });
+  }
+  async function videoFrames(file, n) {
+    var url = URL.createObjectURL(file), v = document.createElement("video");
+    v.muted = true; v.preload = "auto"; v.playsInline = true; v.src = url;
+    await new Promise(function (res, rej) { v.onloadedmetadata = res; v.onerror = rej; });
+    var dur = isFinite(v.duration) ? v.duration : 1, out = [];
+    for (var i = 1; i <= n; i++) {
+      v.currentTime = dur * i / (n + 1);
+      await new Promise(function (r) { v.onseeked = r; });
+      var c = document.createElement("canvas");
+      c.width = Math.min(v.videoWidth || 224, 480); c.height = Math.round(c.width * (v.videoHeight || 224) / (v.videoWidth || 224));
+      c.getContext("2d").drawImage(v, 0, 0, c.width, c.height);
+      out.push(c);
+    }
+    URL.revokeObjectURL(url);
+    return out;
+  }
+  async function scanFile(file) {
+    if (!file) return { allowed: true };
+    try {
+      var model = await loadModel();
+      if (file.type.indexOf("image/") === 0) {
+        var h = await imgFromFile(file);
+        try { return { allowed: !bad(await model.classify(h.el)), source: "nsfwjs" }; } finally { h.done(); }
+      }
+      if (file.type.indexOf("video/") === 0) {
+        var fr = await videoFrames(file, CFG.frames);
+        for (var i = 0; i < fr.length; i++) if (bad(await model.classify(fr[i]))) return { allowed: false, source: "nsfwjs" };
+        return { allowed: true };
+      }
+    } catch (e) { console.warn("[ORO-MOD] media scan degraded:", e); return { allowed: true, degraded: true }; }
+    return { allowed: true };
+  }
+
+  var state = new WeakMap();   // File -> Promise<result>
+  document.addEventListener("change", function (ev) {
+    var el = ev.target;
+    if (!el || el.tagName !== "INPUT" || el.type !== "file" || !el.files || !el.files[0]) return;
+    if (el.id === "chat-media-input") { /* chat: faayilli gosa hundaa; suuraa/viidiyoo qofa */ }
+    var f = el.files[0];
+    if (!/^(image|video)\//.test(f.type)) return;
+    var p = scanFile(f); state.set(f, p);
+    p.then(function (r) {
+      if (!r.allowed) {
+        alert("Suuraan/viidiyoon kun dambii hawaasaa cabsa. Maxxansuun hin danda'amu.");
+        el.value = "";
+        var pc = document.getElementById("preview-container"); if (pc) pc.style.display = "none";
+      }
+    });
+  }, true);
+
+  async function mediaOk(inputId) {
+    var el = document.getElementById(inputId), f = el && el.files && el.files[0];
+    if (!f) return true;
+    var r = await (state.get(f) || scanFile(f));
+    return r.allowed;
+  }
+
+  /* ---------- 3. Hojii jiran hudhuu (wrap) ---------- */
+  function wrap(name, guard) {
+    var orig = window[name];
+    if (typeof orig !== "function" || orig.__oroMod) return;
+    var w = async function () {
+      var args = arguments, ok = await guard.apply(null, args);
+      if (ok === false) return false;
+      return orig.apply(this, args);
+    };
+    w.__oroMod = true; window[name] = w;
+  }
+  function fail(msg) { alert(msg || MSG); return false; }
+
+  function install() {
+    wrap("createPost", async function (text) {
+      var r = await checkText(text, "post"); if (!r.allowed) return fail();
+      if (!(await mediaOk("media-upload"))) return fail("Suuraan/viidiyoon dambii cabsa.");
+    });
+    wrap("addStory", async function () {
+      var c = document.getElementById("story-caption-text");
+      var r = await checkText(c && c.value, "story"); if (!r.allowed) return fail();
+      if (!(await mediaOk("story-media-upload"))) return fail("Suuraan/viidiyoon dambii cabsa.");
+    });
+    wrap("uploadShortVideo", async function (fileInput, captionInput) {
+      var cap = captionInput && (captionInput.value != null ? captionInput.value : captionInput);
+      var r = await checkText(cap, "video"); if (!r.allowed) return fail();
+      var f = fileInput && fileInput.files && fileInput.files[0];
+      if (f) { var s = await (state.get(f) || scanFile(f)); if (!s.allowed) return fail("Viidiyoon dambii cabsa."); }
+    });
+    wrap("addComment", async function (postId, text) {
+      var t = text; if (t == null) { var i = document.getElementById("input-" + postId); t = i && i.value; }
+      var r = await checkText(t, "comment"); if (!r.allowed) return fail();
+    });
+    wrap("sendMessage", async function (text) {
+      var r = localCheck(text); if (!r.allowed) return fail();   // ergaa dhuunfaa: lokaalaan qofa (iccitii)
+    });
+  }
+
+  /* ---------- 4. Feed/Stories irraa qabiyyee dhoksame bobbaasuu ---------- */
+  function isVisible(d) {
+    if (!d) return false;
+    var s = d.status;
+    return !s || s === "active" || s === "approved";
+  }
+
+  /* ---------- 5. Admin: battalatti haquu (media waliin) ---------- */
+  async function takedown(col, id, reason) {
+    var r = await fetch(CFG.worker + "/takedown", {
+      method: "POST",
+      headers: Object.assign({ "Content-Type": "application/json" }, await authHeader()),
+      body: JSON.stringify({ collection: col, id: id, reason: reason || "policy_violation" })
+    });
+    if (!r.ok) throw new Error("takedown " + r.status);
+    return r.json();
+  }
+
+  window.OroModeration = Object.freeze({ checkText: checkText, scanFile: scanFile, isVisible: isVisible, takedown: takedown, localCheck: localCheck });
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", install); else install();
+  setTimeout(install, 3000);   // functions booda uumaman wrap godhuuf
 })();
 </script>
 </body>
