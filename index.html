@@ -2152,7 +2152,7 @@ Viidiyoonni fe'amaa jiru...
 
 <div class="chat-header-avatar-wrapper">
 
-<img id="chatting-with-pic" src="/assets/img/default-avatar.png" data-i18n-alt="messages_profile_picture" alt="Suuraa piroofaayilii">
+<img id="chatting-with-pic" src="/assets/img/default-avatar.png" data-i18n-alt="messages_profile_picture" alt="Suuraa seen-duubee">
 
 <span id="header-status-dot" aria-hidden="true"></span>
 
@@ -2356,7 +2356,7 @@ Dhiisi
 
 <!-- INCOMING CALL MODAL --><div id="incoming-call-modal" role="dialog" aria-modal="true" aria-labelledby="caller-name-text"><div class="incoming-call-modal-content"><div class="phone-pulse-icon" aria-hidden="true">📞</div><h3 id="caller-name-text" data-i18n="calls_caller_default">Maqaa nama bilbilaa</h3><p data-i18n="calls_incoming_message">Waamichi dhufeera...</p><div class="incoming-call-actions"><button type="button" id="btn-reject-call" data-i18n="calls_reject">Didi</button><button type="button" id="btn-accept-call" data-i18n="calls_accept">Fudhadhu</button></div></div></div>
 
-<div id="profile-section" class="page-section"><button type="button" class="oro-call-btn" data-call-uid="" data-call-name="" data-call-type="voice" data-i18n-aria-label="profile_voice_call" data-i18n-title="profile_voice_call" aria-label="Sagalee bilbili" title="Sagalee bilbili">📞</button><div class="card profile-card-full"><div class="profile-cover" aria-hidden="true"></div><div class="profile-main-content"><div class="profile-avatar-wrapper"><img id="user-prof-pic" src="/assets/img/default-avatar.png" data-i18n-alt="profile_picture_alt" alt="Suuraa piroofaayilii" loading="lazy" decoding="async" onerror="if(this.dataset.fallbackApplied!=='1'){this.dataset.fallbackApplied='1';this.src='/assets/img/default-avatar.png';}"></div><h2 id="user-display-name" data-i18n="profile_loading">Sakaalamaa jira...</h2><p id="user-display-email">...</p><div class="profile-stats"><div class="profile-stat-item"><b id="followers-count">0</b><span data-i18n="profile_followers">Hordoftoota</span></div><div class="profile-stats-divider" aria-hidden="true"></div><div class="profile-stat-item"><b id="following-count">0</b><span data-i18n="profile_following">Namoota Hordofu</span></div></div><button type="button" onclick="if(typeof window.switchSection==='function')window.switchSection('settings');" data-i18n="profile_settings_button" class="profile-settings-btn">⚙️ Giddugala Sirreeffamaa</button></div></div></div>
+<div id="profile-section" class="page-section"><button type="button" class="oro-call-btn" data-call-uid="" data-call-name="" data-call-type="voice" data-i18n-aria-label="profile_voice_call" data-i18n-title="profile_voice_call" aria-label="Sagalee bilbili" title="Sagalee bilbili">📞</button><div class="card profile-card-full"><div class="profile-cover" aria-hidden="true"></div><div class="profile-main-content"><div class="profile-avatar-wrapper"><img id="user-prof-pic" src="/assets/img/default-avatar.png" data-i18n-alt="profile_picture_alt" alt="Suuraa seen-duubee" loading="lazy" decoding="async" onerror="if(this.dataset.fallbackApplied!=='1'){this.dataset.fallbackApplied='1';this.src='/assets/img/default-avatar.png';}"></div><h2 id="user-display-name" data-i18n="profile_loading">Sakaalamaa jira...</h2><p id="user-display-email">...</p><div class="profile-stats"><div class="profile-stat-item"><b id="followers-count">0</b><span data-i18n="profile_followers">Hordoftoota</span></div><div class="profile-stats-divider" aria-hidden="true"></div><div class="profile-stat-item"><b id="following-count">0</b><span data-i18n="profile_following">Namoota Hordofu</span></div></div><button type="button" onclick="if(typeof window.switchSection==='function')window.switchSection('settings');" data-i18n="profile_settings_button" class="profile-settings-btn">⚙️ Giddugala Sirreeffamaa</button></div></div></div>
 
 <div id="settings-section" class="page-section"><h2 data-i18n="settings_title" class="settings-heading">⚙️ Settings</h2><div class="settings-tabs"><button type="button" class="tab-btn active" onclick="showSubSettings('personal-details')" data-i18n="personal_details">👤 Dhuunfaa</button><button type="button" class="tab-btn" onclick="showSubSettings('rules')" data-i18n="privacy">🛡️ Iccitii</button></div><!-- PERSONAL DETAILS --><div id="personal-details" class="settings-content active"><div class="card settings-photo-card"><p data-i18n="profile_photo" class="settings-card-title">Suuraa Profayilii</p><div class="settings-avatar-wrapper"><img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" id="profile-img" alt="Profile photo" data-i18n-alt="profile_photo"><label for="upload-photo" data-i18n-title="change_profile_photo" title="Suuraa jijjiiri" class="change-profile-photo-btn"><span>+</span></label><input type="file" id="upload-photo" accept="image/*" onchange="updateAvatarPreview(event)" hidden></div><p data-i18n="change_profile_photo" class="settings-photo-description">Suuraa jijjiiruuf mallattoo (+) cuqaasi</p><button id="save-profile-btn" type="button" onclick="updateFullProfile()" data-i18n="update" class="settings-save-photo-btn">Update</button></div><div class="card settings-details-card"><p data-i18n="basic_information" class="settings-section-title">Odeeffannoo Bu'uuraa</p><div class="settings-field"><label for="update-name-input" data-i18n="full_name">Maqaa Guutuu:</label><input type="text" id="update-name-input" autocomplete="name"></div><div class="settings-field"><label for="basic-email-input" data-i18n="email">Imeelii:</label><input type="email" id="basic-email-input" autocomplete="email" readonly></div><div class="settings-field"><label for="basic-gender-select" data-i18n="gender">Saala:</label><select id="basic-gender-select"><option value="Dhiira" data-i18n="male">Dhiira</option><option value="Dhalaa" data-i18n="female">Dhalaa</option><option value="Iccitii dha" data-i18n="prefer_not_to_say">Iccitii dha</option></select></div><div class="settings-field"><label for="basic-bio-textarea" data-i18n="bio">Waa'ee Kee (Bio):</label><textarea id="basic-bio-textarea" maxlength="500" data-i18n-placeholder="bio_placeholder" placeholder="Waa'ee kee gabaabbatti asitti barreessi..."></textarea></div><div class="settings-field"><label for="basic-location-input" data-i18n="place_of_birth">Bakka Dhalootaa:</label><input type="text" id="basic-location-input" data-i18n-placeholder="location_placeholder" placeholder="Finfinnee, Itiyoophiyaa" autocomplete="address-level2"></div><div class="settings-field settings-field-large"><label for="basic-birth-input" data-i18n="birth_date">Guyyaa Dhalootaa:</label><input type="date" id="basic-birth-input" autocomplete="bday"></div><p data-i18n="work_education" class="settings-section-title">Odeeffannoo Hojii fi Barnootaa</p><div class="settings-field"><label for="basic-job-input" data-i18n="current_job">Hojii Ammaa:</label><input type="text" id="basic-job-input" data-i18n-placeholder="job_placeholder" placeholder="Software Engineer" autocomplete="organization-title"></div><div class="settings-field"><label for="basic-edu-select" data-i18n="education_level">Sadarkaa Barnootaa:</label><select id="basic-edu-select"><option value="Digrii Jalqabaa (BSc/BA)" data-i18n="degree_bachelor">Digrii Jalqabaa (BSc/BA)</option><option value="Digrii Lammaffaa (MSc/MA)" data-i18n="degree_master">Digrii Lammaffaa (MSc/MA)</option><option value="Doktoreeti (PhD)" data-i18n="degree_phd">Doktoreeti (PhD)</option><option value="Dippiloomaa" data-i18n="degree_diploma">Dippiloomaa</option><option value="Mana Barumsaa Ol-aanaa" data-i18n="education_high_school">Mana Barumsaa Ol-aanaa</option></select></div><div class="settings-field"><label for="basic-uni-input" data-i18n="university">Yuunivarsiitii Eebbifamte:</label><input type="text" id="basic-uni-input" data-i18n-placeholder="university_placeholder" placeholder="Yuunivarsiitii Finfinnee"></div><div class="settings-field"><label for="basic-major-input" data-i18n="major">Ogummaa Ittiin Eebbifamte (Major):</label><input type="text" id="basic-major-input" data-i18n-placeholder="major_placeholder" placeholder="Computer Science"></div><!-- PHONE NUMBER PRIVACY --><div class="settings-phone-section"><label for="basic-phone-input" data-i18n="phone_number">Lakkoofsa Bilbilaa:</label><input type="tel" id="basic-phone-input" data-i18n-placeholder="phone_placeholder" placeholder="+251 911 ..." autocomplete="tel"><!-- PRIVACY OPTION --><div class="phone-privacy-box"><label for="phone-public-toggle"><input type="checkbox" id="phone-public-toggle"><span data-i18n="phone_visibility">Lakkoofsa bilbilaa koo namootaaf mul'isi</span></label><p id="phone-privacy-status" aria-live="polite">🔒 Lakkoofsi bilbilaa kee iccitii dha.</p></div></div><p data-i18n="social_media_links" class="settings-section-title">Miidiyaa Hawaasaa (Links)</p><input type="url" id="basic-fb-input" data-i18n-placeholder="facebook_url" placeholder="Facebook URL" inputmode="url" class="settings-social-input"><input type="text" id="basic-tg-input" data-i18n-placeholder="telegram_username" placeholder="Telegram Username" class="settings-social-input settings-social-input-last"><button type="button" id="save-all-settings-btn" class="btn-main settings-save-all-btn" onclick="saveEverything()" data-i18n="save_all_profile">💾 Waan Hunda Olkaa'i</button></div></div></div>
 
@@ -5484,7 +5484,7 @@ profile_loading: "Piroofaayilii fe'aa jira...",
 
 profile_settings: "Qindaa'inoota piroofaayilii",
 
-profile_photo: "Suuraa piroofaayilii",
+profile_photo: "Suuraa seen-duubee",
 
 change_photo: "Suuraa jijjiiruuf (+) cuqaasi",
 
@@ -5556,9 +5556,9 @@ phone_number: "Lakkoofsa bilbilaa",
 
 phone_placeholder: "+251 911 ...",
 
-social_media_links: "Hidhamtoota miidiyaa hawaasaa",
+social_media_links: "Qunnamtii miidiyaa hawaasaa",
 
-social_links: "Hidhamtoota miidiyaa hawaasaa",
+social_links: "Quunnamtii miidiyaa hawaasaa",
 
 facebook_url: "URL Facebook",
 
@@ -5570,7 +5570,7 @@ save_all_profile: "💾 Waan hunda olkaa'i",
 
 profile_voice_call: "Sagalee bilbili",
 
-profile_picture_alt: "Suuraa piroofaayilii",
+profile_picture_alt: "Suuraa seen-duubee",
 
 profile_followers: "Hordoftoota",
 
@@ -5734,7 +5734,7 @@ videos_duration_limit: "Yeroon viidiyoo: daqiiqaa 3 ol hin taane. Faayiliin hang
 
 videos_upload_button: "Fe'i (Upload) 🚀",
 
-videos_user_avatar_alt: "Suuraa piroofaayilii fayyadamaa",
+videos_user_avatar_alt: "Suuraa seen-duubee fayyadamaa",
 
 videos_like: "Viidiyoo jaaladhu",
 
@@ -5748,7 +5748,7 @@ messages_direct_tab: "👤 Ergaa",
 
 messages_back: "Gara duubatti deebi'i",
 
-messages_profile_picture: "Suuraa piroofaayilii",
+messages_profile_picture: "Suuraa seen-duubee",
 
 messages_select_user: "Nama filadhu",
 
@@ -5780,7 +5780,7 @@ privacy_section1_title: "1. Odeeffannoo Nuti Sassaabnu",
 
 privacy_section1_intro: "Yommuu appii keenya fayyadamtan, odeeffannoo armaan gadii hojii tajaajilaa fi nageenyaaf walitti qabuu dandeenya:",
 
-privacy_account_info: "Odeeffannoo akkaawuntii: maqaa guutuu, teessoo imeelii, suuraa piroofaayilii, saala, lakkoofsa bilbilaa fi jecha iccitii yeroo akkaawuntii uumtan galchitan.",
+privacy_account_info: "Odeeffannoo akkaawuntii: maqaa guutuu, teessoo imeelii, suuraa seen-duubee, saala, lakkoofsa bilbilaa fi jecha iccitii yeroo akkaawuntii uumtan galchitan.",
 
 privacy_user_content: "Qabiyyee fayyadamaa: maxxansawwan, yaadolee, suuraalee, viidiyoowwan fi ergaalee dhuunfaa isin tajaajila irratti uumtan ykn qooddan.",
 
@@ -21360,7 +21360,7 @@ if (btn) {
 
 btn.textContent =
 
-"Suuraa piroofaayilii fe'aa jira... ⏳";
+"Suuraa seen-duubee fe'aa jira... ⏳";
 
 }
 
@@ -22058,7 +22058,7 @@ const avatar = document.createElement("img");
 
 avatar.src = safePhoto;
 
-avatar.alt = "Suuraa piroofaayilii";
+avatar.alt = "Suuraa seen-duubee";
 
 avatar.loading = "lazy";
 
@@ -34042,7 +34042,5 @@ console.log("[ORO-RTC] module loaded.");
   });
 })();
 </script>
-
 </body>
-
 </html>
