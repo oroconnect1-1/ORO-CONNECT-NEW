@@ -349,7 +349,7 @@
       } catch (_) { /* Worker duraatti darbi */ }
       var token = await idToken(true);
       if (getAuth().currentUser.uid !== user.uid) throw err("Firebase session jijjiirameera.");
-      var resp = await fetch(https://oro-connect-ai.oroconnect1.workers.dev/, {
+      var resp = await fetch("https://oro-connect-ai.oroconnect1.workers.dev/", {
         method: "POST",
         Headers: { "Content-Type": "application/json", "Authorization": "Bearer " + token },
         body: JSON.stringify({ task: "delete", filePath: path, bucket: bucket })
@@ -400,7 +400,7 @@
     todo.forEach(function (m) {
       (String(m.storageProvider || "supabase").toLowerCase() === "r2" ? r2 : sb).push(m);
     });
-    var exp = Date.now() + (CFG.signedUrlTtl – 300) * 1000;
+    var exp = Date.now() + (CFG.signedUrlTtl - 300) * 1000;
     var ok = true;
 
     if (sb.length) {
